@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Beonux Rust-first interactive shell environment & modern CLI aliases
 export EDITOR="hx"
 export VISUAL="hx"

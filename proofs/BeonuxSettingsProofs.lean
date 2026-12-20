@@ -1,3 +1,4 @@
 import BeonuxSettingsProofs.Domain
 import BeonuxSettingsProofs.I18n
 import BeonuxSettingsProofs.Version
+import BeonuxSettingsProofs.Security
