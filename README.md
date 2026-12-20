@@ -77,7 +77,7 @@ The desktop uses niri, Beonux Shell, Kitty and Yazi on Linux. For a staged copy 
 ## Quick Start
 
 ```sh
-make check
+make test
 stage=$(mktemp -d)
 make install DESTDIR="$stage"
 ls "$stage/usr/share/beonux"
@@ -152,7 +152,7 @@ When you connect to a compatible server, the SSH client prefers `mlkem768x25519-
 
 **Search and local answers.** The search tool uses a SQLite FTS5 index at `~/.local/share/beonux/search.db`. Review `.aiignore` and your policy before indexing personal documents. In a configured Zsh session, **Shift + Tab** suggests a command. Read it before pressing Enter. The optional `beonux-assist setup` downloads a Qwen2.5 model and checks its SHA-256 digest. Check `systemctl --user status beonux-ai.service` separately to confirm that the local server started.
 
-Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json) and [session defaults](usr/share/beonux/dms/session.json). The [first-login script](usr/libexec/beonux-first-login) copies defaults into your home directory. If Flatpak is installed and Flathub is reachable, this revision can also request Chrome and Bazaar automatically.
+Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
 
 ---
 
@@ -178,10 +178,10 @@ Do not copy all of `etc/` over another distribution or run the account creation 
 ## Development
 
 ```sh
-make check
+make test
 ```
 
-Test the staged tree with a new account and a returning account in a disposable image. Compare the personal files before and after two sign-ins. Record any network requests and the time until the launcher accepts input.
+`make test` validates every JSON, TOML, sysctl, udev, systemd, tmpfiles, modprobe, and desktop file, runs the unit tests in [tests/test_settings.py](tests/test_settings.py), and verifies a staged `DESTDIR` install (including `0440` sudoers permissions). Also test the staged tree with a new account and a returning account in a disposable image. Compare the personal files before and after two sign-ins. Record any network requests and the time until the launcher accepts input.
 
 ---
 

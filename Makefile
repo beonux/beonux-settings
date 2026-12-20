@@ -1,13 +1,44 @@
-.PHONY: check install
+.PHONY: check test install verify-install
+
+export PYTHONDONTWRITEBYTECODE := 1
+export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
+DESTDIR ?=
 
 check:
 	@python3 scripts/check-readme.py
+	@python3 scripts/check-settings.py
 	@bash -n usr/libexec/beonux-create-account
 	@bash -n usr/libexec/beonux-first-login
 	@bash -n etc/profile.d/90-beonux-rust-userland.sh
+	@bash -n etc/profile.d/95-beonux-ai-env.sh
+	@bash -n PKGBUILD
+	@python3 -m py_compile usr/bin/beonux-search usr/bin/beonux-assist scripts/check-readme.py scripts/check-settings.py
 	@echo "[check] beonux-settings checks passed."
+
+test: check
+	@python3 -m unittest discover -s tests -v
+	@$(MAKE) verify-install
+	@echo "[test] beonux-settings tests passed."
 
 install:
 	@mkdir -p "$(DESTDIR)/usr" "$(DESTDIR)/etc"
 	@cp -a usr/. "$(DESTDIR)/usr/"
 	@cp -a etc/. "$(DESTDIR)/etc/"
+	@chmod 0755 "$(DESTDIR)/usr/bin/beonux-search" "$(DESTDIR)/usr/bin/beonux-assist" \
+		"$(DESTDIR)/usr/libexec/beonux-create-account" "$(DESTDIR)/usr/libexec/beonux-first-login"
+	@chmod 0440 "$(DESTDIR)/etc/sudoers.d/10-wheel"
+
+verify-install:
+	@stage="$$(mktemp -d)" && trap 'rm -rf "$$stage"' EXIT && \
+		$(MAKE) install DESTDIR="$$stage" >/dev/null && \
+		test -x "$$stage/usr/bin/beonux-search" && \
+		test -x "$$stage/usr/bin/beonux-assist" && \
+		test -x "$$stage/usr/libexec/beonux-first-login" && \
+		test -x "$$stage/usr/libexec/beonux-create-account" && \
+		test -f "$$stage/usr/lib/sysctl.d/70-beonux-performance.conf" && \
+		test -f "$$stage/usr/lib/sysctl.d/99-beonux-hardening.conf" && \
+		test -f "$$stage/usr/lib/udev/rules.d/60-beonux-ioschedulers.rules" && \
+		test -f "$$stage/usr/lib/systemd/zram-generator.conf" && \
+		test -f "$$stage/etc/ntpd-rs/ntp.toml" && \
+		test "$$(stat -c '%a' "$$stage/etc/sudoers.d/10-wheel")" = "440" && \
+		echo "[verify-install] Staged FHS install and permissions verified."

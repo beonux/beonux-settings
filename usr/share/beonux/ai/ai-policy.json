@@ -1,0 +1,21 @@
+{
+  "offline_only": true,
+  "allow_file_read": true,
+  "allow_settings_write": false,
+  "allow_command_suggest": true,
+  "local_endpoint": "http://127.0.0.1:11434/v1/chat/completions",
+  "excluded_paths": [
+    "~/.ssh",
+    "~/.gnupg",
+    "~/.config/beonux/secrets",
+    "**/.git/**",
+    "**/node_modules/**",
+    "**/target/**",
+    "**/__pycache__/**"
+  ],
+  "excluded_extensions": [
+    ".key",
+    ".pem",
+    ".kdbx"
+  ]
+}

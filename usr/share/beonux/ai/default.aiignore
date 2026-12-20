@@ -1,0 +1,9 @@
+# Default exclusions for Beonux system-wide search and offline AI assistant
+.ssh/
+.gnupg/
+.config/beonux/secrets/
+*.key
+*.pem
+*.kdbx
+.env
+.env.*
