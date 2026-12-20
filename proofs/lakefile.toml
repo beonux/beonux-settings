@@ -1,0 +1,6 @@
+name = "beonuxsettingsproofs"
+version = "0.0.1"
+defaultTargets = ["BeonuxSettingsProofs"]
+
+[[lean_lib]]
+name = "BeonuxSettingsProofs"

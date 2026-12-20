@@ -42,3 +42,11 @@ verify-install:
 		test -f "$$stage/etc/ntpd-rs/ntp.toml" && \
 		test "$$(python3 -c 'import os, stat, sys; print(format(stat.S_IMODE(os.stat(sys.argv[1]).st_mode), "o"))' "$$stage/etc/sudoers.d/10-wheel")" = "440" && \
 		echo "[verify-install] Staged FHS install and permissions verified."
+
+.PHONY: bench
+bench:
+	@bash scripts/bench.sh
+
+.PHONY: coverage
+coverage:
+	@bash scripts/coverage.sh

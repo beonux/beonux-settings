@@ -14,11 +14,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def fail(msg: str) -> None:
+    """Function `fail`."""
     print(f"[check-settings] ERROR: {msg}", file=sys.stderr)
     raise SystemExit(1)
 
 
 def check_json_files() -> int:
+    """Function `check_json_files`."""
     files = sorted(ROOT.glob("usr/**/*.json"))
     if not files:
         fail("No JSON files found under usr/")
@@ -31,6 +33,7 @@ def check_json_files() -> int:
 
 
 def check_toml_files() -> int:
+    """Function `check_toml_files`."""
     files = sorted(list(ROOT.glob("etc/**/*.toml")) + list(ROOT.glob("usr/**/*.toml")))
     if not files:
         fail("No TOML files found")
@@ -43,6 +46,7 @@ def check_toml_files() -> int:
 
 
 def check_sysctl() -> int:
+    """Function `check_sysctl`."""
     files = sorted((ROOT / "usr/lib/sysctl.d").glob("*.conf"))
     if not files:
         fail("No sysctl.d files found")
@@ -80,6 +84,7 @@ def check_sysctl() -> int:
 
 
 def check_desktop_files() -> int:
+    """Function `check_desktop_files`."""
     files = sorted((ROOT / "usr/share/applications").glob("*.desktop"))
     if not files:
         fail("No .desktop files found")
@@ -96,6 +101,7 @@ def check_desktop_files() -> int:
 
 
 def check_systemd_units() -> int:
+    """Function `check_systemd_units`."""
     patterns = [
         "usr/lib/systemd/system/*.service",
         "usr/lib/systemd/user/*.service",
@@ -121,6 +127,7 @@ def check_systemd_units() -> int:
 
 
 def check_udev_rules() -> int:
+    """Function `check_udev_rules`."""
     files = sorted((ROOT / "usr/lib/udev/rules.d").glob("*.rules"))
     if not files:
         fail("No udev rules found")
@@ -139,6 +146,7 @@ def check_udev_rules() -> int:
 
 
 def check_tmpfiles_and_modprobe() -> int:
+    """Function `check_tmpfiles_and_modprobe`."""
     count = 0
     for path in sorted((ROOT / "usr/lib/tmpfiles.d").glob("*.conf")):
         for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -162,6 +170,7 @@ def check_tmpfiles_and_modprobe() -> int:
 
 
 def check_security_policies() -> None:
+    """Function `check_security_policies`."""
     nft = (ROOT / "etc/nftables.conf").read_text(encoding="utf-8")
     if "policy drop;" not in nft:
         fail("etc/nftables.conf must enforce default-deny 'policy drop;'")
@@ -177,6 +186,7 @@ def check_security_policies() -> None:
 
 
 def main() -> int:
+    """Function `main`."""
     n_json = check_json_files()
     n_toml = check_toml_files()
     n_sysctl = check_sysctl()

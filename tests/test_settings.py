@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class TestBeonuxSettings(unittest.TestCase):
+    """Class `TestBeonuxSettings`."""
     def test_first_login_seeds_and_preserves_user_edits(self) -> None:
+        """Function `test_first_login_seeds_and_preserves_user_edits`."""
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp) / "home"
             home.mkdir()
@@ -67,6 +69,7 @@ class TestBeonuxSettings(unittest.TestCase):
             self.assertEqual(custom_niri.read_text(encoding="utf-8"), "// user customization\n")
 
     def test_create_account_helpers(self) -> None:
+        """Function `test_create_account_helpers`."""
         script = str(ROOT / "usr/libexec/beonux-create-account")
         cmd = (
             f'source "{script}"; '
@@ -79,6 +82,7 @@ class TestBeonuxSettings(unittest.TestCase):
         self.assertEqual(lines, ["elodie", "OK", "REJECT"])
 
     def test_search_fts5_and_aiignore(self) -> None:
+        """Function `test_search_fts5_and_aiignore`."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "home"
             cfg = Path(tmp) / "config"
@@ -121,6 +125,7 @@ class TestBeonuxSettings(unittest.TestCase):
             self.assertTrue((data / "beonux/search.db").exists())
 
     def test_assist_ask_suggest_policy(self) -> None:
+        """Function `test_assist_ask_suggest_policy`."""
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp) / "home"
             cfg = Path(tmp) / "config"
@@ -177,6 +182,7 @@ class TestBeonuxSettings(unittest.TestCase):
             self.assertEqual(adata["related"], [])
 
     def test_assist_setup_verifies_sha256(self) -> None:
+        """Function `test_assist_setup_verifies_sha256`."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             home = tmp_path / "home"
@@ -247,6 +253,7 @@ class TestBeonuxSettings(unittest.TestCase):
             )
 
     def test_settings_validator_passes(self) -> None:
+        """Function `test_settings_validator_passes`."""
         res = subprocess.run(
             ["python3", str(ROOT / "scripts/check-settings.py")],
             cwd=str(ROOT),
