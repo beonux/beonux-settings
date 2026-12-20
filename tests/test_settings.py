@@ -193,6 +193,12 @@ class TestBeonuxSettings(unittest.TestCase):
                 "XDG_DATA_HOME": str(data),
             }
 
+            # Never enable a real user service from a fixture download.
+            manager = tmp_path / "systemctl"
+            manager.write_text('#!/bin/sh\necho "$@" >> "$HOME/activation"\n')
+            manager.chmod(0o755)
+            env["PATH"] = str(tmp_path) + os.pathsep + os.environ["PATH"]
+
             # Bad SHA-256 must fail and leave no partial/target file behind
             bad = subprocess.run(
                 [
@@ -212,6 +218,8 @@ class TestBeonuxSettings(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertFalse((data / "beonux/models/default.gguf").exists())
 
+            self.assertFalse((home / "activation").exists())
+
             # Good SHA-256 succeeds and installs default.gguf
             good = subprocess.run(
                 [
@@ -229,6 +237,10 @@ class TestBeonuxSettings(unittest.TestCase):
                 check=True,
             )
             self.assertIn("SHA-256 verified", good.stdout)
+            self.assertEqual(
+                (home / "activation").read_text().splitlines(),
+                ["--user enable --now beonux-ai.service"],
+            )
             self.assertEqual(
                 (data / "beonux/models/default.gguf").read_bytes(),
                 b"GGUF-beonux-test-payload",

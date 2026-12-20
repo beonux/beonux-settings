@@ -154,6 +154,8 @@ When you connect to a compatible server, the SSH client prefers `mlkem768x25519-
 
 Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
 
+The image can supply a different first-login script. Check the [image copy](https://github.com/beonux/beonux-src/blob/feat/v0.0.1/mkosi.extra/usr/libexec/beonux-first-login) before drawing conclusions about network use. That copy can install Chrome and Bazaar through Flathub when online.
+
 ---
 
 ## Examples

@@ -40,5 +40,5 @@ verify-install:
 		test -f "$$stage/usr/lib/udev/rules.d/60-beonux-ioschedulers.rules" && \
 		test -f "$$stage/usr/lib/systemd/zram-generator.conf" && \
 		test -f "$$stage/etc/ntpd-rs/ntp.toml" && \
-		test "$$(stat -c '%a' "$$stage/etc/sudoers.d/10-wheel")" = "440" && \
+		test "$$(python3 -c 'import os, stat, sys; print(format(stat.S_IMODE(os.stat(sys.argv[1]).st_mode), "o"))' "$$stage/etc/sudoers.d/10-wheel")" = "440" && \
 		echo "[verify-install] Staged FHS install and permissions verified."
