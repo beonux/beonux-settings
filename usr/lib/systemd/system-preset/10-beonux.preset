@@ -14,6 +14,7 @@ enable systemd-bless-boot.service
 enable beonux-health.service
 enable systemd-sysupdate-update.timer
 enable systemd-repart.service
+enable systemd-sysext.service
 
 disable getty@tty1.service
 disable systemd-timesyncd.service
