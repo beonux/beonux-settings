@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# First-login bootstrap for Beonux user environment:
+# seeds niri, dms, kitty, starship, fontconfig, gtk, mise, and offline AI
+# defaults if absent. Never overwrites existing user files and makes zero
+# network requests on sign-in.
+set -euo pipefail
+
+SHARE_DIR="${BEONUX_SHARE_DIR:-/usr/share/beonux}"
+ETC_DIR="${BEONUX_ETC_DIR:-/etc}"
+
+mkdir -p \
+    "${HOME}/Applications" \
+    "${HOME}/.config/beonux" \
+    "${HOME}/.local/share/beonux/models" \
+    "${HOME}/.config/niri" \
+    "${HOME}/.config/dms" \
+    "${HOME}/.local/state/dms" \
+    "${HOME}/.config/kitty" \
+    "${HOME}/.config/mise" \
+    "${HOME}/.config/fontconfig/conf.d" \
+    "${HOME}/.config/gtk-4.0" \
+    "${HOME}/.config/gtk-3.0"
+
+seed_if_absent() {
+    local src="$1" dst="$2"
+    if [ ! -f "$dst" ] && [ -f "$src" ]; then
+        install -Dm0644 "$src" "$dst"
+    fi
+}
+
+seed_if_absent "${SHARE_DIR}/niri/config.kdl" "${HOME}/.config/niri/config.kdl"
+seed_if_absent "${SHARE_DIR}/dms/settings.json" "${HOME}/.config/dms/settings.json"
+seed_if_absent "${SHARE_DIR}/dms/session.json" "${HOME}/.local/state/dms/session.json"
+seed_if_absent "${SHARE_DIR}/kitty/kitty.conf" "${HOME}/.config/kitty/kitty.conf"
+seed_if_absent "${SHARE_DIR}/theme/starship.toml" "${HOME}/.config/starship.toml"
+seed_if_absent "${SHARE_DIR}/mise/config.toml" "${HOME}/.config/mise/config.toml"
+seed_if_absent "${ETC_DIR}/fonts/conf.d/60-beonux.conf" "${HOME}/.config/fontconfig/conf.d/60-beonux.conf"
+seed_if_absent "${SHARE_DIR}/theme/gtk-4.0/gtk.css" "${HOME}/.config/gtk-4.0/gtk.css"
+seed_if_absent "${SHARE_DIR}/theme/gtk-4.0/settings.ini" "${HOME}/.config/gtk-4.0/settings.ini"
+seed_if_absent "${SHARE_DIR}/theme/gtk-4.0/settings.ini" "${HOME}/.config/gtk-3.0/settings.ini"
+seed_if_absent "${SHARE_DIR}/ai/ai-policy.json" "${HOME}/.config/beonux/ai-policy.json"
+seed_if_absent "${SHARE_DIR}/ai/default.aiignore" "${HOME}/.aiignore"
