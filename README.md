@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/beonux/beonux-settings/actions"><img src="https://img.shields.io/github/actions/workflow/status/beonux/beonux-settings/ci.yml?event=pull_request&amp;style=for-the-badge&amp;logo=github" alt="Build" height="28" /></a>
-  <a href="https://github.com/beonux/beonux-settings/tree/feat/v0.0.1"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
+  <a href="https://github.com/beonux/beonux-settings/tree/main"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
   <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-settings"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-settings?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License: MIT" height="28" /></a>
@@ -89,11 +89,23 @@ The files go into the temporary directory. Leave your real system configuration 
 
 ## The beonux-settings ecosystem
 
-| Component | Purpose | Use case |
-| :--- | :--- | :--- |
-| [beonux-settings](https://github.com/beonux/beonux-settings/tree/feat/v0.0.1) | First login | Start with familiar shortcuts and keep your own changes |
-| [beonux-shell](https://github.com/beonux/beonux-shell/tree/feat/v0.0.1) | Desktop | Find an app or switch between Dusk and Porcelain |
-| [beonux-icons](https://github.com/beonux/beonux-icons) | Icons | Recognise the same controls in either palette |
+Start with the [Beonux website](https://beonux.github.io/) for a desktop tour, or read the [live USB guide](https://github.com/beonux/beonux-iso/blob/main/docs/LIVE-ISO.md) to try it on your hardware.
+
+| Area | Repository | What you’ll find |
+| --- | --- | --- |
+| Discover | [beonux.github.io](https://github.com/beonux/beonux.github.io) | Explore the website and see how the desktop works. |
+| Discover | [beonux-wiki](https://github.com/beonux/beonux-wiki) | Read the handbook, from the first boot to troubleshooting. |
+| Install | [beonux-iso](https://github.com/beonux/beonux-iso) | Build live USB media and try the desktop. |
+| Install | [beonux-src](https://github.com/beonux/beonux-src) | Inspect the CachyOS image, CPU profiles and verified system files. |
+| Install | [beonux-calamares](https://github.com/beonux/beonux-calamares) | Find the configuration and themes for the graphical installer. |
+| Desktop | [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | See the Beonux boot splash. |
+| Desktop | [beonux-shell](https://github.com/beonux/beonux-shell) | Explore the panel, launcher and controls for the niri desktop. |
+| Desktop | [beonux-icons](https://github.com/beonux/beonux-icons) | Browse the icons for the Dusk and Porcelain themes. |
+| Desktop | [beonux-settings](https://github.com/beonux/beonux-settings) | Find the default shortcuts, terminal settings and session configuration. |
+| Maintenance | [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Check for an update, try it once and choose which system to keep. |
+| Maintenance | [beonux-recovery](https://github.com/beonux/beonux-recovery) | Inspect the EFI recovery tools for boot slots and Btrfs snapshots. |
+| Project | [beonux-press](https://github.com/beonux/beonux-press) | Find screenshots, artwork and notes for reviewers. |
+| Project | [.github](https://github.com/beonux/.github) | Visit the organization profile and find the community guidelines. |
 
 ---
 
@@ -154,7 +166,7 @@ When you connect to a compatible server, the SSH client prefers `mlkem768x25519-
 
 Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
 
-The image can supply a different first-login script. Check the [image copy](https://github.com/beonux/beonux-src/blob/feat/v0.0.1/mkosi.extra/usr/libexec/beonux-first-login) before drawing conclusions about network use. That copy can install Chrome and Bazaar through Flathub when online.
+The image can supply a different first-login script. Check the [image copy](https://github.com/beonux/beonux-src/blob/main/mkosi.extra/usr/libexec/beonux-first-login) before drawing conclusions about network use. That copy can install Chrome and Bazaar through Flathub when online.
 
 ---
 
@@ -202,7 +214,7 @@ Use [beonux-settings security policy](SECURITY.md) for vulnerability reports. Ke
 - [First-login behaviour](usr/libexec/beonux-first-login)
 - [Contributing](CONTRIBUTING.md)
 - [Theme files](usr/share/beonux/theme/)
-- [Desktop tour and full-size screenshots](https://github.com/beonux/beonux-shell/tree/feat/v0.0.1#see-it-in-action)
+- [Desktop tour and full-size screenshots](https://github.com/beonux/beonux-shell/tree/main#see-it-in-action)
 - [Beonux organisation](https://github.com/beonux)
 
 ---
