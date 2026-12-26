@@ -79,6 +79,23 @@ class TestBeonuxSettings(unittest.TestCase):
         settings = json.loads((share / "dms/settings.json").read_text(encoding="utf-8"))
         self.assertIs(settings["blurEnabled"], True)
 
+    def test_beonux_sans_is_the_default_font(self) -> None:
+        """The shell, GTK, the tokens and fontconfig agree on one face."""
+        share = ROOT / "usr/share/beonux"
+        settings = json.loads((share / "dms/settings.json").read_text(encoding="utf-8"))
+        tokens = json.loads((share / "theme/tokens.json").read_text(encoding="utf-8"))["typography"]
+        gtk = (share / "theme/gtk-4.0/settings.ini").read_text(encoding="utf-8")
+        fonts = (ROOT / "etc/fonts/conf.d/60-beonux.conf").read_text(encoding="utf-8")
+        for name in (settings["fontFamily"], settings["displayFontFamily"], tokens["ui_sans"], tokens["display"]):
+            self.assertEqual(name, "Beonux Sans")
+        self.assertIn("gtk-font-name=Beonux Sans ", gtk)
+        kitty = (share / "kitty/kitty.conf").read_text(encoding="utf-8")
+        self.assertRegex(kitty, r"(?m)^font_family +Beonux Sans Mono$")
+        self.assertRegex(fonts, r"<family>monospace</family>\s*<prefer>\s*<family>Beonux Sans Mono</family>")
+        for name in (settings["monoFontFamily"], tokens["mono"]):
+            self.assertEqual(name, "Beonux Sans Mono")
+        self.assertRegex(fonts, r"<family>sans-serif</family>\s*<prefer>\s*<family>Beonux Sans</family>")
+
     def test_create_account_helpers(self) -> None:
         """Function `test_create_account_helpers`."""
         script = str(ROOT / "usr/libexec/beonux-create-account")
