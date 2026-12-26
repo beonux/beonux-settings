@@ -96,13 +96,14 @@ Start with the [Beonux website](https://beonux.github.io/) for a desktop tour, o
 | Discover | [beonux.github.io](https://github.com/beonux/beonux.github.io) | Explore the website and see how the desktop works. |
 | Discover | [beonux-wiki](https://github.com/beonux/beonux-wiki) | Read the handbook, from the first boot to troubleshooting. |
 | Install | [beonux-iso](https://github.com/beonux/beonux-iso) | Build live USB media and try the desktop. |
-| Install | [beonux-src](https://github.com/beonux/beonux-src) | Inspect the CachyOS image, CPU profiles and verified system files. |
+| Install | [beonux-core](https://github.com/beonux/beonux-core) | Inspect the CachyOS image, CPU profiles and verified system files. |
 | Install | [beonux-calamares](https://github.com/beonux/beonux-calamares) | Find the configuration and themes for the graphical installer. |
 | Desktop | [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | See the Beonux boot splash. |
 | Desktop | [beonux-shell](https://github.com/beonux/beonux-shell) | Explore the panel, launcher and controls for the niri desktop. |
 | Desktop | [beonux-icons](https://github.com/beonux/beonux-icons) | Browse the icons for the Dusk and Porcelain themes. |
 | Desktop | [beonux-fonts](https://github.com/beonux/beonux-fonts) | Get Beonux Sans, its terminal cut and the language fonts. |
 | Desktop | [beonux-settings](https://github.com/beonux/beonux-settings) | Find the default shortcuts, terminal settings and session configuration. |
+| System | [beonux-decisions](https://github.com/beonux/beonux-decisions) | Read the yes-or-no rules for updates and rollback, and their proofs. |
 | Maintenance | [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Check for an update, try it once and choose which system to keep. |
 | Maintenance | [beonux-recovery](https://github.com/beonux/beonux-recovery) | Inspect the EFI recovery tools for boot slots and Btrfs snapshots. |
 | Project | [beonux-press](https://github.com/beonux/beonux-press) | Find screenshots, artwork and notes for reviewers. |
@@ -167,7 +168,7 @@ When you connect to a compatible server, the SSH client prefers `mlkem768x25519-
 
 Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
 
-The image can supply a different first-login script. Check the [image copy](https://github.com/beonux/beonux-src/blob/main/mkosi.extra/usr/libexec/beonux-first-login) before drawing conclusions about network use. That copy can install Chrome and Bazaar through Flathub when online.
+The image can supply a different first-login script. Check the [image copy](https://github.com/beonux/beonux-core/blob/main/mkosi.extra/usr/libexec/beonux-first-login) before drawing conclusions about network use. That copy can install Chrome and Bazaar through Flathub when online.
 
 ---
 

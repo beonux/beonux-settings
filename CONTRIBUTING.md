@@ -7,4 +7,4 @@
 
 ## Typography
 
-Beonux Sans is the default font for the shell, GTK apps and colour-theme tokens. The terminal uses Beonux Sans Mono, its fixed-width cut. [Beonux typography standard](https://github.com/beonux/beonux-src/blob/feat/v0.0.1/docs/TYPOGRAPHY.md).
+Beonux Sans is the default font for the shell, GTK apps and colour-theme tokens. The terminal uses Beonux Sans Mono, its fixed-width cut. [Beonux typography standard](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/docs/TYPOGRAPHY.md).
