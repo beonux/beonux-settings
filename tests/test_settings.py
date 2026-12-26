@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -67,6 +68,16 @@ class TestBeonuxSettings(unittest.TestCase):
             )
             self.assertEqual(res2.returncode, 0, res2.stderr)
             self.assertEqual(custom_niri.read_text(encoding="utf-8"), "// user customization\n")
+
+    def test_only_the_shell_blurs_its_panels(self) -> None:
+        """A compositor rule would blur whole surfaces and cover window edges."""
+        share = ROOT / "usr/share/beonux"
+        niri = (share / "niri/config.kdl").read_text(encoding="utf-8")
+        rules = re.findall(r"^layer-rule \{\n(.*?)^\}", niri, re.DOTALL | re.MULTILINE)
+        self.assertTrue(rules)
+        self.assertEqual([rule for rule in rules if "blur true" in rule], [])
+        settings = json.loads((share / "dms/settings.json").read_text(encoding="utf-8"))
+        self.assertIs(settings["blurEnabled"], True)
 
     def test_create_account_helpers(self) -> None:
         """Function `test_create_account_helpers`."""
