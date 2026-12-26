@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # First-login bootstrap for Beonux user environment:
-# seeds niri, dms, kitty, starship, fontconfig, gtk, mise, and offline AI
+# seeds niri, dms, kitty, yazi, starship, fontconfig, gtk, mise, and offline AI
 # defaults if absent. Never overwrites existing user files and makes zero
 # network requests on sign-in.
 set -euo pipefail
@@ -32,6 +32,7 @@ seed_if_absent "${SHARE_DIR}/niri/config.kdl" "${HOME}/.config/niri/config.kdl"
 seed_if_absent "${SHARE_DIR}/dms/settings.json" "${HOME}/.config/dms/settings.json"
 seed_if_absent "${SHARE_DIR}/dms/session.json" "${HOME}/.local/state/dms/session.json"
 seed_if_absent "${SHARE_DIR}/kitty/kitty.conf" "${HOME}/.config/kitty/kitty.conf"
+seed_if_absent "${SHARE_DIR}/yazi/theme.toml" "${HOME}/.config/yazi/theme.toml"
 seed_if_absent "${SHARE_DIR}/theme/starship.toml" "${HOME}/.config/starship.toml"
 seed_if_absent "${SHARE_DIR}/mise/config.toml" "${HOME}/.config/mise/config.toml"
 seed_if_absent "${ETC_DIR}/fonts/conf.d/60-beonux.conf" "${HOME}/.config/fontconfig/conf.d/60-beonux.conf"

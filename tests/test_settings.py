@@ -44,6 +44,7 @@ class TestBeonuxSettings(unittest.TestCase):
                 home / ".config/dms/settings.json",
                 home / ".local/state/dms/session.json",
                 home / ".config/kitty/kitty.conf",
+                home / ".config/yazi/theme.toml",
                 home / ".config/starship.toml",
                 home / ".config/mise/config.toml",
                 home / ".config/fontconfig/conf.d/60-beonux.conf",
