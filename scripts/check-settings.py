@@ -177,9 +177,6 @@ def check_security_policies() -> None:
     pqc = (ROOT / "etc/ssh/ssh_config.d/10-beonux-pqc.conf").read_text(encoding="utf-8")
     if "mlkem768x25519-sha256" not in pqc:
         fail("etc/ssh/ssh_config.d/10-beonux-pqc.conf must prefer mlkem768x25519-sha256")
-    ai_svc = (ROOT / "usr/lib/systemd/user/beonux-ai.service").read_text(encoding="utf-8")
-    if "--host 127.0.0.1" not in ai_svc:
-        fail("beonux-ai.service must bind strictly to 127.0.0.1")
     preset = (ROOT / "usr/lib/systemd/system-preset/10-beonux.preset").read_text(encoding="utf-8")
     if "disable sshd.service" not in preset or "enable nftables.service" not in preset:
         fail("10-beonux.preset must disable sshd.service and enable nftables.service")

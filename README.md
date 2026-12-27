@@ -103,6 +103,7 @@ Start with the [Beonux website](https://beonux.github.io/) for a desktop tour, o
 | Desktop | [beonux-icons](https://github.com/beonux/beonux-icons) | Browse the icons for the Dusk and Porcelain themes. |
 | Desktop | [beonux-fonts](https://github.com/beonux/beonux-fonts) | Get Beonux Sans, its terminal cut and the language fonts. |
 | Desktop | [beonux-settings](https://github.com/beonux/beonux-settings) | Find the default shortcuts, terminal settings and session configuration. |
+| Desktop | [beonux-ai](https://github.com/beonux/beonux-ai) | Meet the offline assistant, which is off until you turn it on. |
 | System | [beonux-decisions](https://github.com/beonux/beonux-decisions) | Read the yes-or-no rules for updates and rollback, and their proofs. |
 | Maintenance | [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Check for an update, try it once and choose which system to keep. |
 | Maintenance | [beonux-recovery](https://github.com/beonux/beonux-recovery) | Inspect the EFI recovery tools for boot slots and Btrfs snapshots. |
@@ -164,7 +165,7 @@ When you connect to a compatible server, the SSH client prefers `mlkem768x25519-
 
 ## Configuration
 
-**Search and local answers.** The search tool uses a SQLite FTS5 index at `~/.local/share/beonux/search.db`. Review `.aiignore` and your policy before indexing personal documents. In a configured Zsh session, **Shift + Tab** suggests a command. Read it before pressing Enter. The optional `beonux-assist setup` downloads a Qwen2.5 model and checks its SHA-256 digest. Check `systemctl --user status beonux-ai.service` separately to confirm that the local server started.
+**Search and local answers.** The search tool uses a SQLite FTS5 index at `~/.local/share/beonux/search.db`. Review `.aiignore` and your policy before indexing personal documents. In a configured Zsh session, **Shift + Tab** suggests a command. Read it before pressing Enter. Suggestions and answers come from [beonux-ai](https://github.com/beonux/beonux-ai), which is off until you turn it on.
 
 Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
 
@@ -203,7 +204,7 @@ make test
 
 ## Security
 
-The optional [AI service](usr/lib/systemd/user/beonux-ai.service) looks for a model at `~/.local/share/beonux/models/default.gguf`. When running, it listens on `127.0.0.1:11434`. Check the endpoint in `~/.config/beonux/ai-policy.json` before sharing any text. A loopback listener still appears in a socket inventory.
+The optional AI service of [beonux-ai](https://github.com/beonux/beonux-ai) looks for a model at `~/.local/share/beonux/models/default.gguf`. When running, it listens on `127.0.0.1:11434`. Check the endpoint in `~/.config/beonux/ai-policy.json` before sharing any text. A loopback listener still appears in a socket inventory.
 
 The [firewall](etc/nftables.conf) defaults to dropping incoming traffic, with exceptions. A clean socket list is a separate test. Review [the SSH client policy](etc/ssh/ssh_config.d/10-beonux-pqc.conf) before changing compatibility settings.
 

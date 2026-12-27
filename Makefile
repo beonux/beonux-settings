@@ -11,9 +11,8 @@ check:
 	@bash -n usr/libexec/beonux-create-account
 	@bash -n usr/libexec/beonux-first-login
 	@bash -n etc/profile.d/90-beonux-rust-userland.sh
-	@bash -n etc/profile.d/95-beonux-ai-env.sh
 	@bash -n PKGBUILD
-	@python3 -m py_compile usr/bin/beonux-search usr/bin/beonux-assist scripts/check-readme.py scripts/check-settings.py
+	@python3 -m py_compile usr/bin/beonux-search scripts/check-readme.py scripts/check-settings.py
 	@echo "[check] beonux-settings checks passed."
 
 test: check
@@ -25,7 +24,7 @@ install:
 	@mkdir -p "$(DESTDIR)/usr" "$(DESTDIR)/etc"
 	@cp -a usr/. "$(DESTDIR)/usr/"
 	@cp -a etc/. "$(DESTDIR)/etc/"
-	@chmod 0755 "$(DESTDIR)/usr/bin/beonux-search" "$(DESTDIR)/usr/bin/beonux-assist" \
+	@chmod 0755 "$(DESTDIR)/usr/bin/beonux-search" \
 		"$(DESTDIR)/usr/libexec/beonux-create-account" "$(DESTDIR)/usr/libexec/beonux-first-login"
 	@chmod 0440 "$(DESTDIR)/etc/sudoers.d/10-wheel"
 
@@ -33,7 +32,6 @@ verify-install:
 	@stage="$$(mktemp -d)" && trap 'rm -rf "$$stage"' EXIT && \
 		$(MAKE) install DESTDIR="$$stage" >/dev/null && \
 		test -x "$$stage/usr/bin/beonux-search" && \
-		test -x "$$stage/usr/bin/beonux-assist" && \
 		test -x "$$stage/usr/libexec/beonux-first-login" && \
 		test -x "$$stage/usr/libexec/beonux-create-account" && \
 		test -f "$$stage/usr/lib/sysctl.d/70-beonux-performance.conf" && \
