@@ -1,4 +1,4 @@
-.PHONY: check test install verify-install
+.PHONY: check test install verify-install app app-check app-install
 
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
@@ -7,6 +7,7 @@ DESTDIR ?=
 check:
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-settings.py
+	@python3 scripts/check-deps.py
 	@bash -n usr/libexec/beonux-create-account
 	@bash -n usr/libexec/beonux-first-login
 	@bash -n etc/profile.d/90-beonux-rust-userland.sh
@@ -42,6 +43,24 @@ verify-install:
 		test -f "$$stage/etc/ntpd-rs/ntp.toml" && \
 		test "$$(python3 -c 'import os, stat, sys; print(format(stat.S_IMODE(os.stat(sys.argv[1]).st_mode), "o"))' "$$stage/etc/sudoers.d/10-wheel")" = "440" && \
 		echo "[verify-install] Staged FHS install and permissions verified."
+
+# System Settings needs Linux with the GTK 4 files for developers, version 4.16 or later to run.
+app:
+	@cargo build --release --locked
+
+# The core has no dependencies, so it is checked on any computer with Rust.
+core-check:
+	@cargo fmt --all --check
+	@cargo clippy --locked -p beonux-settings-core --all-targets -- -D warnings
+	@cargo test --locked -p beonux-settings-core
+.PHONY: core-check
+
+app-check: core-check
+	@cargo clippy --locked --workspace --all-targets -- -D warnings
+	@cargo test --locked --workspace
+
+app-install: app
+	@install -Dm0755 target/release/beonux-system-settings "$(DESTDIR)/usr/bin/beonux-system-settings"
 
 .PHONY: bench
 bench:

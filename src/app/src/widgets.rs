@@ -1,0 +1,246 @@
+//! The parts every page is built from.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use beonux_settings_core::pages::{Group, Page, Setting, SETTINGS};
+use gtk::prelude::*;
+
+/// The class and the icon of each page.
+const ICONS: [(&str, &str); 4] = [
+    ("displays", "video-display-symbolic"),
+    ("keyboard", "input-keyboard-symbolic"),
+    ("mouse", "input-mouse-symbolic"),
+    ("windows", "view-dual-symbolic"),
+];
+
+/// The icon of a page. A page without one is found by `check`.
+pub fn icon_of(page: &Page) -> &'static str {
+    let found = ICONS.iter().find(|(id, _)| *id == page.id);
+    found.map_or("", |(_, icon)| icon)
+}
+
+fn colour(group: Group) -> &'static str {
+    match group {
+        Group::Connections => "blue",
+        Group::General => "indigo",
+        Group::Attention => "orange",
+        Group::Safety => "green",
+        Group::Devices => "teal",
+        Group::Extras => "violet",
+    }
+}
+
+/// The coloured square with the symbol of a page.
+pub fn tile(page: &Page) -> gtk::Box {
+    let image = gtk::Image::from_icon_name(icon_of(page));
+    image.set_hexpand(true);
+    let tile = gtk::Box::builder()
+        .css_classes(["tile", colour(page.group)])
+        .hexpand(false)
+        .valign(gtk::Align::Center)
+        .build();
+    tile.append(&image);
+    tile
+}
+
+/// A name with its description below it.
+pub fn two_lines(name: &str, about: &str, class: &str) -> gtk::Box {
+    let both = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .valign(gtk::Align::Center)
+        .hexpand(true)
+        .build();
+    for (text, class) in [(name, class), (about, "quiet")] {
+        let label = gtk::Label::builder()
+            .label(text)
+            .xalign(0.0)
+            .wrap(true)
+            .css_classes([class])
+            .build();
+        label.set_visible(!text.is_empty());
+        both.append(&label);
+    }
+    both
+}
+
+/// One page: its groups of settings, and the control of each setting by title.
+#[derive(Clone)]
+pub struct Body {
+    /// Everything on the page.
+    pub all: gtk::Box,
+    controls: Rc<RefCell<Vec<(&'static str, gtk::Widget)>>>,
+}
+
+impl Body {
+    pub fn new() -> Self {
+        let all = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(21)
+            .margin_start(34)
+            .margin_end(34)
+            .margin_bottom(34)
+            .build();
+        Self {
+            all,
+            controls: Rc::default(),
+        }
+    }
+
+    /// Remove everything, to show the page again.
+    pub fn clear(&self) {
+        while let Some(child) = self.all.first_child() {
+            self.all.remove(&child);
+        }
+        self.controls.borrow_mut().clear();
+    }
+
+    /// The control of a setting.
+    pub fn control(&self, title: &str) -> Option<gtk::Widget> {
+        let controls = self.controls.borrow();
+        let found = controls.iter().find(|(name, _)| *name == title);
+        found.map(|(_, control)| control.clone())
+    }
+
+    /// Start a group of settings.
+    pub fn group(&self, name: &str, about: &str) -> gtk::ListBox {
+        let list = gtk::ListBox::builder()
+            .selection_mode(gtk::SelectionMode::None)
+            .css_classes(["card"])
+            .build();
+        let heading = two_lines(name, about, "heading");
+        heading.set_margin_start(21);
+        let group = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        group.append(&heading);
+        group.append(&list);
+        self.all.append(&group);
+        list
+    }
+
+    /// Add a setting to a group. Its name and description come from the catalogue.
+    pub fn row(&self, list: &gtk::ListBox, title: &str, control: &impl IsA<gtk::Widget>) {
+        let Some(setting) = SETTINGS.iter().find(|s| s.title == title) else {
+            debug_assert!(false, "{title} is not in the catalogue");
+            return;
+        };
+        let line = gtk::Box::builder().spacing(21).build();
+        line.append(&two_lines(setting.title, setting.about, "name"));
+        control.set_valign(gtk::Align::Center);
+        name_for_readers(control, setting);
+        line.append(control);
+        let row = gtk::ListBoxRow::builder()
+            .child(&line)
+            .activatable(false)
+            .focusable(false)
+            .build();
+        list.append(&row);
+        let entry = (setting.title, control.clone().upcast());
+        self.controls.borrow_mut().push(entry);
+    }
+}
+
+/// Give a control the name and description that a screen reader says.
+///
+/// A slider sits in a box beside its value, and it is the slider that gets them.
+fn name_for_readers(control: &impl IsA<gtk::Widget>, setting: &Setting) {
+    let control = control.upcast_ref::<gtk::Widget>();
+    let slider = control.first_child().filter(|c| c.is::<gtk::Scale>());
+    slider.as_ref().unwrap_or(control).update_property(&[
+        gtk::accessible::Property::Label(setting.title),
+        gtk::accessible::Property::Description(setting.about),
+    ]);
+}
+
+/// A switch.
+pub fn switch(on: bool, changed: impl Fn(bool) + 'static) -> gtk::Switch {
+    let switch = gtk::Switch::builder().active(on).build();
+    switch.connect_active_notify(move |s| changed(s.is_active()));
+    switch
+}
+
+/// The ends and the step of a slider.
+pub struct Span {
+    /// The lowest value.
+    pub from: f64,
+    /// The highest value.
+    pub to: f64,
+    /// The distance between two values.
+    pub step: f64,
+}
+
+/// A slider that also says its value.
+pub fn slider(
+    span: &Span,
+    value: f64,
+    words: impl Fn(f64) -> String + 'static,
+    changed: impl Fn(f64) + 'static,
+) -> gtk::Box {
+    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, span.from, span.to, span.step);
+    scale.set_value(value);
+    scale.set_draw_value(false);
+    scale.set_width_request(144);
+    let said = gtk::Label::builder()
+        .label(words(value))
+        .width_chars(9)
+        .xalign(1.0)
+        .build();
+    let both = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    both.append(&scale);
+    both.append(&said);
+    let step = span.step;
+    scale.connect_value_changed(move |s| {
+        let value = (s.value() / step).round() * step;
+        said.set_label(&words(value));
+        changed(value);
+    });
+    both
+}
+
+/// A few choices side by side.
+pub fn choice(
+    names: &[&str],
+    chosen: Option<usize>,
+    changed: impl Fn(usize) + 'static,
+) -> gtk::Box {
+    let both = gtk::Box::builder()
+        .css_classes(["choice"])
+        .accessible_role(gtk::AccessibleRole::RadioGroup)
+        .build();
+    let changed = Rc::new(changed);
+    let mut first: Option<gtk::ToggleButton> = None;
+    for (i, name) in names.iter().enumerate() {
+        let button = gtk::ToggleButton::builder()
+            .label(*name)
+            .active(chosen == Some(i))
+            .accessible_role(gtk::AccessibleRole::Radio)
+            .build();
+        button.set_group(first.as_ref());
+        first.get_or_insert_with(|| button.clone());
+        let changed = changed.clone();
+        button.connect_toggled(move |b| {
+            if b.is_active() {
+                changed(i);
+            }
+        });
+        both.append(&button);
+    }
+    both
+}
+
+/// A list that opens. Many choices can be searched by typing.
+pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> gtk::DropDown {
+    let list = gtk::DropDown::from_strings(names);
+    if names.len() > 12 {
+        let text = gtk::PropertyExpression::new(
+            gtk::StringObject::static_type(),
+            gtk::Expression::NONE,
+            "string",
+        );
+        list.set_expression(Some(text));
+        list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+        list.set_enable_search(true);
+    }
+    list.set_selected(chosen);
+    list.connect_selected_notify(move |l| changed(l.selected() as usize));
+    list
+}

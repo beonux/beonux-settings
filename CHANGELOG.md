@@ -7,3 +7,4 @@ All notable changes to this project will be documented in this file.
 - Initial `v0.0.1` release.
 - Make Beonux Sans the default font for the shell and GTK apps, and Beonux Sans Mono for the terminal.
 - Let the shell blur its own panels, so the bar and dock no longer cover window edges.
+- Add the first part of System Settings, a Rust app with pages for windows, displays, the keyboard, and the mouse and touchpad. A display change goes back after 15 seconds unless you keep it. The app stays hidden until it can replace the Settings of the shell.

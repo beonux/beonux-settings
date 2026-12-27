@@ -1,0 +1,129 @@
+//! Find a setting from a few words or a plain question.
+
+use crate::pages::{Page, Setting, PAGES, SETTINGS};
+
+/// What a search found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Found {
+    /// A page.
+    Page(&'static Page),
+    /// A setting on a page.
+    Setting(&'static Setting),
+}
+
+/// Words that carry no meaning in a question about settings.
+const FILLER: [&str; 36] = [
+    "a", "an", "and", "are", "can", "cant", "change", "do", "does", "for", "how", "i", "in", "is",
+    "it", "make", "me", "my", "not", "of", "on", "or", "please", "set", "setting", "settings",
+    "the", "this", "to", "too", "turn", "want", "what", "when", "with", "you",
+];
+
+fn split(text: &str) -> Vec<String> {
+    let text = text.to_lowercase().replace(['\'', '’'], "");
+    let words = text.split(|c: char| !c.is_alphanumeric());
+    words.filter(|w| !w.is_empty()).map(str::to_owned).collect()
+}
+
+/// How well one word of a question fits. A title counts most.
+fn weight(word: &str, title: &[String], about: &[String], words: &[String]) -> u32 {
+    let exact = |list: &[String]| list.iter().any(|w| w == word);
+    let begins = |list: &[String]| word.len() > 1 && list.iter().any(|w| w.starts_with(word));
+    match () {
+        () if exact(title) => 6,
+        () if begins(title) => 5,
+        () if exact(words) => 4,
+        () if begins(words) => 3,
+        () if exact(about) => 2,
+        () if begins(about) => 1,
+        () => 0,
+    }
+}
+
+/// How well a page or a setting fits, or 0 if a third of the question or less does.
+fn score(question: &[String], title: &str, about: &str, words: &str) -> u32 {
+    let (title, about, words) = (split(title), split(about), split(words));
+    let weights = question.iter().map(|w| weight(w, &title, &about, &words));
+    let (hits, sum) = weights.fold((0, 0), |(h, s), w| (h + usize::from(w > 0), s + w));
+    if hits * 3 > question.len() {
+        sum
+    } else {
+        0
+    }
+}
+
+/// Find pages and settings for some words or a question, the best first.
+///
+/// This works without the assistant and answers at once.
+pub fn search(text: &str) -> Vec<Found> {
+    let all = split(text);
+    let kept: Vec<_> = all
+        .iter()
+        .filter(|w| !FILLER.contains(&w.as_str()))
+        .cloned()
+        .collect();
+    let question = if kept.is_empty() { all } else { kept };
+    let pages = PAGES.iter().filter(|p| p.ready);
+    let pages = pages.map(|p| (score(&question, p.title, p.about, p.words), Found::Page(p)));
+    let settings = SETTINGS.iter();
+    let settings = settings.map(|s| {
+        (
+            score(&question, s.title, s.about, s.words),
+            Found::Setting(s),
+        )
+    });
+    let mut found: Vec<_> = pages
+        .chain(settings)
+        .filter(|(score, _)| *score > 0)
+        .collect();
+    found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    found.into_iter().map(|(_, found)| found).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pages::find;
+
+    fn first(text: &str) -> &'static str {
+        match search(text).first() {
+            Some(Found::Page(page)) => page.title,
+            Some(Found::Setting(setting)) => setting.title,
+            None => "nothing",
+        }
+    }
+
+    #[test]
+    fn a_question_in_plain_words_finds_the_setting() {
+        for (question, answer) in [
+            ("I can't read the small text", "Scale"),
+            ("make everything bigger", "Scale"),
+            ("the picture is blurry", "Resolution"),
+            ("keyboard", "Keyboard"),
+            ("french azerty keys", "Layout"),
+            ("tap to click", "Tap to click"),
+            ("gaps", "Space between windows"),
+            ("the mouse is too slow", "Mouse speed"),
+            ("rotate my screen", "Rotation"),
+            ("xyzzy", "nothing"),
+            ("", "nothing"),
+            ("  ?! ", "nothing"),
+        ] {
+            assert_eq!(first(question), answer, "{question:?}");
+        }
+    }
+
+    #[test]
+    fn half_a_word_is_enough_while_typing() {
+        assert_eq!(first("keyb"), "Keyboard");
+        assert_eq!(first("refr"), "Refresh rate");
+    }
+
+    #[test]
+    fn a_page_that_is_not_built_is_never_offered() {
+        assert!(find("displays").is_some());
+        assert!(find("printers").is_none());
+        assert!(!search("printer")
+            .iter()
+            .any(|f| matches!(f, Found::Page(p) if !p.ready)));
+    }
+}

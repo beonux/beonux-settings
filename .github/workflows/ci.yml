@@ -26,3 +26,18 @@ jobs:
         run: python3 scripts/check-readme.py
       - name: Run full settings checks, unit tests, and staged install verification
         run: make test
+
+  app:
+    name: System Settings (Rust and GTK 4)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the GTK 4 files for developers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev
+      - name: Lint and test
+        run: make app-check

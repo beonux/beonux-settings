@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+Comment=Change how Beonux looks and works
+Exec=beonux-system-settings
+Icon=preferences-system
+Categories=Settings;
+Keywords=Settings;Displays;Keyboard;Mouse;Touchpad;Windows;
+StartupNotify=true
+# Hidden until it replaces the Settings of the shell, so that only one shows.
+NoDisplay=true

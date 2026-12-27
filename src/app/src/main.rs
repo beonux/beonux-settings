@@ -1,0 +1,83 @@
+//! System Settings for Beonux.
+//!
+//! The window holds one [`backend::Backend`], shared by its pages. Each page
+//! reads its settings from disk when it opens and keeps one plain struct; a
+//! change updates that struct and writes the file again.
+
+mod backend;
+mod displays;
+mod input;
+mod style;
+mod widgets;
+mod window;
+mod windows;
+
+use beonux_settings_core::{guard, niri, pages};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+use std::time::Duration;
+
+const ID: &str = "org.beonux.Settings";
+
+fn main() -> glib::ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("guard") => stand_guard(),
+        Some("check") => check(),
+        page => open(page.map(str::to_owned)),
+    }
+}
+
+/// Hold the old display settings and put them back unless told otherwise.
+fn stand_guard() -> glib::ExitCode {
+    let back = guard::wait(std::io::stdin(), Duration::from_secs(guard::SECONDS));
+    let Some(socket) = backend::socket() else {
+        return glib::ExitCode::FAILURE;
+    };
+    let mut code = glib::ExitCode::SUCCESS;
+    for request in back {
+        if let Err(reason) = niri::ask(&socket, &request) {
+            eprintln!("beonux-system-settings: {reason}");
+            code = glib::ExitCode::FAILURE;
+        }
+    }
+    code
+}
+
+/// Build every page and look for a setting without a control or an icon that is missing.
+fn check() -> glib::ExitCode {
+    if let Err(error) = gtk::init() {
+        eprintln!("beonux-system-settings: {error}");
+        return glib::ExitCode::FAILURE;
+    }
+    let faults = window::faults();
+    for fault in &faults {
+        eprintln!("beonux-system-settings: {fault}");
+    }
+    if faults.is_empty() {
+        println!("Every setting has a control and every icon is there.");
+        glib::ExitCode::SUCCESS
+    } else {
+        glib::ExitCode::FAILURE
+    }
+}
+
+/// Open the window, or show the one that is already open.
+fn open(page: Option<String>) -> glib::ExitCode {
+    if let Some(name) = page.as_deref().filter(|p| pages::find(p).is_none()) {
+        eprintln!("beonux-system-settings: there is no page called {name}");
+        return glib::ExitCode::FAILURE;
+    }
+    let app = gtk::Application::builder()
+        .application_id(ID)
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .build();
+    app.connect_startup(|_| style::install());
+    app.connect_command_line(|app, line| {
+        let args = line.arguments();
+        let page = args.get(1).and_then(|a| a.to_str()).map(str::to_owned);
+        window::present(app, page.as_deref());
+        glib::ExitCode::SUCCESS
+    });
+    app.run()
+}
