@@ -8,7 +8,6 @@ check:
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-settings.py
 	@python3 scripts/check-deps.py
-	@bash -n usr/libexec/beonux-create-account
 	@bash -n usr/libexec/beonux-first-login
 	@bash -n etc/profile.d/90-beonux-rust-userland.sh
 	@bash -n PKGBUILD
@@ -25,7 +24,7 @@ install:
 	@cp -a usr/. "$(DESTDIR)/usr/"
 	@cp -a etc/. "$(DESTDIR)/etc/"
 	@chmod 0755 "$(DESTDIR)/usr/bin/beonux-search" \
-		"$(DESTDIR)/usr/libexec/beonux-create-account" "$(DESTDIR)/usr/libexec/beonux-first-login"
+		"$(DESTDIR)/usr/libexec/beonux-first-login"
 	@chmod 0440 "$(DESTDIR)/etc/sudoers.d/10-wheel"
 
 verify-install:
@@ -33,7 +32,6 @@ verify-install:
 		$(MAKE) install DESTDIR="$$stage" >/dev/null && \
 		test -x "$$stage/usr/bin/beonux-search" && \
 		test -x "$$stage/usr/libexec/beonux-first-login" && \
-		test -x "$$stage/usr/libexec/beonux-create-account" && \
 		test -f "$$stage/usr/lib/sysctl.d/70-beonux-performance.conf" && \
 		test -f "$$stage/usr/lib/sysctl.d/99-beonux-hardening.conf" && \
 		test -f "$$stage/usr/lib/udev/rules.d/60-beonux-ioschedulers.rules" && \

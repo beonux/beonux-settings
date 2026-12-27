@@ -1,5 +1,4 @@
 # Beonux systemd service presets (applied automatically by mkosi and systemd-firstboot)
-enable beonux-create-account.service
 enable greetd.service
 enable systemd-networkd.service
 enable systemd-resolved.service

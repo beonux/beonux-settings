@@ -96,19 +96,6 @@ class TestBeonuxSettings(unittest.TestCase):
             self.assertEqual(name, "Beonux Sans Mono")
         self.assertRegex(fonts, r"<family>sans-serif</family>\s*<prefer>\s*<family>Beonux Sans</family>")
 
-    def test_create_account_helpers(self) -> None:
-        """Function `test_create_account_helpers`."""
-        script = str(ROOT / "usr/libexec/beonux-create-account")
-        cmd = (
-            f'source "{script}"; '
-            'echo "$(derive_account_name "Élodie Moreau")"; '
-            'valid_account_name "elodie" && echo OK; '
-            'valid_account_name "9invalid" || echo REJECT'
-        )
-        res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, check=True)
-        lines = [line.strip() for line in res.stdout.splitlines() if line.strip()]
-        self.assertEqual(lines, ["elodie", "OK", "REJECT"])
-
     def test_search_fts5_and_aiignore(self) -> None:
         """Function `test_search_fts5_and_aiignore`."""
         with tempfile.TemporaryDirectory() as tmp:
