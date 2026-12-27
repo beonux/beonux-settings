@@ -5,6 +5,7 @@ export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
 DESTDIR ?=
 
 check:
+	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-settings.py
 	@python3 scripts/check-deps.py

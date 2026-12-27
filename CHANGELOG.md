@@ -28,3 +28,4 @@ All notable changes to this project will be documented in this file.
 - Offer the size that the dock really has, and say when something has another shortcut.
 - Print sharp letters on printers whose usual quality is below 600 dots to an inch.
 - Print a Beonux page with the Test button. It shows whether the printer works, and what Beonux is.
+- Follow standards v0.0.27. Diagrams say what they show, in light and dark, and a check keeps them so.
