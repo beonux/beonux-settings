@@ -22,6 +22,6 @@ All notable changes to this project will be documented in this file.
 - Add a page for Beonux AI: what the assistant may do, and the folders it never reads.
 - Leave out shadows, corner styles, the thickness of the bar, colour generators and animation curves for good.
 - Add `beonux-settings-helper`, which adds and removes people and VPNs after polkit asked an administrator.
-- Show our symbol bare in the sidebar, in line with the icons below it, and set the names of the pages in the brand lettering. Small print now really uses Beonux Sans Caption.
+- Show our symbol bare in the sidebar, in line with the icons below it, and set the names of the pages in Beonux Display. Small print now really uses Beonux Sans Caption.
 - Print everything that can be found with `catalogue`, for the search of the desktop.
 - Let `pages` list the pages that are ready, for the checks of a finished image.

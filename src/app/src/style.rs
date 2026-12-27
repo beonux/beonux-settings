@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn a_class_can_choose_its_font() {
         assert!(!SHEET.contains(".beonux *"), "it would outrank a class");
-        assert!(SHEET.contains(".page-name { font-family: \"Beonux Edition\""));
+        assert!(SHEET.contains(".page-name { font-family: \"Beonux Display\""));
     }
 
     #[test]

@@ -20,7 +20,7 @@ window.beonux {
 .heading { font-weight: 600; }
 .title { font-size: 21px; font-weight: 700; }
 /* The brand lettering. Only page names use it: it has all their letters, but not those of every person or network. */
-.page-name { font-family: "Beonux Edition", "Beonux Sans"; font-size: 29px; font-weight: 700; }
+.page-name { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 
 /* The three window buttons. Each has its own sign, so colour is never the only one. */
 .lights button {
