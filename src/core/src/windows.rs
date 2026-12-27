@@ -2,8 +2,9 @@
 
 use crate::kdl::Node;
 
-/// The column widths offered, in the order shown.
-pub const WIDTHS: [f64; 4] = [0.33333, 0.5, 0.66667, 1.0];
+/// The column widths offered, in the order shown: the two golden parts of the screen
+/// that Beonux starts with, half of it and all of it.
+pub const WIDTHS: [f64; 4] = [0.38197, 0.5, 0.61803, 1.0];
 
 /// When the window in use moves to the middle of the screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,8 +55,8 @@ impl Default for Windows {
     /// What Beonux ships in `config.kdl`.
     fn default() -> Self {
         Self {
-            gaps: 12.0,
-            width: 0.5,
+            gaps: 13.0,
+            width: 0.61803,
             centre: Centre::WhenNeeded,
             centre_single: false,
             ring: true,
@@ -133,8 +134,8 @@ mod tests {
 
     #[test]
     fn reads_the_file_beonux_ships() {
-        let shipped = "layout {\n gaps 12\n center-focused-column \"on-overflow\"\n \
-            default-column-width { proportion 0.5; }\n focus-ring {\n width 1.5\n }\n}";
+        let shipped = "layout {\n gaps 13\n center-focused-column \"on-overflow\"\n \
+            default-column-width { proportion 0.61803; }\n focus-ring {\n width 1.5\n }\n}";
         let mut windows = Windows {
             gaps: 1.0,
             width: 1.0,
@@ -150,7 +151,7 @@ mod tests {
     #[test]
     fn every_setting_reads_back_the_same() {
         for (centre, _) in Centre::ALL {
-            for (on, width) in [(true, 0.33333), (false, 1.0)] {
+            for (on, width) in [(true, 0.38197), (false, 1.0)] {
                 let windows = Windows {
                     gaps: 7.0,
                     width,
@@ -175,7 +176,7 @@ mod tests {
         assert_eq!(windows.gaps, 64.0);
         assert_eq!(windows.ring_width, 0.5);
         assert_eq!(windows.centre, Centre::WhenNeeded);
-        assert_eq!(windows.width, 0.5);
+        assert_eq!(windows.width, 0.61803);
     }
 
     #[test]

@@ -287,7 +287,7 @@ pub const SETTINGS: [Setting; 23] = [
         "windows",
         "New window width",
         "How much of the screen a new window takes",
-        "column size half third",
+        "column size narrow half wide full",
     ),
     set(
         "windows",

@@ -12,15 +12,17 @@ use crate::backend::Backend;
 use crate::widgets::{self, icon_of, tile, two_lines, Body};
 use crate::{displays, input, windows};
 
-/// The golden rectangle of the design, and the part of it that the list takes.
+/// The golden rectangle of the design.
 const SIZE: (i32, i32) = (1165, 720);
-const LIST_PART: f64 = 0.382;
+
+/// The width of the list. Every sidebar in Beonux has it, whatever the window.
+const LIST: i32 = 233;
 
 /// The b of Beonux.
 const LOGO: &str = "start-here-symbolic";
 
-/// Below this width the list and the page take turns.
-const NARROW: i32 = 780;
+/// Below this width the page would get less than 610, so it and the list take turns.
+const NARROW: i32 = LIST + 610;
 
 struct Window {
     window: gtk::ApplicationWindow,
@@ -88,10 +90,10 @@ fn account() -> gtk::Box {
     let line = gtk::Box::builder()
         .spacing(13)
         .margin_start(21)
-        .margin_end(21)
+        .margin_end(13)
         .build();
     line.append(&round);
-    line.append(&two_lines(name, "Signed in to this computer", "name"));
+    line.append(&two_lines(name, "Signed in", "name"));
     line
 }
 
@@ -128,6 +130,28 @@ fn lights() -> gtk::WindowHandle {
         lights.append(&button);
     }
     gtk::WindowHandle::builder().child(&lights).build()
+}
+
+/// One line of the list. Its description is at the top of the page and in the tooltip.
+fn list_row(page: &Page) -> gtk::ListBoxRow {
+    let name = gtk::Label::builder()
+        .label(page.title)
+        .xalign(0.0)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .css_classes(["name"])
+        .build();
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    line.append(&tile(page));
+    line.append(&name);
+    let row = gtk::ListBoxRow::builder()
+        .child(&line)
+        .tooltip_text(page.about)
+        .build();
+    row.update_property(&[
+        gtk::accessible::Property::Label(page.title),
+        gtk::accessible::Property::Description(page.about),
+    ]);
+    row
 }
 
 fn scroller() -> gtk::ScrolledWindow {
@@ -171,7 +195,7 @@ impl Window {
                 .primary_icon_name("edit-find-symbolic")
                 .build(),
             list: gtk::ListBox::builder().css_classes(["pages"]).build(),
-            side: gtk::Box::new(gtk::Orientation::Vertical, 21),
+            side: gtk::Box::new(gtk::Orientation::Vertical, 13),
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
             buttons: lights(),
             back: gtk::Button::builder()
@@ -201,11 +225,11 @@ impl Window {
 
     fn lay_out(&self) {
         self.side.add_css_class("side");
-        // What is inside may grow, but the list keeps its part of the width.
+        // What is inside may grow, but the list keeps its width.
         self.side.set_hexpand(false);
         self.side.append(&lights());
-        self.find.set_margin_start(21);
-        self.find.set_margin_end(21);
+        self.find.set_margin_start(13);
+        self.find.set_margin_end(13);
         self.side.append(&self.find);
         self.side.append(&account());
         self.fill_list();
@@ -247,14 +271,11 @@ impl Window {
     }
 
     fn fill_list(&self) {
-        self.list.set_margin_start(8);
-        self.list.set_margin_end(8);
+        self.list.set_margin_start(13);
+        self.list.set_margin_end(13);
+        self.list.set_margin_bottom(13);
         for page in ready() {
-            let line = gtk::Box::new(gtk::Orientation::Horizontal, 13);
-            line.append(&tile(page));
-            line.append(&two_lines(page.title, page.about, "name"));
-            self.list
-                .append(&gtk::ListBoxRow::builder().child(&line).build());
+            self.list.append(&list_row(page));
         }
         self.list.set_header_func(|row, before| {
             let group = |row: &gtk::ListBoxRow| ready().nth(row.index() as usize).map(|p| p.group);
@@ -316,8 +337,7 @@ impl Window {
     fn fit(self: &Rc<Self>, width: i32) {
         let narrow = width < NARROW;
         if !narrow {
-            self.side
-                .set_width_request((f64::from(width) * LIST_PART) as i32);
+            self.side.set_width_request(LIST);
         }
         if self.narrow.replace(narrow) == narrow {
             return;

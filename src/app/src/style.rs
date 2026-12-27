@@ -130,6 +130,29 @@ mod tests {
         }
     }
 
+    /// Every size in the sheet, without its sign.
+    fn sizes() -> Vec<&'static str> {
+        let digits = |part: &'static str| {
+            let start = part.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+            &part[start.len()..]
+        };
+        let mut parts: Vec<_> = SHEET.split("px").map(digits).collect();
+        parts.pop();
+        parts
+    }
+
+    #[test]
+    fn every_size_is_a_golden_step() {
+        let golden = [
+            "1", "2", "3", "5", "8", "11", "13", "18", "21", "34", "55", "89",
+        ];
+        let found = sizes();
+        assert!(found.len() > 50, "only {} sizes were read", found.len());
+        for size in found {
+            assert!(golden.contains(&size), "{size}px is not a golden step");
+        }
+    }
+
     #[test]
     fn only_our_own_fonts_are_named() {
         for line in SHEET.lines().filter(|l| l.contains("font-family")) {

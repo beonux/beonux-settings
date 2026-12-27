@@ -1,4 +1,4 @@
-/* Sizes follow the golden ratio: 5 8 13 21 34 55 89 for space, 11 13 18 21 for text. */
+/* Sizes are golden steps: 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 for text. A line is 1. */
 window.beonux, window.beonux * {
   font-family: "Beonux Sans";
 }
@@ -31,7 +31,7 @@ window.beonux {
   box-shadow: none;
   color: transparent;
 }
-.lights button image { -gtk-icon-size: 9px; }
+.lights button image { -gtk-icon-size: 8px; }
 .lights:hover button, .lights button:focus-visible { color: #0D0D18; }
 .lights button:focus-visible { outline: 2px solid var(--bx-accent); outline-offset: 2px; }
 .lights .close { background: #FF8D80; }
@@ -39,8 +39,8 @@ window.beonux {
 .lights .grow { background: #5AD08F; }
 
 entry.find {
-  min-height: 32px;
-  padding: 0 13px;
+  min-height: 34px;
+  padding: 0 8px;
   border: 1px solid var(--bx-edge);
   border-radius: 8px;
   background: var(--bx-raised);
@@ -53,8 +53,8 @@ entry.find:focus-within { outline: 2px solid var(--bx-accent); outline-offset: 1
 
 list.pages { background: none; }
 list.pages > row {
-  min-height: 42px;
-  padding: 0 13px;
+  min-height: 34px;
+  padding: 0 8px;
   border-radius: 8px;
   color: var(--bx-text);
   outline: none;
@@ -65,11 +65,11 @@ list.pages > row:selected .quiet { color: var(--bx-ink); }
 list.pages > row:selected .tile { box-shadow: 0 0 0 1px var(--bx-ink); }
 list.pages > row:focus-visible, list.card > row.found:focus-visible {
   outline: 2px solid var(--bx-text);
-  outline-offset: -4px;
+  outline-offset: -3px;
 }
 
-.tile { min-width: 26px; min-height: 26px; border-radius: 6px; color: #FFFFFF; }
-.tile image { -gtk-icon-size: 16px; }
+.tile { min-width: 21px; min-height: 21px; border-radius: 5px; color: #FFFFFF; }
+.tile image { -gtk-icon-size: 13px; }
 .tile.blue { background: #2B62C9; }
 .tile.indigo { background: #4448C1; }
 .tile.orange { background: #B4481F; }
@@ -87,7 +87,7 @@ list.card > row + row { border-top: 1px solid var(--bx-rim); }
 list.card > row.found:hover { background: var(--bx-raised); }
 
 switch { background: transparent; border: 1px solid var(--bx-edge); border-radius: 13px; box-shadow: none; }
-switch > slider { background: var(--bx-edge); box-shadow: none; border: none; min-width: 20px; min-height: 20px; margin: 2px; }
+switch > slider { background: var(--bx-edge); box-shadow: none; border: none; min-width: 21px; min-height: 21px; margin: 2px; }
 switch:checked { background: var(--bx-accent); border-color: var(--bx-accent); }
 switch:checked > slider { background: var(--bx-ink); }
 switch > image { color: transparent; }
@@ -96,20 +96,20 @@ scale { padding: 8px 0; }
 scale > trough { min-height: 3px; border-radius: 2px; background: var(--bx-edge); border: none; }
 scale > trough > highlight { min-width: 3px; min-height: 3px; margin: 0; background: var(--bx-accent); border: none; border-radius: 2px; }
 scale > trough > slider {
-  min-width: 13px; min-height: 13px; margin: -6px;
+  min-width: 13px; min-height: 13px; margin: -5px;
   border: 3px solid var(--bx-accent); border-radius: 50%;
   background: var(--bx-raised); box-shadow: none;
 }
 
-.choice { border: 1px solid var(--bx-edge); border-radius: 8px; padding: 2px; background: var(--bx-raised); }
+.choice { border: 1px solid var(--bx-edge); border-radius: 8px; padding: 5px; background: var(--bx-raised); }
 .choice button {
-  min-height: 24px; padding: 0 13px; border: none; border-radius: 6px;
+  min-height: 21px; padding: 0 13px; border: none; border-radius: 5px;
   background: none; box-shadow: none; color: var(--bx-text); font-size: 13px; font-weight: 500;
 }
 .choice button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
 
 dropdown > button, button.plain, button.main {
-  min-height: 32px; padding: 0 13px; border: 1px solid var(--bx-edge); border-radius: 8px;
+  min-height: 34px; padding: 0 13px; border: 1px solid var(--bx-edge); border-radius: 8px;
   background: var(--bx-raised); color: var(--bx-text); box-shadow: none; font-weight: 500;
 }
 button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }

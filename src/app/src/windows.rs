@@ -49,7 +49,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     );
     body.row(&space, "Space between windows", &gaps);
     let width = WIDTHS.iter().position(|w| (w - windows.width).abs() < 0.01);
-    let names = ["A third", "Half", "Two thirds", "Full"];
+    let names = ["Narrow", "Half", "Wide", "Full"];
     let width = choice(
         &names,
         width,
