@@ -1,4 +1,4 @@
-.PHONY: check test install verify-install app app-check app-install
+.PHONY: check test install verify-install app app-check app-install test-page
 
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
@@ -80,3 +80,9 @@ telemetry:
 .PHONY: sbom
 sbom:
 	@python3 scripts/sbom.py --verify
+
+# The page behind the Test button. Look at it after a change: Chrome writes other bytes each time.
+CHROME ?= google-chrome-stable
+test-page:
+	uv run --no-project --with fonttools==4.69.1 --with brotli==1.2.1 python scripts/draw_test_page.py \
+		../beonux-fonts/fonts/web ../beonux-icons/brand/logo/beonux-symbol-black.svg src/app/src/test-page.pdf --chrome "$(CHROME)"

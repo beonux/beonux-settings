@@ -78,10 +78,8 @@ const WITH_TWO: [&str; 2] = ["Use this display", "Place"];
 pub fn faults() -> Vec<String> {
     let mut faults = Vec::new();
     // Without this answer most pages say "Not available", which looks like a computer that lacks everything.
-    if crate::shell::values("use24HourClock,appearance")
-        .get("appearance")
-        .is_none()
-    {
+    let told = crate::shell::values("clockFormat,appearance");
+    if told.get("clockFormat").is_none() || told.get("appearance").is_none() {
         faults.push("the desktop does not tell the values of its settings".to_owned());
     }
     let backend = Backend::new();

@@ -25,3 +25,6 @@ All notable changes to this project will be documented in this file.
 - Show our symbol bare in the sidebar, in line with the icons below it, and set the names of the pages in Beonux Display. Small print now really uses Beonux Sans Caption.
 - Print everything that can be found with `catalogue`, for the search of the desktop.
 - Let `pages` list the pages that are ready, for the checks of a finished image.
+- Offer the size that the dock really has, and say when something has another shortcut.
+- Print sharp letters on printers whose usual quality is below 600 dots to an inch.
+- Print a Beonux page with the Test button. It shows whether the printer works, and what Beonux is.

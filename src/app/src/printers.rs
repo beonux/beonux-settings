@@ -1,9 +1,11 @@
 //! The Printers page.
 
 use std::cell::RefCell;
-use std::io::Write;
+use std::io::{Read, Write};
+use std::os::unix::net::UnixStream;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
+use std::time::Duration;
 
 use beonux_settings_core::printers::{self, Job, Known, Near, Printer};
 use gtk::glib;
@@ -17,6 +19,9 @@ use crate::widgets::Body;
 
 /// The service of the image that listens for printers. It runs only while this page is open.
 const FINDER: &str = "beonux-find-printers.service";
+
+/// Where the print service listens.
+const SERVICE: &str = "/run/cups/cups.sock";
 
 /// What the test button prints.
 const TEST_PAGE: &[u8] = include_bytes!("test-page.pdf");
@@ -266,6 +271,10 @@ impl Page {
                 }
             }
             done?;
+            // It prints all the same if this fails, so nothing is said then.
+            if let Some(words) = printers::sharpen(&queue, &abilities(&queue).unwrap_or_default()) {
+                let _ = change(&words);
+            }
             if only {
                 change(&["-d".to_owned(), queue])?;
             }
@@ -295,6 +304,19 @@ impl Page {
             Ok(())
         });
     }
+}
+
+/// Ask the print service what a printer can do.
+fn abilities(queue: &str) -> std::io::Result<String> {
+    let mut service = UnixStream::connect(SERVICE)?;
+    service.set_read_timeout(Some(Duration::from_secs(5)))?;
+    write!(
+        service,
+        "GET /printers/{queue}.ppd HTTP/1.0\r\nHost: localhost\r\n\r\n"
+    )?;
+    let mut said = Vec::new();
+    service.take(1 << 20).read_to_end(&mut said)?;
+    Ok(String::from_utf8_lossy(&said).into_owned())
 }
 
 fn change(words: &[String]) -> Result<(), String> {

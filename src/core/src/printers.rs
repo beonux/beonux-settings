@@ -303,6 +303,26 @@ pub fn add(queue: &str, name: &str, place: &str, uri: &str) -> Vec<String> {
     words.map(str::to_owned).to_vec()
 }
 
+/// Letters have visible steps below this many dots to an inch.
+const SHARP: u32 = 600;
+
+/// The words for `lpadmin` that make letters sharp. None if they are, or if the printer cannot do better.
+///
+/// `said` is what the print service knows about the printer, its PPD file. "Normal" is only 300 dots to an inch
+/// on some printers. "High" costs time and ink, so it is taken for those alone.
+pub fn sharpen(queue: &str, said: &str) -> Option<[String; 4]> {
+    let dots = |quality: &str| -> Option<u32> {
+        let start = format!("*cupsPrintQuality {quality}: ");
+        let line = said.lines().find_map(|line| line.strip_prefix(&start))?;
+        let (_, size) = line.split_once("HWResolution[")?;
+        let (size, _) = size.split_once(']')?;
+        size.split(' ').filter_map(|dots| dots.parse().ok()).min()
+    };
+    let (normal, high) = (dots("Normal")?, dots("High")?);
+    (normal < SHARP && high > normal)
+        .then(|| ["-p", queue, "-o", "cupsPrintQuality=High"].map(str::to_owned))
+}
+
 /// Where a printer with this address may be reached, the encrypted way first.
 pub fn at(address: &str) -> Result<[String; 2], String> {
     let address = address.trim();
@@ -421,6 +441,25 @@ mod tests {
         for wrong in ["", "-x", "a b", "a/b", "http://a"] {
             assert!(at(wrong).is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn letters_are_sharp_and_ink_is_not_wasted() {
+        let ppd = |normal, high| {
+            format!(
+                "*DefaultcupsPrintQuality: Normal\n\
+                *cupsPrintQuality Normal: \"<</HWResolution[{normal}]>>setpagedevice\"\n\
+                *cupsPrintQuality High: \"<</HWResolution[{high}]>>setpagedevice\"\n\
+                *cupsPrintQuality High *ColorModel Gray\n"
+            )
+        };
+        let words = sharpen("Den", &ppd("300 300", "1200 1200")).unwrap();
+        assert_eq!(words, ["-p", "Den", "-o", "cupsPrintQuality=High"]);
+        assert!(sharpen("Den", &ppd("600 300", "600 600")).is_some());
+        for (normal, high) in [("600 600", "1200 1200"), ("300 300", "300 300")] {
+            assert_eq!(sharpen("Den", &ppd(normal, high)), None);
+        }
+        assert_eq!(sharpen("Den", "HTTP/1.0 404 Not Found\n"), None);
     }
 
     #[test]

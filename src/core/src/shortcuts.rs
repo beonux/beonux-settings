@@ -103,6 +103,24 @@ pub fn read(nodes: &[Node]) -> Vec<Shortcut> {
     all
 }
 
+/// The shortcuts for the page, each with what its row says. Several keys can do the same thing.
+pub fn listed(nodes: &[Node]) -> Vec<(String, Shortcut)> {
+    let mut rows: Vec<(String, Shortcut)> = Vec::new();
+    for shortcut in read(nodes) {
+        let Some(name) = shortcut.name.clone() else {
+            continue;
+        };
+        let again = rows.iter().any(|(_, s)| s.name == shortcut.name);
+        let row = if again {
+            format!("{name}, another shortcut")
+        } else {
+            name
+        };
+        rows.push((row, shortcut));
+    }
+    rows
+}
+
 /// Whether these keys can be a shortcut. A letter alone could not be typed any more.
 fn usable(keys: &str) -> bool {
     let all = plain(keys);
@@ -198,6 +216,24 @@ mod tests {
         assert_eq!(names, wanted);
         assert_eq!(shown("Mod+Shift+h"), "Super + Shift + H");
         assert_eq!(shown("Mod+Return"), "Super + Enter");
+    }
+
+    #[test]
+    fn a_second_shortcut_for_the_same_thing_says_so() {
+        let twice = MAIN.replace(
+            "Mod+E",
+            "Mod+Return { spawn \"kitty\"; }\n Super+Y { spawn \"kitty\"; }\n Mod+E",
+        );
+        let all = listed(&kdl::parse(&twice).unwrap());
+        let rows: Vec<_> = all.iter().map(|(row, s)| (&**row, &*s.keys)).collect();
+        let wanted = [
+            ("Terminal", "Mod+T"),
+            ("Terminal, another shortcut", "Mod+Return"),
+            ("Terminal, another shortcut", "Super+Y"),
+            ("Files", "Mod+E"),
+        ];
+        assert_eq!(rows[..4], wanted);
+        assert!(rows.iter().all(|(_, keys)| *keys != "XF86AudioMute"));
     }
 
     #[test]

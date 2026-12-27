@@ -5,7 +5,7 @@ use crate::pages::set;
 use crate::shell::{Card, Entry, Kind};
 
 /// How large the icons are, in points.
-const SIZES: Choices = &[("34", "Small"), ("44", "Standard"), ("55", "Large")];
+const SIZES: Choices = &[("29", "Small"), ("39", "Standard"), ("55", "Large")];
 
 /// When the dock gives its place to the windows.
 const HIDES: Choices = &[

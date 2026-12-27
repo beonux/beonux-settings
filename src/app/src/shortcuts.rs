@@ -34,8 +34,7 @@ fn show(backend: &Rc<Backend>, rows: &Rows) {
         backend.tell(Err(reason));
         Vec::new()
     });
-    let line = |shortcut: Shortcut| {
-        let name = shortcut.name?;
+    let line = |(name, shortcut): (String, Shortcut)| {
         let (to, rows, keys, title) = (
             backend.clone(),
             rows.clone(),
@@ -43,9 +42,9 @@ fn show(backend: &Rc<Backend>, rows: &Rows) {
             name.clone(),
         );
         let line = Line::new(name, shortcuts::shown(&shortcut.keys));
-        Some(line.button("Change", move || listen(&to, &rows, &keys, &title)))
+        line.button("Change", move || listen(&to, &rows, &keys, &title))
     };
-    let lines = shortcuts::read(&all).into_iter().filter_map(line).collect();
+    let lines = shortcuts::listed(&all).into_iter().map(line).collect();
     rows.show(lines, "No shortcut was found.");
 }
 

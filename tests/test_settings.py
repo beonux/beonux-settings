@@ -84,6 +84,14 @@ class TestBeonuxSettings(unittest.TestCase):
         settings = json.loads((share / "dms/settings.json").read_text(encoding="utf-8"))
         self.assertIs(settings["blurEnabled"], True)
 
+    def test_the_dock_is_one_of_the_sizes_on_the_page(self) -> None:
+        """Any other size shows as "Other"."""
+        settings = json.loads((ROOT / "usr/share/beonux/dms/settings.json").read_text(encoding="utf-8"))
+        page = (ROOT / "src/core/src/cards/dock.rs").read_text(encoding="utf-8")
+        sizes = re.search(r"const SIZES: Choices = &\[(.*?)\];", page, re.DOTALL)
+        self.assertIsNotNone(sizes)
+        self.assertIn(str(settings["dockConfigs"][0]["iconSize"]), re.findall(r'\("(\d+)"', sizes[1]))
+
     def test_beonux_sans_is_the_default_font(self) -> None:
         """The shell, GTK, the tokens and fontconfig agree on one face."""
         share = ROOT / "usr/share/beonux"
