@@ -34,7 +34,7 @@ window.beonux {
 .lights button image { -gtk-icon-size: 9px; }
 .lights:hover button, .lights button:focus-visible { color: #0D0D18; }
 .lights button:focus-visible { outline: 2px solid var(--bx-accent); outline-offset: 2px; }
-.lights .close { background: #FF7A6B; }
+.lights .close { background: #FF8D80; }
 .lights .shrink { background: #F2B451; }
 .lights .grow { background: #5AD08F; }
 
@@ -71,7 +71,7 @@ list.pages > row:focus-visible, list.card > row.found:focus-visible {
 .tile { min-width: 26px; min-height: 26px; border-radius: 6px; color: #FFFFFF; }
 .tile image { -gtk-icon-size: 16px; }
 .tile.blue { background: #2B62C9; }
-.tile.indigo { background: #5357C6; }
+.tile.indigo { background: #4448C1; }
 .tile.orange { background: #B4481F; }
 .tile.green { background: #1B7A4B; }
 .tile.teal { background: #0F7480; }

@@ -24,6 +24,7 @@ fn main() -> glib::ExitCode {
     match args.first().map(String::as_str) {
         Some("guard") => stand_guard(),
         Some("check") => check(),
+        Some("pages") => list_pages(),
         page => open(page.map(str::to_owned)),
     }
 }
@@ -42,6 +43,14 @@ fn stand_guard() -> glib::ExitCode {
         }
     }
     code
+}
+
+/// Print the name of every page that is shown, in order, for the checks of the image.
+fn list_pages() -> glib::ExitCode {
+    for page in pages::PAGES.iter().filter(|page| page.ready) {
+        println!("{}", page.id);
+    }
+    glib::ExitCode::SUCCESS
 }
 
 /// Build every page and look for a setting without a control or an icon that is missing.

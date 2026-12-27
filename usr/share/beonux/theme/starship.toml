@@ -3,7 +3,7 @@ format = "$directory$git_branch$git_status$rust$golang$python$nodejs$cmd_duratio
 
 [character]
 success_symbol = "[❯](bold #5ad08f)"
-error_symbol = "[❯](bold #ff7a6b)"
+error_symbol = "[❯](bold #ff8d80)"
 
 [directory]
 style = "bold #9ca2ff"

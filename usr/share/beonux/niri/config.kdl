@@ -18,14 +18,14 @@ input {
 }
 
 layout {
-    gaps 12
+    // Every size here is a step of the golden ratio; tokens.json lists them.
+    gaps 13
     center-focused-column "on-overflow"
     preset-column-widths {
-        proportion 0.33333
-        proportion 0.5
-        proportion 0.66667
+        proportion 0.38197
+        proportion 0.61803
     }
-    default-column-width { proportion 0.5; }
+    default-column-width { proportion 0.61803; }
     focus-ring {
         width 1.5
         active-color "#9CA2FF99"
@@ -35,13 +35,13 @@ layout {
         on
         softness 40
         spread 0
-        offset x=0 y=14
+        offset x=0 y=13
         color "#04040C73"
     }
 }
 
 window-rule {
-    geometry-corner-radius 14
+    geometry-corner-radius 13
     clip-to-geometry true
 }
 
@@ -120,9 +120,7 @@ environment {
     VISUAL "nvim"
 }
 
-// Launch Golden Ratio Beonux wallpaper and rootless XWayland on startup (dms.service starts via graphical-session.target)
-spawn-at-startup "swaybg" "-m" "fill" "-i" "/usr/share/beonux/wallpapers/beonux-dark.png"
-spawn-at-startup "xwayland-satellite"
+// Nothing is started here: dms.service comes with graphical-session.target and draws the wallpaper.
 
 binds {
     Mod+Return { spawn "kitty"; }
@@ -133,7 +131,7 @@ binds {
     Mod+A hotkey-overlay-title="Control centre" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
     Mod+N hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
     Mod+V hotkey-overlay-title="Clipboard" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
-    Mod+E hotkey-overlay-title="Files" { spawn "kitty" "-e" "yazi"; }
+    Mod+E hotkey-overlay-title="Files" { spawn "nautilus" "--new-window"; }
     Mod+Q { close-window; }
 
     Mod+H { focus-column-left; }
@@ -169,3 +167,14 @@ binds {
     Ctrl+Alt+Delete hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
     Mod+Shift+E { quit; }
 }
+
+// What you choose in Settings. A missing file is fine.
+// The files in dms/ come from the shell and those in beonux/ from System Settings.
+// For most settings the later file wins. For a display the first one does.
+include optional=true "dms/input.kdl"
+include optional=true "dms/cursor.kdl"
+include optional=true "dms/binds.kdl"
+include optional=true "beonux/windows.kdl"
+include optional=true "beonux/input.kdl"
+include optional=true "beonux/displays.kdl"
+include optional=true "dms/outputs.kdl"
