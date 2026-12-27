@@ -269,6 +269,12 @@ impl Window {
             }
         });
         let this = self.clone();
+        self.list.connect_row_selected(move |_, row| {
+            if let Some(row) = row {
+                this.follow(row.clone());
+            }
+        });
+        let this = self.clone();
         self.find
             .connect_changed(move |entry| this.show_results(&entry.text()));
         let this = self.clone();
@@ -288,6 +294,20 @@ impl Window {
             glib::Propagation::Proceed
         });
         self.connect_keys();
+    }
+
+    /// The arrow keys move through the list, and the page follows. A key that is held down
+    /// passes many rows, so a page opens when its row is still chosen a moment later.
+    fn follow(self: &Rc<Self>, row: gtk::ListBoxRow) {
+        let this = self.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(89), move || {
+            let page = ready().nth(row.index().max(0) as usize);
+            let open = this.page.get().map(|p| p.id);
+            let moved = row.is_selected() && !this.narrow.get();
+            if let Some(page) = page.filter(|p| moved && open != Some(p.id)) {
+                this.show(page, true);
+            }
+        });
     }
 
     /// `/` or Ctrl+F searches and Escape clears the search.

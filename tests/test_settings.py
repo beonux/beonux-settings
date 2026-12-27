@@ -16,6 +16,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class TestBeonuxSettings(unittest.TestCase):
     """Class `TestBeonuxSettings`."""
+    def test_nobody_says_yes_for_a_person(self):
+        """The file for a new account must not allow the assistant to read files."""
+        saved = json.loads((ROOT / "usr/share/beonux/ai/ai-policy.json").read_text(encoding="utf-8"))
+        self.assertNotIn("allow_file_read", saved)
+        self.assertIs(saved["allow_settings_write"], False)
+
     def test_first_login_seeds_and_preserves_user_edits(self) -> None:
         """Function `test_first_login_seeds_and_preserves_user_edits`."""
         with tempfile.TemporaryDirectory() as tmp:

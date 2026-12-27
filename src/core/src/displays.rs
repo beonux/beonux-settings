@@ -88,7 +88,9 @@ fn read_display(value: &Value) -> Option<Display> {
         } else {
             connector.clone()
         },
-        title: if model == "Unknown" {
+        title: if connector.starts_with("eDP") {
+            "Built-in display".to_owned()
+        } else if model == "Unknown" {
             connector.clone()
         } else {
             model.to_owned()
@@ -264,7 +266,8 @@ mod tests {
     #[test]
     fn reads_displays_from_left_to_right() {
         let all = displays();
-        assert_eq!(all[0].title, "eDP-1");
+        assert_eq!(all[0].title, "Built-in display");
+        assert_eq!(all[1].title, "Wide \"27\"");
         assert_eq!(all[0].identity, "eDP-1");
         assert_eq!(all[0].mode, None);
         assert_eq!(all[1].identity, "Acme Wide \"27\" A1");

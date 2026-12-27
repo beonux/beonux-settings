@@ -42,15 +42,17 @@ def db_path() -> Path:
 
 
 def load_policy() -> dict:
-    p = policy_path()
-    data = dict(DEFAULT_POLICY)
-    if p.exists():
-        try:
-            loaded = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                data.update(loaded)
-        except Exception:
-            pass
+    """The permissions. A file that cannot be read may have said no, so search then leaves all files out."""
+    try:
+        saved = json.loads(policy_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        saved = {}
+    except (OSError, ValueError, RecursionError):
+        saved = None
+    if not isinstance(saved, dict):
+        saved = {"allow_file_read": False}
+    data = DEFAULT_POLICY | saved
+    data["allow_file_read"] = data["allow_file_read"] is True
     return data
 
 
