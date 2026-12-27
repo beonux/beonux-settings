@@ -21,7 +21,7 @@ struct Colours {
 const DUSK: Colours = Colours {
     page: "#0D0D18",
     card: "#16172A",
-    raised: "#1F2036",
+    raised: "#1D1E33",
     text: "#F1F0F8",
     quiet: "#B4B4CE",
     accent: "#9CA2FF",

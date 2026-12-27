@@ -29,14 +29,14 @@
   --secondary-sidebar-border-color: rgba(168, 172, 230, 0.18);
   --card-bg-color: #16172A;
   --card-fg-color: #F1F0F8;
-  --dialog-bg-color: #1F2036;
+  --dialog-bg-color: #1D1E33;
   --dialog-fg-color: #F1F0F8;
-  --popover-bg-color: #1F2036;
+  --popover-bg-color: #1D1E33;
   --popover-fg-color: #F1F0F8;
   --dim-opacity: 80%; /* descriptions keep 7 to 1; the usual 55% does not */
   --bx-chosen: #9CA2FF;
   --bx-on-chosen: #0D0D18;
-  --bx-hover: #1F2036;
+  --bx-hover: #1D1E33;
 }
 
 @media (prefers-color-scheme: light) {
