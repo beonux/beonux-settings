@@ -38,7 +38,7 @@ window.beonux {
 .lights .shrink { background: #F2B451; }
 .lights .grow { background: #5AD08F; }
 
-entry.find {
+entry.find, passwordentry.find {
   min-height: 34px;
   padding: 0 8px;
   border: 1px solid var(--bx-edge);
@@ -47,9 +47,9 @@ entry.find {
   color: var(--bx-text);
   box-shadow: none;
 }
-entry.find > text > placeholder { color: var(--bx-quiet); opacity: 1; }
-entry.find > image { color: var(--bx-quiet); opacity: 1; }
-entry.find:focus-within { outline: 2px solid var(--bx-accent); outline-offset: 1px; }
+entry.find > text > placeholder, passwordentry.find > text > placeholder { color: var(--bx-quiet); opacity: 1; }
+entry.find > image, passwordentry.find > image { color: var(--bx-quiet); opacity: 1; }
+entry.find:focus-within, passwordentry.find:focus-within { outline: 2px solid var(--bx-accent); outline-offset: 1px; }
 
 list.pages { background: none; }
 list.pages > row {
@@ -122,6 +122,8 @@ dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-v
 }
 
 .message { margin: 0 34px 21px; padding: 13px 21px; border: 2px solid var(--bx-accent); border-radius: 13px; background: var(--bx-raised); }
+.wrong { font-weight: 600; }
+.preview { border: 1px solid var(--bx-edge); border-radius: 13px; }
 .veil { background: rgba(6,6,20,.62); }
 .question { background: var(--bx-raised); border: 1px solid var(--bx-edge); border-radius: 13px; padding: 34px; }
 .logo {

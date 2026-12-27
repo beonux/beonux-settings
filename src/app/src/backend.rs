@@ -26,6 +26,8 @@ pub struct Backend {
     pub store: Store,
     /// The line at the foot of the window that says what went wrong.
     pub message: gtk::Label,
+    /// Where a question appears, above the page.
+    pub over: gtk::Overlay,
     pending: RefCell<Vec<(&'static str, Job)>>,
     waiting: Cell<bool>,
 }
@@ -47,6 +49,7 @@ impl Backend {
         Rc::new(Self {
             store: Store::new(glib::user_config_dir().join("niri")),
             message,
+            over: gtk::Overlay::new(),
             pending: RefCell::default(),
             waiting: Cell::new(false),
         })

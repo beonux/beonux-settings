@@ -1,5 +1,6 @@
 //! The pages whose settings the shell keeps.
 
+use std::ffi::OsStr;
 use std::process::Command;
 use std::rc::Rc;
 
@@ -9,18 +10,25 @@ use beonux_settings_core::shell::{self, Card, Entry, Kind};
 use gtk::prelude::*;
 
 use crate::backend::Backend;
-use crate::widgets::{list, slider, switch, Body, Span};
+use crate::widgets::{list, missing, slider, switch, Body, Span};
 
 /// How many seconds the shell has to answer. A shell that hangs must not hang this window.
 const PATIENCE: &str = "3";
 
-/// Say something to the settings of the shell and return its answer, empty if there is none.
-fn ask(words: &[String]) -> String {
+/// Say something to the shell and return its answer, empty if there is none.
+pub fn call<S: AsRef<OsStr>>(words: &[S]) -> String {
     let mut command = Command::new("timeout");
-    command.args([PATIENCE, "dms", "ipc", "call", "settings"]);
+    command.args([PATIENCE, "dms", "ipc", "call"]);
     let output = command.args(words).output();
     let said = output.map(|o| o.stdout).unwrap_or_default();
     String::from_utf8_lossy(&said).into_owned()
+}
+
+/// Say something to its settings.
+fn ask(words: &[String]) -> String {
+    let settings = std::iter::once("settings");
+    let words: Vec<_> = settings.chain(words.iter().map(String::as_str)).collect();
+    call(&words)
 }
 
 /// Tell the shell soon. A slider that moves is told once.
@@ -84,7 +92,7 @@ pub fn build(page: &str, backend: &Rc<Backend>, body: &Body) {
             let value = known.and_then(|all| all.get(entry.key));
             let control = match value {
                 Some(value) => control(entry, value, change(backend, entry.key)),
-                None => gtk::Label::new(Some("Not known")).upcast(),
+                None => missing().upcast(),
             };
             body.row(&group, entry.text.title, &control);
         }

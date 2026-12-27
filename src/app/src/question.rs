@@ -1,0 +1,198 @@
+//! A question over the page: a few fields and two buttons.
+
+use std::rc::Rc;
+
+use gtk::prelude::*;
+use gtk::{gdk, glib};
+
+/// Something to fill in.
+pub enum Field {
+    /// Text that can be read, with what it holds at first.
+    Text(&'static str, String),
+    /// Text that is hidden, such as a password.
+    Secret(&'static str),
+    /// One of several names.
+    One(&'static str, Vec<String>),
+}
+
+/// What is asked.
+pub struct Question {
+    /// The question itself.
+    pub title: String,
+    /// What a person needs to know to answer.
+    pub about: String,
+    /// What to fill in, in order.
+    pub fields: Vec<Field>,
+    /// The word on the button that goes on.
+    pub go: &'static str,
+}
+
+/// Cover the page with a card. Nothing behind it can be reached until it is gone.
+pub fn cover(over: &gtk::Overlay, parts: &[&gtk::Widget]) -> gtk::Box {
+    let card = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(21)
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .hexpand(true)
+        .css_classes(["question"])
+        .accessible_role(gtk::AccessibleRole::AlertDialog)
+        .build();
+    for part in parts {
+        card.append(*part);
+    }
+    let veil = gtk::Box::builder().css_classes(["veil"]).build();
+    veil.append(&card);
+    if let Some(page) = over.child() {
+        page.set_can_focus(false);
+    }
+    over.add_overlay(&veil);
+    veil
+}
+
+/// Take the card away.
+pub fn uncover(over: &gtk::Overlay, veil: &gtk::Box) {
+    if let Some(page) = over.child() {
+        page.set_can_focus(true);
+    }
+    over.remove_overlay(veil);
+}
+
+/// The two buttons at the foot of a card, side by side.
+pub fn buttons(back: &str, go: &str) -> (gtk::Box, gtk::Button, gtk::Button) {
+    let button = |label: &str, class: &str| {
+        let button = gtk::Button::builder().label(label);
+        button.css_classes([class]).build()
+    };
+    let (back, go) = (button(back, "plain"), button(go, "main"));
+    let both = gtk::Box::builder()
+        .spacing(13)
+        .halign(gtk::Align::Center)
+        .build();
+    both.append(&back);
+    both.append(&go);
+    (both, back, go)
+}
+
+/// One field: the widget, and how to read it.
+type Shown = (gtk::Widget, Box<dyn Fn() -> String>);
+
+fn show(field: &Field) -> (&'static str, Shown) {
+    match field {
+        Field::Text(name, text) => {
+            let entry = gtk::Entry::builder().text(text).activates_default(true);
+            let entry = entry.css_classes(["find"]).build();
+            let read = entry.clone();
+            (name, (entry.upcast(), Box::new(move || read.text().into())))
+        }
+        Field::Secret(name) => {
+            let entry = gtk::PasswordEntry::builder().show_peek_icon(true);
+            let entry = entry.activates_default(true).css_classes(["find"]).build();
+            let read = entry.clone();
+            (name, (entry.upcast(), Box::new(move || read.text().into())))
+        }
+        Field::One(name, names) => {
+            let texts: Vec<_> = names.iter().map(String::as_str).collect();
+            let list = crate::widgets::list(&texts, 0, |_| ());
+            let read = list.clone();
+            let place = move || read.selected().to_string();
+            (name, (list.upcast(), Box::new(place)))
+        }
+    }
+}
+
+fn label(text: &str, class: &str) -> gtk::Label {
+    let label = gtk::Label::builder().label(text).css_classes([class]);
+    label.wrap(true).max_width_chars(44).build()
+}
+
+/// Ask. `done` gets what was filled in, and keeps the question open by returning a reason.
+pub fn ask(
+    over: &gtk::Overlay,
+    question: Question,
+    done: impl Fn(&[String]) -> Result<(), String> + 'static,
+) {
+    let form = gtk::Box::new(gtk::Orientation::Vertical, 13);
+    form.set_width_request(377);
+    let mut readers = Vec::new();
+    let mut first = None;
+    for field in &question.fields {
+        let (name, (widget, read)) = show(field);
+        let above = gtk::Label::builder().label(name).xalign(0.0).build();
+        widget.update_property(&[gtk::accessible::Property::Label(name)]);
+        let both = gtk::Box::new(gtk::Orientation::Vertical, 5);
+        both.append(&above);
+        both.append(&widget);
+        form.append(&both);
+        first.get_or_insert(widget);
+        readers.push(read);
+    }
+    let title = label(&question.title, "title");
+    let about = label(&question.about, "");
+    let wrong = label("", "wrong");
+    wrong.set_visible(false);
+    wrong.set_accessible_role(gtk::AccessibleRole::Alert);
+    let (both, back, go) = buttons("Cancel", question.go);
+    let parts: [&gtk::Widget; 5] = [
+        title.upcast_ref(),
+        about.upcast_ref(),
+        form.upcast_ref(),
+        wrong.upcast_ref(),
+        both.upcast_ref(),
+    ];
+    // The button that was pressed gets the keyboard back, or Enter would press another one.
+    let before = over.root().and_then(|root| root.focus());
+    let veil = cover(over, &parts);
+    if let Some(window) = over.root().and_downcast::<gtk::Window>() {
+        window.set_default_widget(Some(&go));
+    }
+    first.unwrap_or_else(|| back.clone().upcast()).grab_focus();
+    veil.connect_unmap(move |_| {
+        // The page can be reached again a moment later, when the question is gone.
+        if let Some(widget) = before.clone() {
+            glib::idle_add_local_once(move || {
+                widget.grab_focus();
+            });
+        }
+    });
+    connect(over, &veil, (&back, &go), move || {
+        let filled: Vec<_> = readers.iter().map(|read| read()).collect();
+        let answer = done(&filled);
+        wrong.set_visible(answer.is_err());
+        wrong.set_label(answer.as_ref().err().map_or("", String::as_str));
+        answer.is_ok()
+    });
+}
+
+/// Close on Cancel, on Escape, and when `finish` says it is done.
+fn connect(
+    over: &gtk::Overlay,
+    veil: &gtk::Box,
+    (back, go): (&gtk::Button, &gtk::Button),
+    finish: impl Fn() -> bool + 'static,
+) {
+    let (over, cover) = (over.downgrade(), veil.downgrade());
+    let close = Rc::new(move || {
+        if let (Some(over), Some(veil)) = (over.upgrade(), cover.upgrade()) {
+            uncover(&over, &veil);
+        }
+    });
+    let shut = close.clone();
+    back.connect_clicked(move |_| shut());
+    let shut = close.clone();
+    go.connect_clicked(move |_| {
+        if finish() {
+            shut();
+        }
+    });
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    keys.connect_key_pressed(move |_, key, _, _| {
+        if key != gdk::Key::Escape {
+            return glib::Propagation::Proceed;
+        }
+        close();
+        glib::Propagation::Stop
+    });
+    veil.add_controller(keys);
+}

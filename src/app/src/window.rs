@@ -3,14 +3,14 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use beonux_settings_core::pages::{self, Page, PAGES};
+use beonux_settings_core::pages::{self as catalogue, Page, PAGES};
 use beonux_settings_core::search::{search, Found};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::backend::Backend;
-use crate::widgets::{self, icon_of, tile, two_lines, Body};
-use crate::{displays, input, shell, windows};
+use crate::pages::{build, ready, LOGO};
+use crate::widgets::{tile, two_lines, Body};
 
 /// The golden rectangle of the design.
 const SIZE: (i32, i32) = (1165, 720);
@@ -18,16 +18,12 @@ const SIZE: (i32, i32) = (1165, 720);
 /// The width of the list. Every sidebar in Beonux has it, whatever the window.
 const LIST: i32 = 233;
 
-/// The b of Beonux.
-const LOGO: &str = "start-here-symbolic";
-
 /// Below this width the page would get less than 610, so it and the list take turns.
 const NARROW: i32 = LIST + 610;
 
 struct Window {
     window: gtk::ApplicationWindow,
     backend: Rc<Backend>,
-    over: gtk::Overlay,
     side: gtk::Box,
     find: gtk::Entry,
     list: gtk::ListBox,
@@ -57,15 +53,11 @@ thread_local! {
 /// Show the window, at a page if one is given.
 pub fn present(app: &gtk::Application, page: Option<&str>) {
     let open = OPEN.with_borrow_mut(|open| open.get_or_insert_with(|| Window::new(app)).clone());
-    let page = page.and_then(pages::find);
+    let page = page.and_then(catalogue::find);
     if page.is_some() || open.page.get().is_none() {
         open.show(page.unwrap_or_else(first), page.is_some());
     }
     open.window.present();
-}
-
-fn ready() -> impl Iterator<Item = &'static Page> {
-    PAGES.iter().filter(|p| p.ready)
 }
 
 /// The page a new window opens on.
@@ -161,16 +153,6 @@ fn scroller() -> gtk::ScrolledWindow {
         .build()
 }
 
-fn build(page: &Page, backend: &Rc<Backend>, body: &Body, over: &gtk::Overlay) {
-    match page.id {
-        "displays" => displays::build(backend, body, over),
-        "keyboard" => input::keyboard(backend, body),
-        "mouse" => input::pointers(backend, body),
-        "windows" => windows::build(backend, body),
-        id => shell::build(id, backend, body),
-    }
-}
-
 impl Window {
     fn new(app: &gtk::Application) -> Rc<Self> {
         let backend = Backend::new();
@@ -209,7 +191,6 @@ impl Window {
             scroll: scroller(),
             pages: scroller(),
             results: scroller(),
-            over: gtk::Overlay::new(),
             body: Body::new(),
             narrow: Cell::new(false),
             on_page: Cell::new(false),
@@ -266,8 +247,8 @@ impl Window {
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         both.append(&self.side);
         both.append(&self.main);
-        self.over.set_child(Some(&both));
-        self.window.set_child(Some(&self.over));
+        self.backend.over.set_child(Some(&both));
+        self.window.set_child(Some(&self.backend.over));
     }
 
     fn fill_list(&self) {
@@ -306,6 +287,7 @@ impl Window {
         let this = self.clone();
         self.window.connect_close_request(move |_| {
             this.backend.flush();
+            this.body.clear();
             OPEN.set(None);
             glib::Propagation::Proceed
         });
@@ -375,12 +357,24 @@ impl Window {
         self.page.set(Some(page));
         self.head(page.title, page.about);
         self.body.clear();
-        build(page, &self.backend, &self.body, &self.over);
+        build(page, &self.backend, &self.body);
         self.scroll.vadjustment().set_value(0.0);
         let place = ready().position(|p| p.id == page.id).unwrap_or(0);
-        self.list
-            .select_row(self.list.row_at_index(place as i32).as_ref());
+        let row = self.list.row_at_index(place as i32);
+        self.list.select_row(row.as_ref());
+        self.reveal(row);
         self.turn(chosen);
+    }
+
+    /// Scroll the list until a row can be seen. A new window knows its sizes a moment later.
+    fn reveal(&self, row: Option<gtk::ListBoxRow>) {
+        let (list, bar) = (self.list.clone(), self.pages.vadjustment());
+        glib::timeout_add_local_once(std::time::Duration::from_millis(100), move || {
+            if let Some(place) = row.and_then(|row| row.compute_bounds(&list)) {
+                let (top, end) = (f64::from(place.y()), f64::from(place.y() + place.height()));
+                bar.clamp_page(top, end + 13.0);
+            }
+        });
     }
 
     /// Show what a search finds, or the page again when the field is empty.
@@ -432,7 +426,7 @@ impl Window {
                 Found::Page(p) => (p.id, p.title, p.about, None),
                 Found::Setting(s) => (s.page, s.title, s.about, Some(s.title)),
             };
-            let Some(page) = pages::find(id) else {
+            let Some(page) = catalogue::find(id) else {
                 continue;
             };
             let place = setting.map_or(String::new(), |_| format!("{}. ", page.title));
@@ -459,42 +453,4 @@ impl Window {
         });
         list
     }
-}
-
-/// Everything `check` finds wrong: settings without a control, icons that are missing.
-pub fn faults() -> Vec<String> {
-    let mut faults = Vec::new();
-    let backend = Backend::new();
-    let over = gtk::Overlay::new();
-    for page in ready() {
-        let body = widgets::Body::new();
-        build(page, &backend, &body, &over);
-        let here = pages::settings().filter(|s| s.page == page.id);
-        // "Use this display" only shows with two displays, so it cannot be asked for here.
-        let here = here.filter(|s| s.title != "Use this display");
-        for setting in here.filter(|s| body.control(s.title).is_none()) {
-            faults.push(format!("{}: {} has no control", page.title, setting.title));
-        }
-    }
-    let Some(display) = gdk::Display::default() else {
-        return faults;
-    };
-    let theme = gtk::IconTheme::for_display(&display);
-    let others = [
-        LOGO,
-        "edit-find-symbolic",
-        "go-previous-symbolic",
-        "pan-end-symbolic",
-    ];
-    let lights = [
-        "window-close-symbolic",
-        "window-minimize-symbolic",
-        "window-maximize-symbolic",
-    ];
-    for icon in ready().map(icon_of).chain(others).chain(lights) {
-        if !theme.has_icon(icon) {
-            faults.push(format!("the icon {icon:?} is missing"));
-        }
-    }
-    faults
 }

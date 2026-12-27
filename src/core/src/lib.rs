@@ -8,20 +8,32 @@
 //! What the shell keeps is one table, [`cards::all`]. The shell is asked for
 //! the values and told of a change; its file is never written from here.
 //!
+//! What the service of the desktop knows, [`network`] and [`bluetooth`], is
+//! asked for each time and never kept. [`people`], [`computer`], [`printers`] and [`apps`]
+//! read what the system itself says.
+//!
 //! System Settings is the only writer of the files in `~/.config/niri/beonux`.
 //! It never rewrites the person's own `config.kdl`; it only adds the three
 //! lines that load its files, once.
 
+pub mod apps;
+pub mod bluetooth;
 pub mod cards;
+pub mod computer;
 pub mod displays;
 pub mod guard;
 pub mod input;
 pub mod json;
 pub mod kdl;
 pub mod layouts;
+pub mod network;
 pub mod niri;
 pub mod pages;
+pub mod people;
+pub mod printers;
 pub mod search;
+pub mod service;
+mod settings;
 pub mod shell;
 pub mod store;
 pub mod windows;

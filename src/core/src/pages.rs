@@ -1,6 +1,9 @@
 //! The pages and the settings on them, with their descriptions.
 
 use crate::cards;
+pub(crate) use crate::settings::set;
+pub use crate::settings::Setting;
+use crate::settings::SETTINGS;
 
 /// The groups of the list, in the order shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,7 +65,7 @@ pub const PAGES: [Page; 24] = [
         "Wi-Fi",
         "Join and manage wireless networks",
         "network internet wireless hotspot",
-        false,
+        true,
     ),
     page(
         "bluetooth",
@@ -70,15 +73,15 @@ pub const PAGES: [Page; 24] = [
         "Bluetooth",
         "Headphones, mice and other devices",
         "headset earphones pair speaker",
-        false,
+        true,
     ),
     page(
         "network",
         Group::Connections,
         "Network",
-        "Cable, VPN and firewall",
+        "Cable and VPN",
         "ethernet internet proxy dns",
-        false,
+        true,
     ),
     page(
         "power",
@@ -94,7 +97,7 @@ pub const PAGES: [Page; 24] = [
         "General",
         "Name, updates, storage and language",
         "about version time date region default apps",
-        false,
+        true,
     ),
     page(
         "accessibility",
@@ -102,7 +105,7 @@ pub const PAGES: [Page; 24] = [
         "Accessibility",
         "Make Beonux easier to see, hear and use",
         "contrast zoom screen reader motion",
-        false,
+        true,
     ),
     page(
         "appearance",
@@ -110,7 +113,7 @@ pub const PAGES: [Page; 24] = [
         "Appearance",
         "Light or dark, colours and text",
         "theme dark light accent font size",
-        false,
+        true,
     ),
     page(
         "bar",
@@ -118,7 +121,7 @@ pub const PAGES: [Page; 24] = [
         "Bar",
         "What the top bar shows",
         "panel tray clock",
-        false,
+        true,
     ),
     page(
         "launcher",
@@ -132,9 +135,9 @@ pub const PAGES: [Page; 24] = [
         "dock",
         Group::General,
         "Desktop & Dock",
-        "Pinned apps and desktop widgets",
+        "The apps at the bottom of the screen",
         "widgets pinned icons",
-        false,
+        true,
     ),
     page(
         "displays",
@@ -150,7 +153,7 @@ pub const PAGES: [Page; 24] = [
         "Wallpaper",
         "The picture behind your windows",
         "background image photo",
-        false,
+        true,
     ),
     page(
         "notifications",
@@ -166,7 +169,7 @@ pub const PAGES: [Page; 24] = [
         "Sound",
         "Volume, speakers and microphone",
         "audio loud mute input output",
-        false,
+        true,
     ),
     page(
         "focus",
@@ -174,7 +177,7 @@ pub const PAGES: [Page; 24] = [
         "Focus",
         "Quiet times without alerts",
         "do not disturb silence night",
-        false,
+        true,
     ),
     page(
         "screen-time",
@@ -198,7 +201,7 @@ pub const PAGES: [Page; 24] = [
         "Privacy & security",
         "App permissions and protection",
         "camera microphone location",
-        false,
+        true,
     ),
     page(
         "users",
@@ -206,7 +209,7 @@ pub const PAGES: [Page; 24] = [
         "Users",
         "People who use this computer",
         "account password picture login",
-        false,
+        true,
     ),
     page(
         "keyboard",
@@ -229,8 +232,8 @@ pub const PAGES: [Page; 24] = [
         Group::Devices,
         "Printers",
         "Add and manage printers",
-        "print scanner paper",
-        false,
+        "print paper",
+        true,
     ),
     page(
         "plugins",
@@ -238,7 +241,7 @@ pub const PAGES: [Page; 24] = [
         "Plugins",
         "Extra features for the desktop",
         "addons extensions",
-        false,
+        true,
     ),
     page(
         "windows",
@@ -247,175 +250,6 @@ pub const PAGES: [Page; 24] = [
         "Spacing, columns and focus ring",
         "tiling arrange",
         true,
-    ),
-];
-
-/// One setting that a search can find.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Setting {
-    /// The page it is on.
-    pub page: &'static str,
-    /// Its title, the same as on the page.
-    pub title: &'static str,
-    /// What it does.
-    pub about: &'static str,
-    /// Other words people look for.
-    pub words: &'static str,
-}
-
-pub(crate) const fn set(
-    page: &'static str,
-    title: &'static str,
-    about: &'static str,
-    words: &'static str,
-) -> Setting {
-    Setting {
-        page,
-        title,
-        about,
-        words,
-    }
-}
-
-/// The settings that niri keeps. [`settings`] has all of them.
-const SETTINGS: [Setting; 23] = [
-    set(
-        "windows",
-        "Space between windows",
-        "The gap around every window",
-        "gaps margin spacing",
-    ),
-    set(
-        "windows",
-        "New window width",
-        "How much of the screen a new window takes",
-        "column size narrow half wide full",
-    ),
-    set(
-        "windows",
-        "Centre the window in use",
-        "Move it to the middle of the screen",
-        "center middle focus",
-    ),
-    set(
-        "windows",
-        "Centre a single window",
-        "When it is the only one on the screen",
-        "center middle alone",
-    ),
-    set(
-        "windows",
-        "Focus ring",
-        "A coloured line around the window in use",
-        "border outline highlight",
-    ),
-    set(
-        "windows",
-        "Ring width",
-        "How thick the line is",
-        "border thickness",
-    ),
-    set(
-        "keyboard",
-        "Layout",
-        "The letters printed on your keys",
-        "language qwerty azerty qwertz country",
-    ),
-    set(
-        "keyboard",
-        "Delay before repeat",
-        "How long you hold a key before it repeats",
-        "hold slow",
-    ),
-    set(
-        "keyboard",
-        "Repeat speed",
-        "How fast a held key repeats",
-        "rate fast",
-    ),
-    set(
-        "keyboard",
-        "Num Lock",
-        "Turn on the number keys when you sign in",
-        "numbers keypad",
-    ),
-    set(
-        "mouse",
-        "Mouse speed",
-        "How far the pointer moves with your hand",
-        "sensitivity fast slow cursor",
-    ),
-    set(
-        "mouse",
-        "Mouse acceleration",
-        "Move further when you move faster",
-        "precision flat gaming",
-    ),
-    set(
-        "mouse",
-        "Natural mouse scrolling",
-        "The page follows your finger on the wheel",
-        "direction reverse invert",
-    ),
-    set(
-        "mouse",
-        "Main button on the right",
-        "For using the mouse with your left hand",
-        "left handed swap buttons",
-    ),
-    set(
-        "mouse",
-        "Touchpad speed",
-        "How far the pointer moves with your finger",
-        "trackpad sensitivity",
-    ),
-    set(
-        "mouse",
-        "Tap to click",
-        "Tap the touchpad instead of pressing it",
-        "trackpad press",
-    ),
-    set(
-        "mouse",
-        "Natural touchpad scrolling",
-        "The page follows your fingers",
-        "trackpad direction reverse invert",
-    ),
-    set(
-        "mouse",
-        "Rest while typing",
-        "Ignore the touchpad while you type",
-        "palm accidental trackpad",
-    ),
-    set(
-        "displays",
-        "Scale",
-        "Make text, buttons and pictures larger",
-        "zoom bigger smaller small size read dpi",
-    ),
-    set(
-        "displays",
-        "Resolution",
-        "How many points make up the picture",
-        "pixels sharp blurry 4k hd",
-    ),
-    set(
-        "displays",
-        "Refresh rate",
-        "How often the picture is drawn each second",
-        "hertz hz smooth flicker",
-    ),
-    set(
-        "displays",
-        "Rotation",
-        "Turn the screen on its side",
-        "rotate portrait landscape upside down",
-    ),
-    set(
-        "displays",
-        "Use this display",
-        "Turn the screen on or off",
-        "disable enable second monitor",
     ),
 ];
 

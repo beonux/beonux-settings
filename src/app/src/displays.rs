@@ -12,25 +12,24 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::{self, Backend};
+use crate::question;
 use crate::widgets::{choice, list, switch, Body};
 
 /// What the page needs to build itself again after a change.
 struct Page {
     backend: Rc<Backend>,
     body: Body,
-    over: gtk::Overlay,
     /// The displays as they are now, without the change in question.
     now: Vec<Display>,
 }
 
-/// Build the page. `over` is where the question appears.
-pub fn build(backend: &Rc<Backend>, body: &Body, over: &gtk::Overlay) {
+/// Build the page.
+pub fn build(backend: &Rc<Backend>, body: &Body) {
     match current() {
         Ok(now) if !now.is_empty() => {
             let page = Rc::new(Page {
                 backend: backend.clone(),
                 body: body.clone(),
-                over: over.clone(),
                 now,
             });
             for place in 0..page.now.len() {
@@ -208,11 +207,11 @@ fn go_back(page: &Rc<Page>, mut child: Child) {
 
 /// Show the page again from what niri reports.
 fn refresh(page: &Rc<Page>) {
-    let (backend, body, over) = (page.backend.clone(), page.body.clone(), page.over.clone());
+    let (backend, body) = (page.backend.clone(), page.body.clone());
     // The control that asked is still at work, so wait until it is done.
     glib::idle_add_local_once(move || {
         body.clear();
-        build(&backend, &body, &over);
+        build(&backend, &body);
     });
 }
 
@@ -230,7 +229,7 @@ impl Question {
         let Some((child, mut pipe)) = self.guard.take() else {
             return;
         };
-        self.page.over.remove_overlay(&self.veil);
+        question::uncover(&self.page.backend.over, &self.veil);
         let kept = if keep { self.save(&mut pipe) } else { Ok(()) };
         drop(pipe);
         go_back(&self.page, child);
@@ -259,35 +258,9 @@ fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
         .css_classes(["title"])
         .build();
     let time = gtk::Label::builder().label(left(guard::SECONDS)).build();
-    let back = gtk::Button::builder()
-        .label("Go back")
-        .css_classes(["plain"])
-        .build();
-    let keep = gtk::Button::builder()
-        .label("Keep")
-        .css_classes(["main"])
-        .build();
-    let buttons = gtk::Box::builder()
-        .spacing(13)
-        .halign(gtk::Align::Center)
-        .build();
-    buttons.append(&back);
-    buttons.append(&keep);
-    let card = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(21)
-        .halign(gtk::Align::Center)
-        .valign(gtk::Align::Center)
-        .hexpand(true)
-        .css_classes(["question"])
-        .accessible_role(gtk::AccessibleRole::AlertDialog)
-        .build();
-    card.append(&title);
-    card.append(&time);
-    card.append(&buttons);
-    let veil = gtk::Box::builder().css_classes(["veil"]).build();
-    veil.append(&card);
-    page.over.add_overlay(&veil);
+    let (buttons, back, keep) = question::buttons("Go back", "Keep");
+    let parts: [&gtk::Widget; 3] = [title.upcast_ref(), time.upcast_ref(), buttons.upcast_ref()];
+    let veil = question::cover(&page.backend.over, &parts);
     // Enter goes back: someone who cannot see the screen must not keep it by accident.
     back.grab_focus();
     let question = Rc::new(Question {

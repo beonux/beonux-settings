@@ -15,5 +15,7 @@ All notable changes to this project will be documented in this file.
 - Offer the window widths that Beonux starts with, so the one in use is shown as chosen.
 - Open Terminal with the Beonux prompt and without the questions of zsh for new users.
 - Add pages for Battery & power, Launcher, Notifications, Screen time and Lock screen. The shell keeps these settings and stays the only one to write them.
+- Add pages for Appearance, Accessibility, Bar, Sound and Focus, with light or dark, the volume and Do Not Disturb.
+- Add pages for Wi-Fi, Bluetooth, Network, General, Desktop & Dock, Wallpaper, Privacy & security, Users, Plugins and Printers. The Printers page finds printers on the network and on a USB cable, and the network is listened to only while the page is open.
 - Rank a search by how many words fit, and find "break" when someone types "breaks".
 - Let `pages` list the pages that are ready, for the checks of a finished image.

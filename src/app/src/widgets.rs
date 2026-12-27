@@ -1,13 +1,31 @@
 //! The parts every page is built from.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use beonux_settings_core::pages::{self, Group, Page, Setting};
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
-const ICONS: [(&str, &str); 9] = [
+const ICONS: [(&str, &str); 24] = [
+    ("printers", "printer-symbolic"),
+    ("wifi", "network-wireless-symbolic"),
+    ("bluetooth", "bluetooth-symbolic"),
+    ("network", "network-wired-symbolic"),
+    ("general", "preferences-system-symbolic"),
+    ("dock", "dock-symbolic"),
+    ("wallpaper", "preferences-desktop-wallpaper-symbolic"),
+    ("privacy", "preferences-system-privacy-symbolic"),
+    ("users", "system-users-symbolic"),
+    ("plugins", "preferences-plugins-symbolic"),
+    (
+        "accessibility",
+        "preferences-desktop-accessibility-symbolic",
+    ),
+    ("appearance", "preferences-desktop-theme-symbolic"),
+    ("bar", "preferences-system-time-symbolic"),
+    ("sound", "audio-volume-high-symbolic"),
+    ("focus", "notifications-disabled-symbolic"),
     ("power", "battery-symbolic"),
     ("launcher", "system-search-symbolic"),
     ("notifications", "preferences-system-notifications-symbolic"),
@@ -69,12 +87,17 @@ pub fn two_lines(name: &str, about: &str, class: &str) -> gtk::Box {
     both
 }
 
+/// What is done when a person leaves a page.
+type Leave = Box<dyn FnOnce()>;
+
 /// One page: its groups of settings, and the control of each setting by title.
 #[derive(Clone)]
 pub struct Body {
     /// Everything on the page.
     pub all: gtk::Box,
     controls: Rc<RefCell<Vec<(&'static str, gtk::Widget)>>>,
+    visit: Rc<Cell<u32>>,
+    leave: Rc<RefCell<Vec<Leave>>>,
 }
 
 impl Body {
@@ -89,15 +112,31 @@ impl Body {
         Self {
             all,
             controls: Rc::default(),
+            visit: Rc::default(),
+            leave: Rc::default(),
         }
     }
 
     /// Remove everything, to show the page again.
     pub fn clear(&self) {
+        self.visit.set(self.visit.get() + 1);
+        for job in self.leave.take() {
+            job();
+        }
         while let Some(child) = self.all.first_child() {
             self.all.remove(&child);
         }
         self.controls.borrow_mut().clear();
+    }
+
+    /// The number of this visit. An answer that comes after the page is gone finds another one.
+    pub fn visit(&self) -> u32 {
+        self.visit.get()
+    }
+
+    /// Do something when a person leaves the page.
+    pub fn on_leave(&self, job: impl FnOnce() + 'static) {
+        self.leave.borrow_mut().push(Box::new(job));
     }
 
     /// The control of a setting.
@@ -116,6 +155,7 @@ impl Body {
         let heading = two_lines(name, about, "heading");
         heading.set_margin_start(21);
         let group = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        heading.set_visible(!name.is_empty());
         group.append(&heading);
         group.append(&list);
         self.all.append(&group);
@@ -154,6 +194,11 @@ fn name_for_readers(control: &impl IsA<gtk::Widget>, setting: &Setting) {
         gtk::accessible::Property::Label(setting.title),
         gtk::accessible::Property::Description(setting.about),
     ]);
+}
+
+/// What stands in for a control when the computer has nothing to control.
+pub fn missing() -> gtk::Label {
+    gtk::Label::new(Some("Not available"))
 }
 
 /// A switch.

@@ -121,7 +121,16 @@ mod tests {
             ("how long until the screen locks", "Lock screen"),
             ("notifications stay too long", "Time for notifications"),
             ("sleep when the cable is out", "Save power on battery"),
+            ("everything is too loud", "Sound"),
+            ("dark mode", "Light or dark"),
+            ("make the text larger", "Text size"),
+            ("show seconds in the clock", "Seconds"),
             ("remind me to take breaks", "Break reminders"),
+            ("print to pdf", "Save as PDF"),
+            ("install a printer", "Add by address"),
+            ("change my password", "Your password"),
+            ("rename this computer", "Computer name"),
+            ("pair my headphones", "Use Bluetooth"),
             ("xyzzy", "nothing"),
             ("", "nothing"),
             ("  ?! ", "nothing"),
@@ -138,10 +147,10 @@ mod tests {
 
     #[test]
     fn a_page_that_is_not_built_is_never_offered() {
-        assert!(find("displays").is_some());
-        assert!(find("printers").is_none());
-        assert!(!search("printer")
-            .iter()
-            .any(|f| matches!(f, Found::Page(p) if !p.ready)));
+        for page in &PAGES {
+            let offered = search(page.title).contains(&Found::Page(page));
+            assert_eq!(offered, page.ready, "{}", page.id);
+            assert_eq!(find(page.id).is_some(), page.ready, "{}", page.id);
+        }
     }
 }

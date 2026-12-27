@@ -1,10 +1,18 @@
 //! The settings of the shell, card by card. The pages take their text from here.
 
+mod accessibility;
+mod appearance;
+mod bar;
+mod dock;
+mod focus;
 mod launcher;
 mod lock;
 mod notifications;
 mod power;
+mod privacy;
 mod screen_time;
+mod sound;
+mod wallpaper;
 
 use crate::shell::Card;
 
@@ -30,8 +38,16 @@ const IDLE: Choices = &[
 /// The cards of each page.
 const PAGES: &[&[Card]] = &[
     power::CARDS,
+    accessibility::CARDS,
+    appearance::CARDS,
+    bar::CARDS,
+    dock::CARDS,
+    wallpaper::CARDS,
+    privacy::CARDS,
     launcher::CARDS,
     notifications::CARDS,
+    sound::CARDS,
+    focus::CARDS,
     screen_time::CARDS,
     lock::CARDS,
 ];

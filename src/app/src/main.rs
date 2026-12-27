@@ -3,18 +3,28 @@
 //! The window holds one [`backend::Backend`], shared by its pages. Each page
 //! reads its settings when it opens. A page about niri keeps one plain struct;
 //! a change updates that struct and writes the file again. The other pages ask
-//! the shell for the values and tell it of each change.
+//! the shell for the values and tell it of each change, or ask the service of the
+//! desktop, which knows networks, Bluetooth and updates.
 
 mod backend;
+mod connections;
 mod displays;
+mod general;
 mod input;
+mod pages;
+mod people;
+mod printers;
+mod question;
+mod rows;
+mod service;
 mod shell;
 mod style;
 mod widgets;
 mod window;
 mod windows;
 
-use beonux_settings_core::{guard, niri, pages};
+use beonux_settings_core::pages as catalogue;
+use beonux_settings_core::{guard, niri};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use std::time::Duration;
@@ -49,7 +59,7 @@ fn stand_guard() -> glib::ExitCode {
 
 /// Print the name of every page that is shown, in order, for the checks of the image.
 fn list_pages() -> glib::ExitCode {
-    for page in pages::PAGES.iter().filter(|page| page.ready) {
+    for page in pages::ready() {
         println!("{}", page.id);
     }
     glib::ExitCode::SUCCESS
@@ -61,7 +71,7 @@ fn check() -> glib::ExitCode {
         eprintln!("beonux-system-settings: {error}");
         return glib::ExitCode::FAILURE;
     }
-    let faults = window::faults();
+    let faults = pages::faults();
     for fault in &faults {
         eprintln!("beonux-system-settings: {fault}");
     }
@@ -75,7 +85,7 @@ fn check() -> glib::ExitCode {
 
 /// Open the window, or show the one that is already open.
 fn open(page: Option<String>) -> glib::ExitCode {
-    if let Some(name) = page.as_deref().filter(|p| pages::find(p).is_none()) {
+    if let Some(name) = page.as_deref().filter(|p| catalogue::find(p).is_none()) {
         eprintln!("beonux-system-settings: there is no page called {name}");
         return glib::ExitCode::FAILURE;
     }
