@@ -17,6 +17,7 @@
 //! lines that load its files, once.
 
 pub mod apps;
+pub mod battery;
 pub mod bluetooth;
 pub mod cards;
 pub mod computer;
@@ -30,10 +31,13 @@ pub mod network;
 pub mod niri;
 pub mod pages;
 pub mod people;
+pub mod places;
 pub mod printers;
 pub mod search;
 pub mod service;
 mod settings;
 pub mod shell;
+pub mod shortcuts;
 pub mod store;
+pub mod vpn;
 pub mod windows;

@@ -1,4 +1,4 @@
-//! Wi-Fi, cable and VPN, as the service of the desktop describes them.
+//! Wi-Fi and cable, as the service of the desktop describes them.
 
 use crate::json::Value;
 
@@ -30,17 +30,6 @@ pub struct Cable {
     pub address: String,
 }
 
-/// A VPN that is set up.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Vpn {
-    /// Its name.
-    pub name: String,
-    /// What the service calls it.
-    pub id: String,
-    /// Whether it is in use.
-    pub active: bool,
-}
-
 /// Everything the pages show.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Networks {
@@ -54,8 +43,6 @@ pub struct Networks {
     pub trouble: String,
     /// The sockets for a cable.
     pub cables: Vec<Cable>,
-    /// The VPNs.
-    pub vpns: Vec<Vpn>,
 }
 
 fn text(value: &Value, key: &str) -> String {
@@ -108,25 +95,12 @@ pub fn read(state: &Value) -> Networks {
         connected: on(value, "connected"),
         address: text(value, "ip"),
     };
-    let active: Vec<_> = items(state, "vpnActive")
-        .iter()
-        .map(|v| text(v, "uuid"))
-        .collect();
-    let vpn = |value: &Value| {
-        let id = text(value, "uuid");
-        Vpn {
-            name: text(value, "name"),
-            active: active.contains(&id),
-            id,
-        }
-    };
     Networks {
         wifi: has_card.then(|| on(state, "wifiEnabled")),
         near: near(state),
         joining: on(state, "isConnecting"),
         trouble: text(state, "lastError"),
         cables: items(state, "ethernetDevices").iter().map(cable).collect(),
-        vpns: items(state, "vpnProfiles").iter().map(vpn).collect(),
     }
 }
 
@@ -192,9 +166,7 @@ mod tests {
           {"ssid":"  ","signal":99},
           {"ssid":"Work","signal":20,"secured":true,"enterprise":true},
           {"ssid":"Den","signal":60,"secured":true,"connected":true,"saved":true}],
-        "ethernetDevices":[{"name":"enp1s0","connected":true,"ip":"10.0.0.7"}],
-        "vpnProfiles":[{"name":"Office","uuid":"u1"},{"name":"Trip","uuid":"u2"}],
-        "vpnActive":[{"name":"Trip","uuid":"u2"}]}"#;
+        "ethernetDevices":[{"name":"enp1s0","connected":true,"ip":"10.0.0.7"}]}"#;
 
     #[test]
     fn the_network_in_use_is_first_and_each_is_shown_once() {
@@ -208,7 +180,6 @@ mod tests {
         assert_eq!(about[3], "Needs an account. Weak signal");
         assert_eq!(all.wifi, Some(true));
         assert_eq!(all.cables[0].address, "10.0.0.7");
-        assert_eq!((all.vpns[0].active, all.vpns[1].active), (false, true));
     }
 
     #[test]

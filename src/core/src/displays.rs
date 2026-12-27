@@ -174,6 +174,60 @@ impl Display {
     }
 }
 
+impl Display {
+    /// How much room it takes beside the others, as niri counts it. Nothing when it is off.
+    fn room(&self) -> Option<(i64, i64)> {
+        let mode = self.modes[self.mode?];
+        let part = |pixels: u32| (f64::from(pixels) / self.scale).round() as i64;
+        let (width, height) = (part(mode.width), part(mode.height));
+        let lies = self.turn % 2 == 1;
+        Some(if lies {
+            (height, width)
+        } else {
+            (width, height)
+        })
+    }
+
+    fn covers(&self, other: &Display) -> bool {
+        let (Some(a), Some(b)) = (self.room(), other.room()) else {
+            return false;
+        };
+        let (p, q) = (self.position, other.position);
+        p.0 < q.0 + b.0 && q.0 < p.0 + a.0 && p.1 < q.1 + b.1 && q.1 < p.1 + a.1
+    }
+}
+
+/// Where one display can go: beside each of the others, without covering any.
+pub fn places(all: &[Display], which: usize) -> Vec<(String, (i64, i64))> {
+    let Some((width, height)) = all[which].room() else {
+        return Vec::new();
+    };
+    let others = || all.iter().enumerate().filter(|(i, _)| *i != which);
+    let mut found = Vec::new();
+    for (_, other) in others() {
+        let Some((wide, high)) = other.room() else {
+            continue;
+        };
+        let (x, y) = other.position;
+        for (side, position) in [
+            ("Left of", (x - width, y)),
+            ("Right of", (x + wide, y)),
+            ("Above", (x, y - height)),
+            ("Below", (x, y + high)),
+        ] {
+            let there = Display {
+                position,
+                ..all[which].clone()
+            };
+            let free = !others().any(|(_, o)| there.covers(o));
+            if free && found.iter().all(|(_, p)| *p != position) {
+                found.push((format!("{side} {}", other.title), position));
+            }
+        }
+    }
+    found
+}
+
 /// Put the current displays in the file and keep those that are not plugged in.
 pub fn save(displays: &[Display], file: &[Node]) -> Vec<Node> {
     let here = |node: &Node| {
@@ -289,6 +343,64 @@ mod tests {
         assert_eq!(nodes[1].value("mode"), Some("3840x2160@59.997"));
         assert_eq!(nodes[1].child("position").unwrap().prop("x"), Some("1920"));
         assert_eq!(save(&displays(), &nodes), nodes);
+    }
+
+    fn screen(title: &str, size: (u32, u32), scale: f64, position: (i64, i64)) -> Display {
+        Display {
+            connector: title.into(),
+            identity: title.into(),
+            title: title.into(),
+            modes: vec![Mode {
+                width: size.0,
+                height: size.1,
+                refresh: 60_000,
+                preferred: true,
+            }],
+            mode: Some(0),
+            scale,
+            turn: 0,
+            position,
+        }
+    }
+
+    #[test]
+    fn a_display_goes_beside_another_one_edge_to_edge() {
+        let mut all = vec![
+            screen("Laptop", (2880, 1800), 1.5, (0, 0)),
+            screen("Desk", (3840, 2160), 2.0, (1920, 0)),
+        ];
+        let wanted = [
+            ("Left of Laptop", (-1920, 0)),
+            ("Right of Laptop", (1920, 0)),
+            ("Above Laptop", (0, -1080)),
+            ("Below Laptop", (0, 1200)),
+        ]
+        .map(|(name, place)| (name.to_owned(), place));
+        assert_eq!(places(&all, 1), wanted);
+        // On its side it is as wide as it was high.
+        all[1].turn = 1;
+        assert_eq!(places(&all, 1)[0].1, (-1080, 0));
+        all[0].mode = None;
+        assert!(places(&all, 1).is_empty() && places(&all, 0).is_empty());
+    }
+
+    #[test]
+    fn a_place_that_covers_a_third_display_is_not_offered() {
+        let all = [
+            screen("A", (1000, 1000), 1.0, (0, 0)),
+            screen("B", (1000, 1000), 1.0, (1000, 0)),
+            screen("C", (1000, 1000), 1.0, (2000, 0)),
+        ];
+        let names: Vec<_> = places(&all, 2).into_iter().map(|(name, _)| name).collect();
+        let wanted = [
+            "Left of A",
+            "Above A",
+            "Below A",
+            "Right of B",
+            "Above B",
+            "Below B",
+        ];
+        assert_eq!(names, wanted);
     }
 
     #[test]

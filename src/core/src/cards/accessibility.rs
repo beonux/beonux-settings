@@ -1,7 +1,16 @@
 //! The Accessibility page.
 
+use super::Choices;
 use crate::pages::set;
 use crate::shell::{Card, Entry, Kind};
+
+/// The sizes a pointer is drawn in, so that none is blurred.
+const POINTERS: Choices = &[
+    ("24", "Standard"),
+    ("32", "Large"),
+    ("48", "Larger"),
+    ("64", "Largest"),
+];
 
 /// Its cards, in the order shown.
 pub(super) const CARDS: &[Card] = &[
@@ -25,6 +34,26 @@ pub(super) const CARDS: &[Card] = &[
         name: "Seeing",
         about: "Make controls easier to recognise",
         entries: &[
+            Entry {
+                text: set(
+                    "accessibility",
+                    "Stronger contrast",
+                    "Clearer edges, and no see-through panels",
+                    "high contrast readable vision transparency",
+                ),
+                key: "increaseContrast",
+                kind: Kind::Switch,
+            },
+            Entry {
+                text: set(
+                    "accessibility",
+                    "Pointer size",
+                    "Make the pointer easier to find",
+                    "cursor mouse big bigger larger arrow",
+                ),
+                key: "pointerSize",
+                kind: Kind::List(POINTERS),
+            },
             Entry {
                 text: set(
                     "accessibility",

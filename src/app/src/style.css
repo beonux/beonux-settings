@@ -1,8 +1,7 @@
-/* Sizes are golden steps: 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 for text. A line is 1. */
-window.beonux, window.beonux * {
-  font-family: "Beonux Sans";
-}
+/* Sizes are golden steps: 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 29 for text. A line is 1. */
+/* Every part inherits the font. A rule for "*" would outrank the classes below. */
 window.beonux {
+  font-family: "Beonux Sans";
   background: var(--bx-page);
   color: var(--bx-text);
   font-size: 13px;
@@ -20,6 +19,8 @@ window.beonux {
 .name { font-weight: 500; }
 .heading { font-weight: 600; }
 .title { font-size: 21px; font-weight: 700; }
+/* The brand lettering. Only page names use it: it has all their letters, but not those of every person or network. */
+.page-name { font-family: "Beonux Edition", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 
 /* The three window buttons. Each has its own sign, so colour is never the only one. */
 .lights button {
@@ -126,8 +127,5 @@ dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-v
 .preview { border: 1px solid var(--bx-edge); border-radius: 13px; }
 .veil { background: rgba(6,6,20,.62); }
 .question { background: var(--bx-raised); border: 1px solid var(--bx-edge); border-radius: 13px; padding: 34px; }
-.logo {
-  min-width: 34px; min-height: 34px; border-radius: 50%;
-  background: #14131A; color: #FFFFFF; box-shadow: 0 0 0 1px var(--bx-edge);
-}
-.logo image { -gtk-icon-size: 21px; }
+/* The bare symbol, in the black or white of the brand kit. It never sits on a tile or in a circle. */
+.logo { -gtk-icon-size: 34px; color: var(--bx-symbol); }

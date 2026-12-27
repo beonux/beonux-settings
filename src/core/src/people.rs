@@ -1,4 +1,4 @@
-//! The people who use this computer, and a new password for the one who is signed in.
+//! The people who use this computer: who they are, who joins, who leaves and a new password.
 
 /// One account of a person.
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +26,56 @@ pub fn read(passwd: &str, group: &str) -> Vec<Person> {
         })
     };
     passwd.lines().map(fields).filter_map(person).collect()
+}
+
+/// Make a name to sign in with from the name of a person, one that nobody has yet.
+pub fn sign_in_name(full: &str, taken: &[String]) -> Result<String, String> {
+    let first = full.split_whitespace().next().unwrap_or_default();
+    let letters = first.to_lowercase();
+    let letters = letters.chars().filter(char::is_ascii_alphabetic);
+    let mut name: String = letters.take(24).collect();
+    if name.is_empty() {
+        name.push_str("person");
+    }
+    let free = |name: &String| !taken.contains(name);
+    let numbered = (2..1000).map(|n| format!("{name}{n}"));
+    let found = std::iter::once(name.clone()).chain(numbered).find(free);
+    found.ok_or_else(|| "Choose another name.".to_owned())
+}
+
+/// Whether root may use this as the name of an account.
+pub fn is_sign_in_name(name: &str) -> bool {
+    let letter = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit();
+    name.len() <= 32
+        && name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name.chars().all(letter)
+}
+
+/// Look at the name of a new person and their first password.
+pub fn newcomer(full: &str, password: &str) -> Result<(), String> {
+    let wrong = if full.trim().is_empty() {
+        "Type their name."
+    } else if full.contains([':', ',', '\n', '\r', '\0', '=']) || full.len() > 80 {
+        "Use a shorter name, without a colon, a comma or an equals sign."
+    } else if password.chars().count() < 6 {
+        "The first password needs at least 6 characters."
+    } else if password.contains(['\n', '\r', '\0']) {
+        "A password cannot hold a line break."
+    } else {
+        return Ok(());
+    };
+    Err(wrong.to_owned())
+}
+
+/// Whether someone can be removed. One person has to stay who can change this computer.
+pub fn can_go(all: &[Person], name: &str) -> Result<(), String> {
+    let person = all.iter().find(|p| p.name == name);
+    let person = person.ok_or("There is nobody with this name.")?;
+    let others = all.iter().filter(|p| p.administrator && p.name != name);
+    if person.administrator && others.count() == 0 {
+        return Err("Nobody else can change this computer, so they have to stay.".to_owned());
+    }
+    Ok(())
 }
 
 /// Look at three passwords before they are used: the one now, the new one and the new one again.
@@ -89,6 +139,41 @@ mod tests {
             .map(|p| (p.full.as_str(), p.administrator))
             .collect();
         assert_eq!(said, [("Beonux", true), ("ada", false)]);
+    }
+
+    #[test]
+    fn a_new_person_gets_a_name_nobody_has() {
+        let name = |full: &str, taken: &[&str]| {
+            let taken: Vec<_> = taken.iter().map(|&t| t.to_owned()).collect();
+            sign_in_name(full, &taken).unwrap()
+        };
+        assert_eq!(name("Ada Lovelace", &["beonux"]), "ada");
+        assert_eq!(name("  Ada", &["ada", "ada2"]), "ada3");
+        assert_eq!(name("Zoë", &[]), "zo");
+        assert_eq!(name("愛", &[]), "person");
+        assert!(is_sign_in_name("ada3"));
+        for bad in ["", "3ada", "-r", "ada lovelace", "../x", "Ada", "root:x"] {
+            assert!(!is_sign_in_name(bad), "{bad}");
+        }
+        assert!(newcomer("Ada Lovelace", "welcome").is_ok());
+        for (full, password) in [
+            ("", "welcome"),
+            ("a:b", "welcome"),
+            ("Ada", "short"),
+            ("Ada", "wel\ncome"),
+        ] {
+            assert!(newcomer(full, password).is_err(), "{full:?}");
+        }
+    }
+
+    #[test]
+    fn the_last_administrator_stays() {
+        let passwd =
+            "ada:x:1000:1000:Ada:/home/ada:/bin/zsh\nbob:x:1001:1001:Bob:/home/bob:/bin/zsh\n";
+        let one = read(passwd, "wheel:x:998:ada\n");
+        assert!(can_go(&one, "ada").is_err() && can_go(&one, "bob").is_ok());
+        assert!(can_go(&one, "root").is_err());
+        assert!(can_go(&read(passwd, "wheel:x:998:ada,bob\n"), "ada").is_ok());
     }
 
     #[test]

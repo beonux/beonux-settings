@@ -58,13 +58,13 @@ const fn page(
 }
 
 /// Every page of the approved design, in the order shown.
-pub const PAGES: [Page; 24] = [
+pub const PAGES: [Page; 25] = [
     page(
         "wifi",
         Group::Connections,
         "Wi-Fi",
         "Join and manage wireless networks",
-        "network internet wireless hotspot",
+        "network internet wireless",
         true,
     ),
     page(
@@ -80,7 +80,7 @@ pub const PAGES: [Page; 24] = [
         Group::Connections,
         "Network",
         "Cable and VPN",
-        "ethernet internet proxy dns",
+        "ethernet internet",
         true,
     ),
     page(
@@ -104,7 +104,7 @@ pub const PAGES: [Page; 24] = [
         Group::General,
         "Accessibility",
         "Make Beonux easier to see, hear and use",
-        "contrast zoom screen reader motion",
+        "contrast motion eyes",
         true,
     ),
     page(
@@ -112,7 +112,7 @@ pub const PAGES: [Page; 24] = [
         Group::General,
         "Appearance",
         "Light or dark, colours and text",
-        "theme dark light accent font size",
+        "theme dark light font size",
         true,
     ),
     page(
@@ -233,6 +233,14 @@ pub const PAGES: [Page; 24] = [
         "Printers",
         "Add and manage printers",
         "print paper",
+        true,
+    ),
+    page(
+        "ai",
+        Group::Extras,
+        "Beonux AI",
+        "What the assistant on this computer may do",
+        "assistant offline ask artificial intelligence hey",
         true,
     ),
     page(

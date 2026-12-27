@@ -57,6 +57,9 @@ app-check: core-check
 
 app-install: app
 	@install -Dm0755 target/release/beonux-system-settings "$(DESTDIR)/usr/bin/beonux-system-settings"
+	@install -Dm0755 target/release/beonux-settings-helper "$(DESTDIR)/usr/libexec/beonux-settings-helper"
+	@install -Dm0644 usr/share/applications/org.beonux.Settings.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Settings.desktop"
+	@install -Dm0644 usr/share/polkit-1/actions/org.beonux.settings.policy "$(DESTDIR)/usr/share/polkit-1/actions/org.beonux.settings.policy"
 
 .PHONY: bench
 bench:

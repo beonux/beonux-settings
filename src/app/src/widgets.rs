@@ -7,7 +7,7 @@ use beonux_settings_core::pages::{self, Group, Page, Setting};
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
-const ICONS: [(&str, &str); 24] = [
+const ICONS: [(&str, &str); 25] = [
     ("printers", "printer-symbolic"),
     ("wifi", "network-wireless-symbolic"),
     ("bluetooth", "bluetooth-symbolic"),
@@ -17,6 +17,7 @@ const ICONS: [(&str, &str); 24] = [
     ("wallpaper", "preferences-desktop-wallpaper-symbolic"),
     ("privacy", "preferences-system-privacy-symbolic"),
     ("users", "system-users-symbolic"),
+    ("ai", "beonux-ai-symbolic"),
     ("plugins", "preferences-plugins-symbolic"),
     (
         "accessibility",
@@ -194,6 +195,20 @@ fn name_for_readers(control: &impl IsA<gtk::Widget>, setting: &Setting) {
         gtk::accessible::Property::Label(setting.title),
         gtk::accessible::Property::Description(setting.about),
     ]);
+}
+
+/// A button that is not the main one.
+pub fn plain(word: &str) -> gtk::Button {
+    let button = gtk::Button::builder().label(word);
+    button.css_classes(["plain"]).build()
+}
+
+/// Two buttons side by side.
+pub fn pair(first: &gtk::Button, second: &gtk::Button) -> gtk::Box {
+    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    both.append(first);
+    both.append(second);
+    both
 }
 
 /// What stands in for a control when the computer has nothing to control.

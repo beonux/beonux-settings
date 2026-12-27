@@ -43,11 +43,51 @@ pub fn cover(over: &gtk::Overlay, parts: &[&gtk::Widget]) -> gtk::Box {
     }
     let veil = gtk::Box::builder().css_classes(["veil"]).build();
     veil.append(&card);
+    let before = over.root().and_then(|root| root.focus());
+    let list = before
+        .as_ref()
+        .and_then(|w| w.ancestor(gtk::ListBox::static_type()));
+    veil.connect_unmap(move |_| {
+        // The page can be reached again a moment later, when the question is gone.
+        let (before, list) = (before.clone(), list.clone());
+        glib::idle_add_local_once(move || give_back(before, list));
+    });
     if let Some(page) = over.child() {
         page.set_can_focus(false);
     }
     over.add_overlay(&veil);
     veil
+}
+
+/// Give the keyboard back to the button that was pressed, or Enter would press another one.
+///
+/// Its line may have been made again meanwhile. Then the button of the same name gets it.
+fn give_back(before: Option<gtk::Widget>, list: Option<gtk::Widget>) {
+    let Some(before) = before else {
+        return;
+    };
+    let named = |list: &gtk::Widget| named(list, &before.widget_name());
+    let there = before.root().map(|_| before.clone());
+    match (there.or_else(|| list.as_ref().and_then(named)), list) {
+        (Some(button), _) => drop(button.grab_focus()),
+        (None, Some(list)) => drop(list.child_focus(gtk::DirectionType::TabForward)),
+        (None, None) => {}
+    }
+}
+
+fn named(inside: &gtk::Widget, name: &str) -> Option<gtk::Widget> {
+    let mut child = inside.first_child();
+    while let Some(widget) = child {
+        if widget.widget_name() == name {
+            return Some(widget);
+        }
+        let deeper = named(&widget, name);
+        if deeper.is_some() {
+            return deeper;
+        }
+        child = widget.next_sibling();
+    }
+    None
 }
 
 /// Take the card away.
@@ -140,21 +180,11 @@ pub fn ask(
         wrong.upcast_ref(),
         both.upcast_ref(),
     ];
-    // The button that was pressed gets the keyboard back, or Enter would press another one.
-    let before = over.root().and_then(|root| root.focus());
     let veil = cover(over, &parts);
     if let Some(window) = over.root().and_downcast::<gtk::Window>() {
         window.set_default_widget(Some(&go));
     }
     first.unwrap_or_else(|| back.clone().upcast()).grab_focus();
-    veil.connect_unmap(move |_| {
-        // The page can be reached again a moment later, when the question is gone.
-        if let Some(widget) = before.clone() {
-            glib::idle_add_local_once(move || {
-                widget.grab_focus();
-            });
-        }
-    });
     connect(over, &veil, (&back, &go), move || {
         let filled: Vec<_> = readers.iter().map(|read| read()).collect();
         let answer = done(&filled);
@@ -165,7 +195,7 @@ pub fn ask(
 }
 
 /// Close on Cancel, on Escape, and when `finish` says it is done.
-fn connect(
+pub fn connect(
     over: &gtk::Overlay,
     veil: &gtk::Box,
     (back, go): (&gtk::Button, &gtk::Button),

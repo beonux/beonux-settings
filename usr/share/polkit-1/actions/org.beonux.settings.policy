@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<policyconfig>
+  <vendor>Beonux</vendor>
+  <vendor_url>https://github.com/beonux</vendor_url>
+  <action id="org.beonux.settings.people">
+    <description>Add or remove people</description>
+    <message>An administrator has to allow a change to the people of this computer.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">people</annotate>
+  </action>
+  <action id="org.beonux.settings.vpn">
+    <description>Add or remove a VPN</description>
+    <message>An administrator has to allow a change to the VPNs of this computer.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">vpn</annotate>
+  </action>
+  <action id="org.beonux.settings.vpn-switch">
+    <description>Connect or disconnect a VPN</description>
+    <message>Only the person at the computer may connect or disconnect a VPN.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">vpn-switch</annotate>
+  </action>
+</policyconfig>

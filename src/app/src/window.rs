@@ -13,7 +13,7 @@ use crate::pages::{build, ready, LOGO};
 use crate::widgets::{tile, two_lines, Body};
 
 /// The golden rectangle of the design.
-const SIZE: (i32, i32) = (1165, 720);
+pub const SIZE: (i32, i32) = (1165, 720);
 
 /// The width of the list. Every sidebar in Beonux has it, whatever the window.
 const LIST: i32 = 233;
@@ -72,19 +72,15 @@ fn account() -> gtk::Box {
     let known = !full.is_empty() && full != "Unknown";
     let name = if known { &full } else { &short };
     let logo = gtk::Image::from_icon_name(LOGO);
-    logo.set_hexpand(true);
-    let round = gtk::Box::builder()
-        .css_classes(["logo"])
-        .hexpand(false)
-        .valign(gtk::Align::Center)
-        .build();
-    round.append(&logo);
+    logo.set_css_classes(&["logo"]);
+    logo.set_valign(gtk::Align::Center);
+    // It stands over the middle of the icons below, and the name over their titles.
     let line = gtk::Box::builder()
-        .spacing(13)
-        .margin_start(21)
+        .spacing(2)
+        .margin_start(14)
         .margin_end(13)
         .build();
-    line.append(&round);
+    line.append(&logo);
     line.append(&two_lines(name, "Signed in", "name"));
     line
 }
@@ -186,7 +182,7 @@ impl Window {
                 .valign(gtk::Align::Center)
                 .visible(false)
                 .build(),
-            title: label("title"),
+            title: label("page-name"),
             about: label("quiet"),
             scroll: scroller(),
             pages: scroller(),

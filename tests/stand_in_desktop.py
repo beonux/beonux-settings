@@ -10,6 +10,7 @@ that the way the app tells it can be tested.
 from __future__ import annotations
 
 import json
+import os
 import socket
 import sys
 import threading
@@ -82,6 +83,8 @@ def answer(request: dict) -> dict:
     """Answer one request."""
     states = {"network.getState": NETWORK, "bluetooth.getState": BLUETOOTH, "sysupdate.getState": UPDATES}
     method = request["method"]
+    if "NO_BLUETOOTH" in os.environ and method.startswith("bluetooth."):
+        return {"id": request["id"], "error": "bluetooth manager not initialized"}
     if method not in states:
         carry_out(method, request["params"])
     return {"id": request["id"], "result": states.get(method, {"success": True})}

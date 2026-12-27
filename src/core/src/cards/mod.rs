@@ -7,6 +7,7 @@ mod dock;
 mod focus;
 mod launcher;
 mod lock;
+mod night;
 mod notifications;
 mod power;
 mod privacy;
@@ -50,6 +51,7 @@ const PAGES: &[&[Card]] = &[
     focus::CARDS,
     screen_time::CARDS,
     lock::CARDS,
+    night::CARDS,
 ];
 
 /// Every card, in the order shown.

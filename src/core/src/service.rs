@@ -13,6 +13,9 @@ use crate::json::{self, quote, Value};
 /// The longest answer read. The list of a busy place is far below it.
 const MOST: u64 = 4 * 1024 * 1024;
 
+/// The reason when the service has no such part, because the computer has nothing for it.
+pub const MISSING: &str = "This computer has nothing that can do this.";
+
 /// What goes with a request.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Detail<'a> {
@@ -43,6 +46,7 @@ pub fn answer(line: &str) -> Result<Value, String> {
         return Err("The desktop gave an answer that cannot be read.".to_owned());
     };
     match answer.get("error").and_then(Value::text) {
+        Some(reason) if reason.ends_with("not initialized") => Err(MISSING.to_owned()),
         Some(reason) => Err(reason.to_owned()),
         None => Ok(answer.get("result").cloned().unwrap_or(Value::Null)),
     }
@@ -117,6 +121,8 @@ mod tests {
             Err("no WiFi device".to_owned())
         );
         assert!(answer("Hello").is_err());
+        let gone = "{\"id\":1,\"error\":\"bluetooth manager not initialized\"}";
+        assert_eq!(answer(gone), Err(MISSING.to_owned()));
     }
 
     #[test]

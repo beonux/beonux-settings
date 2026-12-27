@@ -28,7 +28,97 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 42] = [
+pub(crate) const SETTINGS: [Setting; 57] = [
+    set(
+        "ai",
+        "Read your files",
+        "Beonux AI and search look into your home folder",
+        "allow permission documents home",
+    ),
+    set(
+        "ai",
+        "Change settings when you ask",
+        "Beonux AI can turn something on or off for you",
+        "allow permission write",
+    ),
+    set(
+        "ai",
+        "Leave out a folder",
+        "Nothing in it is read",
+        "exclude private secret hide",
+    ),
+    set(
+        "sound",
+        "Speakers",
+        "Where sound comes out",
+        "output headphones hdmi device choose",
+    ),
+    set(
+        "sound",
+        "Microphone",
+        "What hears you in calls",
+        "input recorder device choose",
+    ),
+    set(
+        "bar",
+        "Weather place",
+        "The town or city of the forecast",
+        "london location city",
+    ),
+    set(
+        "wallpaper",
+        "Lock screen picture",
+        "What you see before you sign in again",
+        "locked background",
+    ),
+    set(
+        "wallpaper",
+        "Pictures that take turns",
+        "A folder of your own pictures",
+        "slideshow rotate album",
+    ),
+    set(
+        "notifications",
+        "Silence an app",
+        "Choose one that may not interrupt you",
+        "mute block app annoying",
+    ),
+    set(
+        "power",
+        "Battery health",
+        "How much it still holds",
+        "old worn capacity",
+    ),
+    set(
+        "power",
+        "Charge less to last longer",
+        "Stops before the battery is full, which keeps it healthy",
+        "limit threshold 80 protect",
+    ),
+    set(
+        "keyboard",
+        "First shortcuts",
+        "Put back the keys Beonux came with",
+        "reset keybinding hotkey default restore change keys",
+    ),
+    set(
+        "users",
+        "Add a person",
+        "Give someone their own files and settings",
+        "new account family guest create user",
+    ),
+    set(
+        "network",
+        "Add a VPN",
+        "From a WireGuard file of your work or provider",
+        "import wireguard private tunnel conf",
+    ),
+    set(
+        "displays",
+        "Place",
+        "Which side of another screen it is on",
+        "arrange left right second monitor side",
+    ),
     set(
         "printers",
         "Add by address",

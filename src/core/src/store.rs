@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use crate::kdl::{self, Node};
 
 /// The files System Settings owns, in the order niri loads them.
-pub const FILES: [&str; 3] = ["windows.kdl", "input.kdl", "displays.kdl"];
+pub const FILES: [&str; 4] = ["windows.kdl", "input.kdl", "displays.kdl", "shortcuts.kdl"];
 
 /// The first line of every file, for someone who opens one.
 const NOTE: &str =
@@ -43,6 +43,11 @@ impl Store {
         let mut nodes = read(&self.main())?;
         nodes.extend(read(&self.own(file))?);
         Ok(nodes)
+    }
+
+    /// Only what the person has in `config.kdl`.
+    pub fn load_main(&self) -> Result<Vec<Node>, String> {
+        read(&self.main())
     }
 
     /// Only what System Settings wrote in this file.
@@ -206,7 +211,10 @@ mod tests {
             .unwrap();
         let main = home.read("config.kdl");
         assert!(main.starts_with(mine.trim_end()));
-        assert_eq!(main.matches("include optional=true \"beonux/").count(), 3);
+        assert_eq!(
+            main.matches("include optional=true \"beonux/").count(),
+            FILES.len()
+        );
         let mut read = Windows::default();
         read.apply(&home.store().load(FILES[0]).unwrap());
         assert_eq!(read, chosen);

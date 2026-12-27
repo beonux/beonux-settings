@@ -1,11 +1,29 @@
 //! The Battery & power page.
 
-use super::IDLE;
+use super::{Choices, IDLE};
 use crate::pages::set;
 use crate::shell::{Card, Entry, Kind};
 
+/// What the computer does with its energy.
+const MODES: Choices = &[("0", "Save energy"), ("1", "Balanced"), ("2", "Full speed")];
+
 /// Its cards, in the order shown.
 pub(super) const CARDS: &[Card] = &[
+    Card {
+        page: "power",
+        name: "Energy",
+        about: "Speed, or a battery that lasts",
+        entries: &[Entry {
+            text: set(
+                "power",
+                "Power mode",
+                "Kept apart for battery and for cable",
+                "performance saver balanced fast quiet fan",
+            ),
+            key: "powerMode",
+            kind: Kind::List(MODES),
+        }],
+    },
     Card {
         page: "power",
         name: "On battery",

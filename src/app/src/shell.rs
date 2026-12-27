@@ -31,6 +31,16 @@ fn ask(words: &[String]) -> String {
     call(&words)
 }
 
+/// The values of a few of its settings. Null when it does not answer.
+pub fn values(keys: &str) -> Value {
+    shell::values(&ask(&["values".to_owned(), keys.to_owned()])).unwrap_or(Value::Null)
+}
+
+/// Change one of its settings, at once.
+pub fn set(key: &str, value: &str) -> Result<(), String> {
+    shell::accepted(&ask(&shell::request(key, value)))
+}
+
 /// Tell the shell soon. A slider that moves is told once.
 fn change(backend: &Rc<Backend>, key: &'static str) -> impl Fn(String) + 'static {
     let backend = backend.clone();
@@ -97,5 +107,8 @@ pub fn build(page: &str, backend: &Rc<Backend>, body: &Body) {
             body.row(&group, entry.text.title, &control);
         }
     }
-    backend.tell(answer.map(|_| ()));
+    // Another part of the page may have said something already, so only a problem is told.
+    if let Err(reason) = answer {
+        backend.tell(Err(reason));
+    }
 }

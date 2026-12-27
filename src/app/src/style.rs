@@ -14,6 +14,8 @@ struct Colours {
     ink: &'static str,
     edge: &'static str,
     rim: &'static str,
+    /// Our symbol. The brand kit allows this black and this white only.
+    symbol: &'static str,
 }
 
 const DUSK: Colours = Colours {
@@ -26,6 +28,7 @@ const DUSK: Colours = Colours {
     ink: "#0D0D18",
     edge: "#7E80A8",
     rim: "rgba(168,172,230,.18)",
+    symbol: "#FFFFFF",
 };
 
 const PORCELAIN: Colours = Colours {
@@ -38,6 +41,7 @@ const PORCELAIN: Colours = Colours {
     ink: "#FFFFFF",
     edge: "#85776B",
     rim: "rgba(74,58,46,.18)",
+    symbol: "#14131A",
 };
 
 const SHEET: &str = include_str!("style.css");
@@ -53,6 +57,7 @@ fn sheet(colours: &Colours) -> String {
         ("ink", colours.ink),
         ("edge", colours.edge),
         ("rim", colours.rim),
+        ("symbol", colours.symbol),
     ];
     let mut css = String::from("window.beonux {\n");
     for (name, value) in names {
@@ -70,6 +75,11 @@ fn scheme() -> Option<gio::Settings> {
         .then(|| gio::Settings::new(ID))
 }
 
+/// The desktop writes "default" for light, and some programs write "prefer-light".
+fn is_dark(scheme: &str) -> bool {
+    scheme == "prefer-dark"
+}
+
 /// Use our style for every window, and follow the desktop between dark and light.
 pub fn install() {
     let provider = gtk::CssProvider::new();
@@ -77,7 +87,7 @@ pub fn install() {
         let level = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
         gtk::style_context_add_provider_for_display(&display, &provider, level);
     }
-    let dark = |settings: &gio::Settings| settings.string("color-scheme") != "prefer-light";
+    let dark = |settings: &gio::Settings| is_dark(&settings.string("color-scheme"));
     let settings = scheme();
     let load = move |dark: bool| {
         provider.load_from_string(&sheet(if dark { &DUSK } else { &PORCELAIN }));
@@ -114,6 +124,13 @@ mod tests {
     }
 
     #[test]
+    fn a_light_desktop_gets_a_light_window() {
+        assert!(is_dark("prefer-dark"));
+        assert!(!is_dark("prefer-light"));
+        assert!(!is_dark("default"), "the shell writes this for light");
+    }
+
+    #[test]
     fn text_reaches_aaa_and_edges_can_be_seen() {
         for c in [DUSK, PORCELAIN] {
             for ground in [c.page, c.card, c.raised] {
@@ -144,13 +161,19 @@ mod tests {
     #[test]
     fn every_size_is_a_golden_step() {
         let golden = [
-            "1", "2", "3", "5", "8", "11", "13", "18", "21", "34", "55", "89",
+            "1", "2", "3", "5", "8", "11", "13", "18", "21", "29", "34", "55", "89",
         ];
         let found = sizes();
         assert!(found.len() > 50, "only {} sizes were read", found.len());
         for size in found {
             assert!(golden.contains(&size), "{size}px is not a golden step");
         }
+    }
+
+    #[test]
+    fn a_class_can_choose_its_font() {
+        assert!(!SHEET.contains(".beonux *"), "it would outrank a class");
+        assert!(SHEET.contains(".page-name { font-family: \"Beonux Edition\""));
     }
 
     #[test]

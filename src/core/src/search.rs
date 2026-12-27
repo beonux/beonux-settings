@@ -1,5 +1,6 @@
 //! Find a setting from a few words or a plain question.
 
+use crate::json::quote;
 use crate::pages::{self, Page, Setting, PAGES};
 
 /// What a search found.
@@ -93,6 +94,27 @@ pub fn search(text: &str) -> Vec<Found> {
     found.into_iter().map(|(_, found)| found).collect()
 }
 
+/// Everything that can be found, as JSON for the search of the desktop. It keeps no list of its own.
+pub fn catalogue() -> String {
+    let line = |title: &str, about: &str, words: &str, page: &str| {
+        let part = |(key, value): (&str, &str)| format!("{}:{}", quote(key), quote(value));
+        let parts = [
+            ("title", title),
+            ("about", about),
+            ("words", words),
+            ("page", page),
+        ];
+        format!("{{{}}}", parts.map(part).join(","))
+    };
+    let pages = PAGES.iter().filter(|p| p.ready);
+    let pages = pages.map(|p| line(p.title, p.about, p.words, p.id));
+    let settings = pages::settings().map(|s| line(s.title, s.about, s.words, s.page));
+    format!(
+        "[{}]",
+        pages.chain(settings).collect::<Vec<_>>().join(",\n")
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,6 +125,36 @@ mod tests {
             Some(Found::Page(page)) => page.title,
             Some(Found::Setting(setting)) => setting.title,
             None => "nothing",
+        }
+    }
+
+    #[test]
+    fn the_desktop_gets_every_page_and_setting() {
+        let all = crate::json::parse(&catalogue()).unwrap();
+        let ready = PAGES.iter().filter(|p| p.ready).count();
+        assert_eq!(all.items().len(), ready + pages::settings().count());
+        for item in all.items() {
+            let page = item.get("page").and_then(|p| p.text()).unwrap();
+            assert!(find(page).is_some(), "{page}");
+            assert!(!item.get("title").and_then(|t| t.text()).unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn a_word_does_not_lead_to_a_page_without_the_setting() {
+        for (text, title) in [
+            ("shortcuts", "First shortcuts"),
+            ("night light", "Night light"),
+            ("vpn", "Add a VPN"),
+            ("charge limit", "Charge less to last longer"),
+            ("mute an app", "Silence an app"),
+            ("wireguard", "Add a VPN"),
+            ("bigger cursor", "Pointer size"),
+        ] {
+            assert_eq!(first(text), title, "{text}");
+        }
+        for text in ["accent", "hotspot", "proxy"] {
+            assert_eq!(first(text), "nothing", "{text}");
         }
     }
 

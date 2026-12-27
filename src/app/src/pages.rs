@@ -7,7 +7,10 @@ use gtk::gdk;
 
 use crate::backend::Backend;
 use crate::widgets::{icon_of, Body};
-use crate::{connections, displays, general, input, people, printers, shell, windows};
+use crate::{
+    assistant, battery, connections, displays, general, input, people, place, printers, quiet,
+    shell, shortcuts, sound, wallpaper, windows,
+};
 
 /// The b of Beonux.
 pub const LOGO: &str = "start-here-symbolic";
@@ -36,37 +39,57 @@ pub fn build(page: &Page, backend: &Rc<Backend>, body: &Body) {
         "network" => connections::network(backend, body),
         "general" => general::build(backend, body),
         "users" => people::users(backend, body),
+        "ai" => assistant::build(backend, body),
         "plugins" => people::plugins(backend, body),
         "printers" => printers::build(backend, body),
         "displays" => displays::build(backend, body),
-        "keyboard" => input::keyboard(backend, body),
+        "keyboard" => {
+            input::keyboard(backend, body);
+            shortcuts::build(backend, body);
+        }
         "mouse" => input::pointers(backend, body),
         "windows" => windows::build(backend, body),
         id => shared(id, backend, body),
     }
 }
 
-/// The pages of the shell. Two of them also show something that is not a setting of it.
+/// The pages of the shell. Some of them also show something that is not a plain setting of it.
 fn shared(id: &str, backend: &Rc<Backend>, body: &Body) {
-    if id == "wallpaper" {
-        people::wallpaper(backend, body);
+    match id {
+        "wallpaper" => wallpaper::build(backend, body),
+        "sound" => sound::build(backend, body),
+        _ => {}
     }
     shell::build(id, backend, body);
-    if id == "privacy" {
-        people::privacy(backend, body);
+    match id {
+        "wallpaper" => wallpaper::folder(backend, body),
+        "privacy" => people::privacy(backend, body),
+        "power" => battery::build(backend, body),
+        "bar" => place::build(backend, body),
+        "notifications" => quiet::build(backend, body),
+        _ => {}
     }
 }
+
+/// These only show with two displays, so `check` cannot ask for them.
+const WITH_TWO: [&str; 2] = ["Use this display", "Place"];
 
 /// Everything `check` finds wrong: settings without a control, icons that are missing.
 pub fn faults() -> Vec<String> {
     let mut faults = Vec::new();
+    // Without this answer most pages say "Not available", which looks like a computer that lacks everything.
+    if crate::shell::values("use24HourClock,appearance")
+        .get("appearance")
+        .is_none()
+    {
+        faults.push("the desktop does not tell the values of its settings".to_owned());
+    }
     let backend = Backend::new();
     for page in ready() {
         let body = Body::new();
         build(page, &backend, &body);
         let here = pages::settings().filter(|s| s.page == page.id);
-        // "Use this display" only shows with two displays, so it cannot be asked for here.
-        let here = here.filter(|s| s.title != "Use this display");
+        let here = here.filter(|s| !WITH_TWO.contains(&s.title));
         for setting in here.filter(|s| body.control(s.title).is_none()) {
             faults.push(format!("{}: {} has no control", page.title, setting.title));
         }

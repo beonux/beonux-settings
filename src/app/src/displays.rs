@@ -12,8 +12,8 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::{self, Backend};
-use crate::question;
 use crate::widgets::{choice, list, switch, Body};
+use crate::{question, shell};
 
 /// What the page needs to build itself again after a change.
 struct Page {
@@ -39,6 +39,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         Ok(_) => backend.tell(Err("No display is connected.".to_owned())),
         Err(reason) => backend.tell(Err(reason)),
     }
+    shell::build("displays", backend, body);
 }
 
 fn current() -> Result<Vec<Display>, String> {
@@ -110,8 +111,27 @@ fn show(page: &Rc<Page>, place: usize) {
         );
     }
     if let Some(mode) = display.mode.map(|i| display.modes[i]) {
+        show_place(page, place, &group);
         show_picture(page, place, &group, mode);
     }
+}
+
+/// Where it is beside the others. With one display there is nothing to choose.
+fn show_place(page: &Rc<Page>, place: usize, group: &gtk::ListBox) {
+    let (names, places): (Vec<_>, Vec<_>) = displays::places(&page.now, place).into_iter().unzip();
+    if places.is_empty() {
+        return;
+    }
+    let mut names: Vec<_> = names.iter().map(String::as_str).collect();
+    let now = places.iter().position(|p| *p == page.now[place].position);
+    if now.is_none() {
+        names.push("As it is now");
+    }
+    let now = now.unwrap_or(places.len()) as u32;
+    let to = change(page, place, move |d, i: usize| {
+        d.position = places.get(i).copied().unwrap_or(d.position);
+    });
+    page.body.row(group, "Place", &list(&names, now, to));
 }
 
 fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode) {

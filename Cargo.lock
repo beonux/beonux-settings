@@ -13,6 +13,13 @@ name = "beonux-settings-core"
 version = "0.0.1"
 
 [[package]]
+name = "beonux-settings-helper"
+version = "0.0.1"
+dependencies = [
+ "beonux-settings-core",
+]
+
+[[package]]
 name = "beonux-system-settings"
 version = "0.0.1"
 dependencies = [

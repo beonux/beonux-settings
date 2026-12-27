@@ -1,7 +1,8 @@
 //! Questions to the desktop and to the system, without keeping the window waiting.
 
+use std::io::Write;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -105,7 +106,10 @@ fn again<T: Send + 'static>(
 /// Run a program and return what it wrote. The error is what it complained about.
 pub fn run<S: AsRef<std::ffi::OsStr>>(program: &str, words: &[S]) -> Result<String, String> {
     let output = Command::new(program).args(words).output();
-    let output = output.map_err(|_| format!("{program} is not on this computer."))?;
+    answer(output.map_err(|_| format!("{program} is not on this computer."))?)
+}
+
+fn answer(output: Output) -> Result<String, String> {
     let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim().to_owned();
     if output.status.success() {
         return Ok(text(&output.stdout));
@@ -113,6 +117,51 @@ pub fn run<S: AsRef<std::ffi::OsStr>>(program: &str, words: &[S]) -> Result<Stri
     let said = text(&output.stderr);
     let last = said.lines().last().unwrap_or("it gave no reason");
     Err(format!("The system refused it: {last}"))
+}
+
+/// The program that may do a few things as the administrator.
+const HELPER: &str = "/usr/libexec/beonux-settings-helper";
+
+fn help(words: &[String], secret: &str) -> Result<(), String> {
+    let failed = |_| "The administrator could not be asked.".to_owned();
+    let mut child = Command::new("pkexec")
+        .arg(HELPER)
+        .args(words)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(failed)?;
+    if let Some(mut pipe) = child.stdin.take() {
+        // Without permission nobody reads this, and the answer below says so.
+        let _ = pipe.write_all(secret.as_bytes());
+    }
+    let output = child.wait_with_output().map_err(failed)?;
+    match output.status.code() {
+        // What pkexec returns when a person closes its question, and when the answer was no.
+        Some(126) => Err("Nothing was changed.".to_owned()),
+        Some(127) => Err("This needs an administrator.".to_owned()),
+        _ => answer(output).map(drop),
+    }
+}
+
+/// Ask the helper to change the system. `secret` goes through a pipe, never in a command.
+pub fn as_administrator(
+    backend: &Rc<Backend>,
+    words: Vec<String>,
+    secret: String,
+    then: impl FnOnce() + 'static,
+) {
+    let backend = backend.clone();
+    beside(
+        move || help(&words, &secret),
+        move |done| {
+            if done.is_ok() {
+                then();
+            }
+            backend.tell(done);
+        },
+    );
 }
 
 /// Run a program that changes the system. It may first ask who you are, so the window does not wait.

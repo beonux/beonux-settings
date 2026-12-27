@@ -7,6 +7,7 @@ use beonux_settings_core::bluetooth::{self, Device};
 use beonux_settings_core::json::Value;
 use beonux_settings_core::network::{self, Network, Networks};
 use beonux_settings_core::service::Detail::{Switch, Text};
+use beonux_settings_core::service::MISSING;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
@@ -18,10 +19,12 @@ use crate::widgets::{missing, switch, Body};
 const NETWORK: &str = "network.getState";
 const BLUETOOTH: &str = "bluetooth.getState";
 
-/// Ask for a state, and say so if there is no answer.
+/// Ask for a state, and say so if there is no answer. A page says itself that a part is missing.
 fn now(backend: &Rc<Backend>, method: &str) -> Value {
     state(method).unwrap_or_else(|reason| {
-        backend.tell(Err(reason));
+        if reason != MISSING {
+            backend.tell(Err(reason));
+        }
         Value::Null
     })
 }
@@ -238,15 +241,9 @@ fn check(password: &str) -> Result<(), String> {
     fits.then_some(()).ok_or_else(|| reason.to_owned())
 }
 
-/// Build the Network page: cables and VPNs.
+/// Build the Network page: cables, then VPNs.
 pub fn network(backend: &Rc<Backend>, body: &Body) {
     let cables = Rows::new(body, "Cable", "A cable works as soon as it is plugged in");
-    let vpns = Rows::new(
-        body,
-        "VPN",
-        "A private way into another network, such as one at work",
-    );
-    let to = backend.clone();
     let show = move |value: &Value| {
         let all = network::read(value);
         let cable = |cable: &network::Cable| {
@@ -266,20 +263,10 @@ pub fn network(backend: &Rc<Backend>, body: &Body) {
             all.cables.iter().map(cable).collect(),
             "This computer has no socket for a cable.",
         );
-        let vpn = |vpn: &network::Vpn| {
-            let (word, method, about) = if vpn.active {
-                ("Disconnect", "network.vpn.disconnect", "Connected")
-            } else {
-                ("Connect", "network.vpn.connect", "Not connected")
-            };
-            let (to, id) = (to.clone(), vpn.id.clone());
-            let press = move || act(&to, method, &[("uuidOrName", Text(&id))]);
-            Line::new(&vpn.name, about).button(word, press)
-        };
-        vpns.show(all.vpns.iter().map(vpn).collect(), "No VPN is set up.");
     };
     show(&now(backend, NETWORK));
     watch(body, NETWORK, show);
+    crate::vpn::build(backend, body);
 }
 
 /// Build the Bluetooth page.

@@ -1,24 +1,19 @@
-//! Users, privacy, wallpaper and plugins.
+//! Users, privacy and plugins.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
 
 use beonux_settings_core::{apps, people};
-use gtk::gio;
+use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
-use crate::service::{beside, run};
+use crate::service::{as_administrator, beside, run};
 use crate::shell;
-use crate::widgets::{switch, Body};
-
-fn plain(word: &str) -> gtk::Button {
-    let button = gtk::Button::builder().label(word);
-    button.css_classes(["plain"]).build()
-}
+use crate::widgets::{plain, switch, Body};
 
 /// Build the Users page.
 pub fn users(backend: &Rc<Backend>, body: &Body) {
@@ -27,18 +22,96 @@ pub fn users(backend: &Rc<Backend>, body: &Body) {
     body.row(&group, "Your password", &button);
     let to = backend.clone();
     button.connect_clicked(move |_| new_password(&to));
+    let add = plain("Add");
+    let rows = Rows::new(body, "People", "Everyone who can sign in");
+    let more = body.group("", "");
+    body.row(&more, "Add a person", &add);
+    show_people(backend, &rows);
+    let to = backend.clone();
+    add.connect_clicked(move |_| add_person(&to, &rows));
+}
+
+fn everyone() -> Vec<people::Person> {
     let read = |path| std::fs::read_to_string(path).unwrap_or_default();
-    let all = people::read(&read("/etc/passwd"), &read("/etc/group"));
+    people::read(&read("/etc/passwd"), &read("/etc/group"))
+}
+
+fn show_people(backend: &Rc<Backend>, rows: &Rows) {
+    let all = everyone();
+    let you = glib::user_name();
     let line = |person: &people::Person| {
         let kind = if person.administrator {
             "Can change this computer"
         } else {
             "Can use this computer"
         };
-        Line::new(&person.full, format!("{}. {kind}", person.name))
+        let line = Line::new(&person.full, format!("{}. {kind}", person.name));
+        if you.to_str() == Some(&person.name) || people::can_go(&all, &person.name).is_err() {
+            return line;
+        }
+        let (to, rows, person) = (backend.clone(), rows.clone(), person.clone());
+        line.button("Remove", move || remove_person(&to, &rows, &person))
     };
-    let rows = Rows::new(body, "People", "Everyone who can sign in");
     rows.show(all.iter().map(line).collect(), "Nobody was found.");
+}
+
+fn add_person(backend: &Rc<Backend>, rows: &Rows) {
+    let question = Question {
+        title: "Add a person".to_owned(),
+        about: "They get their own files and settings. The first time they sign in, they choose their own password."
+            .to_owned(),
+        fields: vec![
+            Field::Text("Name", String::new()),
+            Field::Secret("First password"),
+            Field::One(
+                "They can",
+                vec!["Use this computer".to_owned(), "Use and change this computer".to_owned()],
+            ),
+        ],
+        go: "Add",
+    };
+    let (to, rows) = (backend.clone(), rows.clone());
+    ask(&backend.over, question, move |filled| {
+        let full = filled[0].trim();
+        people::newcomer(full, &filled[1])?;
+        let taken = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+        let taken = taken.lines().filter_map(|l| l.split(':').next());
+        let name = people::sign_in_name(full, &taken.map(str::to_owned).collect::<Vec<_>>())?;
+        let role = if filled[2] == "1" {
+            "administrator"
+        } else {
+            "person"
+        };
+        let words = ["people", "add", &name, full, role].map(str::to_owned);
+        let (again, rows) = (to.clone(), rows.clone());
+        as_administrator(&to, words.to_vec(), filled[1].clone(), move || {
+            show_people(&again, &rows);
+        });
+        Ok(())
+    });
+}
+
+fn remove_person(backend: &Rc<Backend>, rows: &Rows, person: &people::Person) {
+    let question = Question {
+        title: format!("Remove {}?", person.full),
+        about: "They can no longer sign in. Files you keep stay in their folder, which only an administrator can open."
+            .to_owned(),
+        fields: vec![Field::One(
+            "Their files",
+            vec!["Keep them".to_owned(), "Erase them for good".to_owned()],
+        )],
+        go: "Remove",
+    };
+    let (to, rows, name) = (backend.clone(), rows.clone(), person.name.clone());
+    ask(&backend.over, question, move |filled| {
+        let files = if filled[0] == "1" { "erase" } else { "keep" };
+        let words = ["people", "remove", &name, files].map(str::to_owned);
+        let (again, rows) = (to.clone(), rows.clone());
+        as_administrator(&to, words.to_vec(), String::new(), move || {
+            show_people(&again, &rows);
+        });
+        Ok(())
+    });
 }
 
 fn new_password(backend: &Rc<Backend>) {
@@ -123,80 +196,6 @@ fn installed() -> Vec<(apps::App, bool)> {
         .map(|app| (online(&app), app))
         .map(|(on, app)| (app, on))
         .collect()
-}
-
-/// Build what the shell does not keep as a setting of the Wallpaper page.
-pub fn wallpaper(backend: &Rc<Backend>, body: &Body) {
-    let group = body.group("Picture", "What is behind your windows");
-    let picture = gtk::Picture::builder()
-        .content_fit(gtk::ContentFit::Cover)
-        .css_classes(["preview"])
-        .overflow(gtk::Overflow::Hidden)
-        .alternative_text("The picture behind your windows")
-        .build();
-    // The picture lies on a golden rectangle, so its own size does not matter.
-    let frame = gtk::Overlay::builder()
-        .child(
-            &gtk::Box::builder()
-                .width_request(377)
-                .height_request(233)
-                .build(),
-        )
-        .halign(gtk::Align::Center)
-        .margin_top(21)
-        .margin_bottom(21)
-        .build();
-    frame.add_overlay(&picture);
-    let row = gtk::ListBoxRow::builder().child(&frame);
-    group.append(&row.activatable(false).focusable(false).build());
-    let now = shell::call(&["wallpaper", "get"]);
-    let now = now.trim();
-    picture.set_visible(now.starts_with('/'));
-    picture.set_filename(Some(now));
-    let (ours, other) = (plain("Beonux picture"), plain("Choose"));
-    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
-    both.append(&ours);
-    both.append(&other);
-    body.row(&group, "Your picture", &both);
-    let (to, shown) = (backend.clone(), picture.clone());
-    ours.connect_clicked(move |_| {
-        let light = shell::call(&["settings", "values", "appearance"]).contains("light");
-        let look = if light { "light" } else { "dark" };
-        hang(
-            &to,
-            &shown,
-            &format!("/usr/share/beonux/wallpapers/beonux-{look}.png"),
-        );
-    });
-    let to = backend.clone();
-    other.connect_clicked(move |button| choose(&to, &picture, button));
-}
-
-fn hang(backend: &Rc<Backend>, picture: &gtk::Picture, path: &str) {
-    let said = shell::call(&["wallpaper", "set", path]);
-    let done = said.starts_with("SUCCESS");
-    if done {
-        picture.set_filename(Some(path));
-        picture.set_visible(true);
-    }
-    let reason = "The desktop did not accept this picture.";
-    backend.tell(done.then_some(()).ok_or_else(|| reason.to_owned()));
-}
-
-fn choose(backend: &Rc<Backend>, picture: &gtk::Picture, button: &gtk::Button) {
-    let pictures = gtk::FileFilter::new();
-    pictures.set_name(Some("Pictures"));
-    pictures.add_mime_type("image/*");
-    let dialog = gtk::FileDialog::builder().title("Choose a picture");
-    let dialog = dialog.modal(true).default_filter(&pictures).build();
-    let window = button.root().and_downcast::<gtk::Window>();
-    let (to, picture) = (backend.clone(), picture.clone());
-    dialog.open(window.as_ref(), gio::Cancellable::NONE, move |file| {
-        // Closing the window without a choice is an answer too.
-        if let Some(path) = file.ok().and_then(|file| file.path()) {
-            hang(&to, &picture, &path.to_string_lossy());
-        }
-    });
 }
 
 /// Build the Plugins page.

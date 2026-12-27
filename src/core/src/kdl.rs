@@ -102,12 +102,12 @@ fn write_nodes(out: &mut String, nodes: &[Node], depth: usize) {
     }
 }
 
-/// Numbers and truth values stay bare; everything else is quoted.
+/// Numbers, truth values and null stay bare; everything else is quoted.
 fn quote(value: &str) -> String {
     let plain_number = finite(value).is_some()
         && value.starts_with(|c: char| c.is_ascii_digit() || c == '-')
         && value.ends_with(|c: char| c.is_ascii_digit());
-    if plain_number || value == "true" || value == "false" {
+    if plain_number || ["true", "false", "null"].contains(&value) {
         return value.to_owned();
     }
     quoted(value)

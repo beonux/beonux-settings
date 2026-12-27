@@ -91,7 +91,9 @@ class TestBeonuxSettings(unittest.TestCase):
         tokens = json.loads((share / "theme/tokens.json").read_text(encoding="utf-8"))["typography"]
         gtk = (share / "theme/gtk-4.0/settings.ini").read_text(encoding="utf-8")
         fonts = (ROOT / "etc/fonts/conf.d/60-beonux.conf").read_text(encoding="utf-8")
-        for name in (settings["fontFamily"], settings["displayFontFamily"], tokens["ui_sans"], tokens["display"]):
+        for name in (settings["displayFontFamily"], tokens["display"]):
+            self.assertEqual(name, "Beonux Edition")
+        for name in (settings["fontFamily"], tokens["ui_sans"]):
             self.assertEqual(name, "Beonux Sans")
         self.assertIn("gtk-font-name=Beonux Sans ", gtk)
         kitty = (share / "kitty/kitty.conf").read_text(encoding="utf-8")

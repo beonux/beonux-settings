@@ -6,25 +6,33 @@
 //! the shell for the values and tell it of each change, or ask the service of the
 //! desktop, which knows networks, Bluetooth and updates.
 
+mod assistant;
 mod backend;
+mod battery;
 mod connections;
 mod displays;
 mod general;
 mod input;
 mod pages;
 mod people;
+mod place;
 mod printers;
 mod question;
+mod quiet;
 mod rows;
 mod service;
 mod shell;
+mod shortcuts;
+mod sound;
 mod style;
+mod vpn;
+mod wallpaper;
 mod widgets;
 mod window;
 mod windows;
 
 use beonux_settings_core::pages as catalogue;
-use beonux_settings_core::{guard, niri};
+use beonux_settings_core::{guard, niri, search};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use std::time::Duration;
@@ -37,6 +45,14 @@ fn main() -> glib::ExitCode {
         Some("guard") => stand_guard(),
         Some("check") => check(),
         Some("pages") => list_pages(),
+        Some("size") => {
+            println!("{} {}", window::SIZE.0, window::SIZE.1);
+            glib::ExitCode::SUCCESS
+        }
+        Some("catalogue") => {
+            println!("{}", search::catalogue());
+            glib::ExitCode::SUCCESS
+        }
         page => open(page.map(str::to_owned)),
     }
 }
