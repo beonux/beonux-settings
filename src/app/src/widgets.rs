@@ -3,11 +3,16 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use beonux_settings_core::pages::{Group, Page, Setting, SETTINGS};
+use beonux_settings_core::pages::{self, Group, Page, Setting};
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
-const ICONS: [(&str, &str); 4] = [
+const ICONS: [(&str, &str); 9] = [
+    ("power", "battery-symbolic"),
+    ("launcher", "system-search-symbolic"),
+    ("notifications", "preferences-system-notifications-symbolic"),
+    ("screen-time", "alarm-clock-symbolic"),
+    ("lock", "system-lock-screen-symbolic"),
     ("displays", "video-display-symbolic"),
     ("keyboard", "input-keyboard-symbolic"),
     ("mouse", "input-mouse-symbolic"),
@@ -119,7 +124,7 @@ impl Body {
 
     /// Add a setting to a group. Its name and description come from the catalogue.
     pub fn row(&self, list: &gtk::ListBox, title: &str, control: &impl IsA<gtk::Widget>) {
-        let Some(setting) = SETTINGS.iter().find(|s| s.title == title) else {
+        let Some(setting) = pages::settings().find(|s| s.title == title) else {
             debug_assert!(false, "{title} is not in the catalogue");
             return;
         };

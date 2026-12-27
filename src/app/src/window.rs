@@ -3,14 +3,14 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use beonux_settings_core::pages::{self, Page, PAGES, SETTINGS};
+use beonux_settings_core::pages::{self, Page, PAGES};
 use beonux_settings_core::search::{search, Found};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::backend::Backend;
 use crate::widgets::{self, icon_of, tile, two_lines, Body};
-use crate::{displays, input, windows};
+use crate::{displays, input, shell, windows};
 
 /// The golden rectangle of the design.
 const SIZE: (i32, i32) = (1165, 720);
@@ -167,7 +167,7 @@ fn build(page: &Page, backend: &Rc<Backend>, body: &Body, over: &gtk::Overlay) {
         "keyboard" => input::keyboard(backend, body),
         "mouse" => input::pointers(backend, body),
         "windows" => windows::build(backend, body),
-        _ => (),
+        id => shell::build(id, backend, body),
     }
 }
 
@@ -469,7 +469,7 @@ pub fn faults() -> Vec<String> {
     for page in ready() {
         let body = widgets::Body::new();
         build(page, &backend, &body, &over);
-        let here = SETTINGS.iter().filter(|s| s.page == page.id);
+        let here = pages::settings().filter(|s| s.page == page.id);
         // "Use this display" only shows with two displays, so it cannot be asked for here.
         let here = here.filter(|s| s.title != "Use this display");
         for setting in here.filter(|s| body.control(s.title).is_none()) {

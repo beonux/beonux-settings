@@ -52,9 +52,14 @@ class TestBeonuxSettings(unittest.TestCase):
                 home / ".config/gtk-3.0/settings.ini",
                 home / ".config/beonux/ai-policy.json",
                 home / ".aiignore",
+                home / ".zshrc",
             ]
             for path in expected:
                 self.assertTrue(path.exists(), f"Missing seeded path: {path}")
+
+            css = (home / ".config/gtk-4.0/gtk.css").read_text(encoding="utf-8")
+            named = css.partition('url("file://')[2].partition('")')[0]
+            self.assertTrue(Path(named).is_file(), css)
 
             # Customize a user file and verify a second sign-in does not overwrite it
             custom_niri = home / ".config/niri/config.kdl"

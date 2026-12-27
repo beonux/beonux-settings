@@ -1,12 +1,14 @@
 //! System Settings for Beonux.
 //!
 //! The window holds one [`backend::Backend`], shared by its pages. Each page
-//! reads its settings from disk when it opens and keeps one plain struct; a
-//! change updates that struct and writes the file again.
+//! reads its settings when it opens. A page about niri keeps one plain struct;
+//! a change updates that struct and writes the file again. The other pages ask
+//! the shell for the values and tell it of each change.
 
 mod backend;
 mod displays;
 mod input;
+mod shell;
 mod style;
 mod widgets;
 mod window;

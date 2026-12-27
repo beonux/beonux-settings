@@ -17,13 +17,16 @@ const PAUSE: Duration = Duration::from_millis(250);
 /// Gives the lines of a file as they are when it is saved.
 pub type Lines = Rc<dyn Fn() -> Vec<Node>>;
 
+/// One change that waits to be made. The error is the reason it was refused.
+pub type Job = Box<dyn FnOnce(&Backend) -> Result<(), String>>;
+
 /// Shared by every page.
 pub struct Backend {
     /// The files.
     pub store: Store,
     /// The line at the foot of the window that says what went wrong.
     pub message: gtk::Label,
-    pending: RefCell<Vec<(&'static str, Lines)>>,
+    pending: RefCell<Vec<(&'static str, Job)>>,
     waiting: Cell<bool>,
 }
 
@@ -58,9 +61,17 @@ impl Backend {
 
     /// Save a file soon. Several changes in a row are saved once.
     pub fn save(self: &Rc<Self>, file: &'static str, nodes: Lines) {
+        self.later(
+            file,
+            Box::new(move |this| this.store.save(file, &nodes(), &accepted)),
+        );
+    }
+
+    /// Do a job soon. A later job of the same name takes its place.
+    pub fn later(self: &Rc<Self>, name: &'static str, job: Job) {
         let mut pending = self.pending.borrow_mut();
-        pending.retain(|(name, _)| *name != file);
-        pending.push((file, nodes));
+        pending.retain(|(other, _)| *other != name);
+        pending.push((name, job));
         if !self.waiting.replace(true) {
             let this = self.clone();
             glib::timeout_add_local_once(PAUSE, move || this.flush());
@@ -70,10 +81,14 @@ impl Backend {
     /// Save what is waiting, at once. Also called when the window closes.
     pub fn flush(&self) {
         self.waiting.set(false);
-        for (file, nodes) in self.pending.take() {
-            let saved = self.store.save(file, &nodes(), &accepted);
-            self.tell(saved.map_err(|e| format!("This change was not saved. {e}")));
+        let jobs = self.pending.take();
+        if jobs.is_empty() {
+            return;
         }
+        // Every job is done, and the first refusal is the one that is told.
+        let done: Vec<_> = jobs.into_iter().map(|(_, job)| job(self)).collect();
+        let result: Result<(), String> = done.into_iter().collect();
+        self.tell(result.map_err(|e| format!("This change was not saved. {e}")));
     }
 }
 

@@ -1,5 +1,7 @@
 //! The pages and the settings on them, with their descriptions.
 
+use crate::cards;
+
 /// The groups of the list, in the order shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
@@ -84,7 +86,7 @@ pub const PAGES: [Page; 24] = [
         "Battery & power",
         "Charge, sleep and energy saving",
         "suspend battery charge energy",
-        false,
+        true,
     ),
     page(
         "general",
@@ -124,7 +126,7 @@ pub const PAGES: [Page; 24] = [
         "Launcher",
         "How apps and files are found",
         "spotlight search open",
-        false,
+        true,
     ),
     page(
         "dock",
@@ -156,7 +158,7 @@ pub const PAGES: [Page; 24] = [
         "Notifications",
         "Which apps may interrupt you",
         "alerts banners popups",
-        false,
+        true,
     ),
     page(
         "sound",
@@ -180,7 +182,7 @@ pub const PAGES: [Page; 24] = [
         "Screen time",
         "Your use of apps, and limits",
         "wellbeing usage",
-        false,
+        true,
     ),
     page(
         "lock",
@@ -188,7 +190,7 @@ pub const PAGES: [Page; 24] = [
         "Lock screen",
         "When the screen locks, and what it shows",
         "password timeout idle",
-        false,
+        true,
     ),
     page(
         "privacy",
@@ -261,7 +263,7 @@ pub struct Setting {
     pub words: &'static str,
 }
 
-const fn set(
+pub(crate) const fn set(
     page: &'static str,
     title: &'static str,
     about: &'static str,
@@ -275,8 +277,8 @@ const fn set(
     }
 }
 
-/// Every setting on a page that is built. The pages take their text from here.
-pub const SETTINGS: [Setting; 23] = [
+/// The settings that niri keeps. [`settings`] has all of them.
+const SETTINGS: [Setting; 23] = [
     set(
         "windows",
         "Space between windows",
@@ -417,6 +419,12 @@ pub const SETTINGS: [Setting; 23] = [
     ),
 ];
 
+/// Every setting on a page that is built. The pages take their text from here.
+pub fn settings() -> impl Iterator<Item = &'static Setting> {
+    let shell = cards::all().flat_map(|card| card.entries);
+    SETTINGS.iter().chain(shell.map(|entry| &entry.text))
+}
+
 /// The page with this name, if it is built.
 pub fn find(id: &str) -> Option<&'static Page> {
     PAGES.iter().find(|p| p.ready && p.id == id)
@@ -434,9 +442,9 @@ mod tests {
                 .iter()
                 .all(|p| p.id != page.id && p.title != page.title));
         }
-        for (i, setting) in SETTINGS.iter().enumerate() {
+        for (i, setting) in settings().enumerate() {
             assert!(find(setting.page).is_some(), "{}", setting.title);
-            assert!(SETTINGS[..i].iter().all(|s| s.title != setting.title));
+            assert!(settings().take(i).all(|s| s.title != setting.title));
         }
     }
 }

@@ -1,20 +1,93 @@
-/* Beonux Dusk GTK4/libadwaita colour tokens (tokens.json v2 / Workbook 0.0.2) */
-@define-color accent_bg_color #4448C1;
-@define-color accent_color #9CA2FF;
-@define-color accent_fg_color #FFFFFF;
-@define-color window_bg_color #16172A;
-@define-color window_fg_color #F1F0F8;
-@define-color view_bg_color #16172A;
-@define-color view_fg_color #F1F0F8;
-@define-color headerbar_bg_color #16172A;
-@define-color headerbar_fg_color #F1F0F8;
-@define-color headerbar_border_color rgba(168, 172, 230, 0.16);
-@define-color card_bg_color #1F2036;
-@define-color card_fg_color #F1F0F8;
-@define-color popover_bg_color #1F2036;
-@define-color popover_fg_color #F1F0F8;
-@define-color destructive_bg_color #961F17;
-@define-color destructive_fg_color #FFFFFF;
-@define-color success_color #5AD08F;
-@define-color warning_color #F2B451;
-@define-color error_color #FF8D80;
+/* The colours and sidebars of Beonux for GTK 4 apps, dark (Dusk) and light (Porcelain).
+   Colours come from tokens.json. The sidebar is the one of System Settings:
+   233 wide, lines of 34, corners of 8. A new account imports this file. */
+:root {
+  --accent-bg-color: #4448C1;
+  --accent-fg-color: #FFFFFF;
+  --accent-color: #9CA2FF;
+  --destructive-bg-color: #961F17;
+  --destructive-fg-color: #FFFFFF;
+  --destructive-color: #FF8D80;
+  --success-color: #5AD08F;
+  --warning-color: #F2B451;
+  --error-color: #FF8D80;
+  --window-bg-color: #0D0D18;
+  --window-fg-color: #F1F0F8;
+  --view-bg-color: #0D0D18;
+  --view-fg-color: #F1F0F8;
+  --headerbar-bg-color: #0D0D18;
+  --headerbar-fg-color: #F1F0F8;
+  --headerbar-border-color: rgba(168, 172, 230, 0.18);
+  --headerbar-backdrop-color: #0D0D18;
+  --sidebar-bg-color: #16172A;
+  --sidebar-fg-color: #F1F0F8;
+  --sidebar-backdrop-color: #16172A;
+  --sidebar-border-color: rgba(168, 172, 230, 0.18);
+  --secondary-sidebar-bg-color: #16172A;
+  --secondary-sidebar-fg-color: #F1F0F8;
+  --secondary-sidebar-backdrop-color: #16172A;
+  --secondary-sidebar-border-color: rgba(168, 172, 230, 0.18);
+  --card-bg-color: #16172A;
+  --card-fg-color: #F1F0F8;
+  --dialog-bg-color: #1F2036;
+  --dialog-fg-color: #F1F0F8;
+  --popover-bg-color: #1F2036;
+  --popover-fg-color: #F1F0F8;
+  --dim-opacity: 80%; /* descriptions keep 7 to 1; the usual 55% does not */
+  --bx-chosen: #9CA2FF;
+  --bx-on-chosen: #0D0D18;
+  --bx-hover: #1F2036;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent-bg-color: #3E429A;
+    --accent-color: #3E429A;
+    --destructive-color: #961F17;
+    --success-color: #175933;
+    --warning-color: #724300;
+    --error-color: #961F17;
+    --window-bg-color: #F2ECE3;
+    --window-fg-color: #2A2320;
+    --view-bg-color: #F2ECE3;
+    --view-fg-color: #2A2320;
+    --headerbar-bg-color: #F2ECE3;
+    --headerbar-fg-color: #2A2320;
+    --headerbar-border-color: rgba(74, 58, 46, 0.18);
+    --headerbar-backdrop-color: #F2ECE3;
+    --sidebar-bg-color: #FBF8F3;
+    --sidebar-fg-color: #2A2320;
+    --sidebar-backdrop-color: #FBF8F3;
+    --sidebar-border-color: rgba(74, 58, 46, 0.18);
+    --secondary-sidebar-bg-color: #FBF8F3;
+    --secondary-sidebar-fg-color: #2A2320;
+    --secondary-sidebar-backdrop-color: #FBF8F3;
+    --secondary-sidebar-border-color: rgba(74, 58, 46, 0.18);
+    --card-bg-color: #FBF8F3;
+    --card-fg-color: #2A2320;
+    --dialog-bg-color: #FFFFFF;
+    --dialog-fg-color: #2A2320;
+    --popover-bg-color: #FFFFFF;
+    --popover-fg-color: #2A2320;
+    --bx-chosen: #3E429A;
+    --bx-on-chosen: #FFFFFF;
+    --bx-hover: #FFFFFF;
+  }
+}
+
+.sidebar-pane { min-width: 233px; }
+.navigation-sidebar { padding: 5px 0 13px; }
+.navigation-sidebar > row {
+  min-height: 34px;
+  margin: 0 13px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.navigation-sidebar > row:hover { background-color: var(--bx-hover); }
+.navigation-sidebar > row:selected,
+.navigation-sidebar > row:selected:hover {
+  background-color: var(--bx-chosen);
+  color: var(--bx-on-chosen);
+}
+.navigation-sidebar > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }

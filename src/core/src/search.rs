@@ -1,6 +1,6 @@
 //! Find a setting from a few words or a plain question.
 
-use crate::pages::{Page, Setting, PAGES, SETTINGS};
+use crate::pages::{self, Page, Setting, PAGES};
 
 /// What a search found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +24,15 @@ fn split(text: &str) -> Vec<String> {
     words.filter(|w| !w.is_empty()).map(str::to_owned).collect()
 }
 
+/// The words of a text without the s of a plural, so that "breaks" finds "break".
+fn stems(words: &[String]) -> Vec<String> {
+    let stem = |w: &String| match w.strip_suffix('s') {
+        Some(one) if one.len() > 2 && !one.ends_with('s') => one.to_owned(),
+        _ => w.clone(),
+    };
+    words.iter().map(stem).collect()
+}
+
 /// How well one word of a question fits. A title counts most.
 fn weight(word: &str, title: &[String], about: &[String], words: &[String]) -> u32 {
     let exact = |list: &[String]| list.iter().any(|w| w == word);
@@ -39,15 +48,21 @@ fn weight(word: &str, title: &[String], about: &[String], words: &[String]) -> u
     }
 }
 
-/// How well a page or a setting fits, or 0 if a third of the question or less does.
-fn score(question: &[String], title: &str, about: &str, words: &str) -> u32 {
-    let (title, about, words) = (split(title), split(about), split(words));
+/// How well a page or a setting fits: how many of the words, then how well.
+///
+/// Nothing fits if a third of the question or less does.
+fn score(question: &[String], title: &str, about: &str, words: &str) -> (usize, u32) {
+    let (title, about, words) = (
+        stems(&split(title)),
+        stems(&split(about)),
+        stems(&split(words)),
+    );
     let weights = question.iter().map(|w| weight(w, &title, &about, &words));
     let (hits, sum) = weights.fold((0, 0), |(h, s), w| (h + usize::from(w > 0), s + w));
     if hits * 3 > question.len() {
-        sum
+        (hits, sum)
     } else {
-        0
+        (0, 0)
     }
 }
 
@@ -61,11 +76,10 @@ pub fn search(text: &str) -> Vec<Found> {
         .filter(|w| !FILLER.contains(&w.as_str()))
         .cloned()
         .collect();
-    let question = if kept.is_empty() { all } else { kept };
+    let question = stems(if kept.is_empty() { &all } else { &kept });
     let pages = PAGES.iter().filter(|p| p.ready);
     let pages = pages.map(|p| (score(&question, p.title, p.about, p.words), Found::Page(p)));
-    let settings = SETTINGS.iter();
-    let settings = settings.map(|s| {
+    let settings = pages::settings().map(|s| {
         (
             score(&question, s.title, s.about, s.words),
             Found::Setting(s),
@@ -73,7 +87,7 @@ pub fn search(text: &str) -> Vec<Found> {
     });
     let mut found: Vec<_> = pages
         .chain(settings)
-        .filter(|(score, _)| *score > 0)
+        .filter(|((hits, _), _)| *hits > 0)
         .collect();
     found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
     found.into_iter().map(|(_, found)| found).collect()
@@ -104,6 +118,10 @@ mod tests {
             ("gaps", "Space between windows"),
             ("the mouse is too slow", "Mouse speed"),
             ("rotate my screen", "Rotation"),
+            ("how long until the screen locks", "Lock screen"),
+            ("notifications stay too long", "Time for notifications"),
+            ("sleep when the cable is out", "Save power on battery"),
+            ("remind me to take breaks", "Break reminders"),
             ("xyzzy", "nothing"),
             ("", "nothing"),
             ("  ?! ", "nothing"),
