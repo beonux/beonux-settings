@@ -73,6 +73,9 @@ fn name(node: &Node) -> Option<String> {
     match (action.name.as_str(), first) {
         ("spawn", "kitty") => Some("Terminal".to_owned()),
         ("focus-workspace", number) => Some(format!("Go to workspace {number}")),
+        ("move-column-to-workspace", number) => {
+            Some(format!("Take the window to workspace {number}"))
+        }
         (action, _) => {
             let known = NAMES.iter().find(|(id, _)| *id == action);
             known.map(|(_, name)| (*name).to_owned())
@@ -190,7 +193,8 @@ mod tests {
     use crate::kdl;
 
     const MAIN: &str = "binds {\n Mod+T { spawn \"kitty\"; }\n Mod+E hotkey-overlay-title=\"Files\" { spawn \"nautilus\"; }\n \
-        Mod+Shift+H { move-column-left; }\n Mod+2 { focus-workspace 2; }\n Print { screenshot; }\n \
+        Mod+Shift+H { move-column-left; }\n Mod+2 { focus-workspace 2; }\n \
+        Mod+Shift+2 { move-column-to-workspace 2; }\n Print { screenshot; }\n \
         XF86AudioMute { spawn \"dms\"; }\n}\n";
 
     fn main() -> Vec<Node> {
@@ -211,6 +215,7 @@ mod tests {
             "Files",
             "Move the window left",
             "Go to workspace 2",
+            "Take the window to workspace 2",
             "Take a picture of a part of the screen",
         ];
         assert_eq!(names, wanted);

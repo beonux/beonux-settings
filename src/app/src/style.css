@@ -22,23 +22,6 @@ window.beonux {
 /* The brand lettering. Only page names use it: it has all their letters, but not those of every person or network. */
 .page-name { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 
-/* The three window buttons. Each has its own sign, so colour is never the only one. */
-.lights button {
-  min-width: 13px;
-  min-height: 13px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  box-shadow: none;
-  color: transparent;
-}
-.lights button image { -gtk-icon-size: 8px; }
-.lights:hover button, .lights button:focus-visible { color: #0D0D18; }
-.lights button:focus-visible { outline: 2px solid var(--bx-accent); outline-offset: 2px; }
-.lights .close { background: #FF8D80; }
-.lights .shrink { background: #F2B451; }
-.lights .grow { background: #5AD08F; }
-
 entry.find, passwordentry.find {
   min-height: 34px;
   padding: 0 8px;
@@ -117,6 +100,7 @@ button.main { background: var(--bx-accent); border-color: var(--bx-accent); colo
 popover > contents { background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
 popover listview { background: none; color: var(--bx-text); }
 popover listview > row:selected, popover listview > row:hover { background: var(--bx-accent); color: var(--bx-ink); }
+popover listview > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 switch:focus-visible, scale:focus-visible > trough > slider, .choice button:focus-visible,
 dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-visible {
   outline: 2px solid var(--bx-text); outline-offset: 2px;

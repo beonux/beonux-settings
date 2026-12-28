@@ -32,6 +32,11 @@ seed_if_absent "${SHARE_DIR}/niri/config.kdl" "${HOME}/.config/niri/config.kdl"
 seed_if_absent "${SHARE_DIR}/dms/settings.json" "${HOME}/.config/dms/settings.json"
 seed_if_absent "${SHARE_DIR}/dms/session.json" "${HOME}/.local/state/dms/session.json"
 seed_if_absent "${SHARE_DIR}/kitty/kitty.conf" "${HOME}/.config/kitty/kitty.conf"
+# kitty reads these by itself and follows light and dark. They point at our files, so that an update reaches them.
+for theme in "dark:kitty-beonux" "no-preference:kitty-beonux" "light:kitty-beonux-light"; do
+    file="${HOME}/.config/kitty/${theme%%:*}-theme.auto.conf"
+    [ -e "$file" ] || ln -sfn "${SHARE_DIR}/theme/${theme#*:}.conf" "$file"
+done
 seed_if_absent "${SHARE_DIR}/yazi/theme.toml" "${HOME}/.config/yazi/theme.toml"
 seed_if_absent "${SHARE_DIR}/theme/starship.toml" "${HOME}/.config/starship.toml"
 seed_if_absent "${SHARE_DIR}/mise/config.toml" "${HOME}/.config/mise/config.toml"

@@ -68,22 +68,4 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     );
     let single = switch(windows.centre_single, set(|w, on| w.centre_single = on));
     body.row(&middle, "Centre a single window", &single);
-
-    let ring = body.group("Focus", "How you see which window is in use");
-    body.row(
-        &ring,
-        "Focus ring",
-        &switch(windows.ring, set(|w, on| w.ring = on)),
-    );
-    let widths = Span {
-        from: 0.5,
-        to: 8.0,
-        step: 0.5,
-    };
-    let to = change(backend, &state, |w, v| w.ring_width = v);
-    body.row(
-        &ring,
-        "Ring width",
-        &slider(&widths, windows.ring_width, points, to),
-    );
 }

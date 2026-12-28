@@ -16,14 +16,11 @@ use crate::{
 pub const LOGO: &str = "start-here-symbolic";
 
 /// The icons beside those of the pages.
-const OTHERS: [&str; 7] = [
+const OTHERS: [&str; 4] = [
     LOGO,
     "edit-find-symbolic",
     "go-previous-symbolic",
     "pan-end-symbolic",
-    "window-close-symbolic",
-    "window-minimize-symbolic",
-    "window-maximize-symbolic",
 ];
 
 /// The pages that are shown.

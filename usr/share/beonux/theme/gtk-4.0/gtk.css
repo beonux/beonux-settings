@@ -75,6 +75,12 @@
   }
 }
 
+/* The headings of a table, as in the print window; the usual 40% reads at 2.3 to 1. */
+columnview > header > button > box,
+treeview.view > header > button > box { color: color-mix(in srgb, currentColor 90%, transparent); }
+columnview > header > button:hover > box,
+treeview.view > header > button:hover > box { color: currentColor; }
+
 .sidebar-pane { min-width: 233px; }
 .navigation-sidebar { padding: 5px 0 13px; }
 .navigation-sidebar > row {

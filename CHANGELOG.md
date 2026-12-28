@@ -19,6 +19,10 @@ All notable changes to this project will be documented in this file.
 - Add pages for Wi-Fi, Bluetooth, Network, General, Desktop & Dock, Wallpaper, Privacy & security, Users, Plugins and Printers. The Printers page finds printers on the network and on a USB cable, and the network is listened to only while the page is open.
 - Rank a search by how many words fit, and find "break" when someone types "breaks".
 - Add what the old Settings could do and the app could not: speakers, headphones and microphone, the night light, keyboard shortcuts, people, the place for the weather, the arrangement of several displays, silenced apps, the health, charge limit and power mode of a battery, a larger pointer, a VPN from a WireGuard file, wallpapers that change by themselves and a picture for the lock screen.
+- Let the page follow the arrow keys in the sidebar. It stayed on the old page until Return.
+- Call the screen of a laptop Built-in display, not by the name of its socket.
+- Let Terminal follow light and dark. It stayed dark.
+- Leave all files out of search when the permissions file cannot be read. It may have said no.
 - Add a page for Beonux AI: what the assistant may do, and the folders it never reads.
 - Leave out shadows, corner styles, the thickness of the bar, colour generators and animation curves for good.
 - Add `beonux-settings-helper`, which adds and removes people and VPNs after polkit asked an administrator.
@@ -29,3 +33,6 @@ All notable changes to this project will be documented in this file.
 - Print sharp letters on printers whose usual quality is below 600 dots to an inch.
 - Print a Beonux page with the Test button. It shows whether the printer works, and what Beonux is.
 - Follow standards v0.0.27. Diagrams say what they show, in light and dark, and a check keeps them so.
+- Make the search list again when the permissions change. A folder that a person closed stayed in the results, and the text of its files stayed on the disk.
+- Cover every line of every Python script with a test.
+- Take the red, yellow and green buttons out of the window. Hold Super, or rest the pointer on its top edge, for what a window offers.
