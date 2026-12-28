@@ -39,6 +39,7 @@ pub mod printers;
 pub mod search;
 pub mod service;
 mod settings;
+pub mod share;
 pub mod shell;
 pub mod shortcuts;
 pub mod store;

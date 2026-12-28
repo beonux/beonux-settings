@@ -41,3 +41,4 @@ All notable changes to this project will be documented in this file.
 - Speak French, and find settings by French words, with or without accents.
 - Show the switch for private lookups. It was missing from the list of settings, so no page showed it.
 - Let `beonux-settings-helper` install a new version, so that the desktop needs no terminal for it.
+- Add `beonux-share-choice`, which asks which screen or window a call may show.

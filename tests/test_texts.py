@@ -13,7 +13,7 @@ NOT_FOR_PEOPLE = re.compile(
     r"""^(?:(?:GET|HWResolution|Description|Alerts|Loader|Mod\+|Ctrl\+|Alt\+|Shift|Flipped|IPv4|Err$|Ok$|Outputs$|Print$|
     Enable|Charge\w+Supported|Charge\w+Enabled|LaserJet|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
     Restart|Enter$|Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|Vpn|Host:|Down$|Up$|Left$|Right$|
-    \w+_$|Hidden$|MemTotal|Print\ Screen$)
+    \w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
     |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|GB|\{\}|×|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
     re.VERBOSE,
 )
@@ -43,7 +43,7 @@ def texts(path):
 
 def sources():
     """The files that hold texts. The readers and writers of files speak to programs."""
-    files = [*(ROOT / "src/app/src").glob("*.rs"), *(ROOT / "src/core/src").glob("*.rs")]
+    files = [*(ROOT / "src/app/src").glob("*.rs"), *(ROOT / "src/core/src").glob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
     return sorted(file for file in files if file.name not in {"kdl.rs", "json.rs", "texts.rs", "style.rs"})
 
 
