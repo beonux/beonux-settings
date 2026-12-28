@@ -10,6 +10,7 @@
 //! beonux-settings-helper vpn add "NAME"                                      the WireGuard file on stdin
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
+//! beonux-settings-helper names private|network
 //! ```
 
 use std::fs;
@@ -19,7 +20,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::vpn;
+use beonux_settings_core::{names, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -45,6 +46,7 @@ fn act(words: &[&str]) -> Done {
         ["vpn", "add", name] => add_vpn(name),
         ["vpn", "remove", device] => remove_vpn(device),
         ["vpn-switch", device, way] => switch_vpn(device, way),
+        ["names", who] => look_up(names::wanted(who)?),
         _ => Err("This is not something the helper does.".to_owned()),
     }
 }
@@ -226,6 +228,21 @@ fn switch_vpn(device: &str, way: &str) -> Done {
     }
 }
 
+/// Choose who looks up names. Nothing else restarts.
+fn look_up(private: bool) -> Done {
+    let done = if private {
+        write(names::FILE, names::TEXT, 0o644, Some(0))
+    } else {
+        fs::remove_file(names::FILE)
+    };
+    match done {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("It was not changed: {e}."))
+        }
+        _ => run("systemctl", &["reload", "systemd-resolved.service"], ""),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,6 +258,7 @@ mod tests {
             &["vpn", "remove", "../../passwd"],
             &["vpn-switch", "eth0", "down"],
             &["vpn-switch", "vpn-nothere", "up"],
+            &["names", "everyone"],
         ] {
             assert!(act(words).is_err(), "{words:?}");
         }

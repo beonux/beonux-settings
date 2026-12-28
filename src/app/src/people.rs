@@ -161,6 +161,7 @@ pub fn privacy(backend: &Rc<Backend>, body: &Body) {
     let on = run("systemctl", &["is-active", "nftables.service"]).is_ok();
     let said = if on { "On" } else { "Off" };
     body.row(&group, "Firewall", &gtk::Label::new(Some(said)));
+    crate::names::build(backend, body);
     let rows = Rows::new(
         body,
         "Internet for apps",

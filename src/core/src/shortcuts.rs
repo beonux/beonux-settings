@@ -10,7 +10,7 @@ use crate::kdl::Node;
 const NOTHING: [&str; 2] = ["spawn", "/usr/bin/true"];
 
 /// The names of what niri does itself, for shortcuts without a title of their own.
-const NAMES: [(&str, &str); 16] = [
+const NAMES: [(&str, &str); 18] = [
     ("close-window", "Close the window"),
     ("focus-column-left", "Go to the window on the left"),
     ("focus-column-right", "Go to the window on the right"),
@@ -20,6 +20,14 @@ const NAMES: [(&str, &str); 16] = [
     ("move-column-right", "Move the window right"),
     ("move-window-down", "Move the window down"),
     ("move-window-up", "Move the window up"),
+    (
+        "move-column-to-monitor-left",
+        "Move the window to the screen on the left",
+    ),
+    (
+        "move-column-to-monitor-right",
+        "Move the window to the screen on the right",
+    ),
     (
         "switch-preset-column-width",
         "Change the width of the window",

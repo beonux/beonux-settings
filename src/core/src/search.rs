@@ -146,6 +146,7 @@ mod tests {
             ("shortcuts", "First shortcuts"),
             ("night light", "Night light"),
             ("vpn", "Add a VPN"),
+            ("dns", "Privacy & security"),
             ("charge limit", "Charge less to last longer"),
             ("mute an app", "Silence an app"),
             ("wireguard", "Add a VPN"),

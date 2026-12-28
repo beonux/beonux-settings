@@ -21,6 +21,8 @@ All notable changes to this project will be documented in this file.
 - Add what the old Settings could do and the app could not: speakers, headphones and microphone, the night light, keyboard shortcuts, people, the place for the weather, the arrangement of several displays, silenced apps, the health, charge limit and power mode of a battery, a larger pointer, a VPN from a WireGuard file, wallpapers that change by themselves and a picture for the lock screen.
 - Let the page follow the arrow keys in the sidebar. It stayed on the old page until Return.
 - Call the screen of a laptop Built-in display, not by the name of its socket.
+- Add private lookups of names under Privacy & security, off at first. When on, Cloudflare is asked over an encrypted connection and the router is not.
+- Name the keys that take a window to another screen.
 - Let Terminal follow light and dark. It stayed dark.
 - Leave all files out of search when the permissions file cannot be read. It may have said no.
 - Add a page for Beonux AI: what the assistant may do, and the folders it never reads.

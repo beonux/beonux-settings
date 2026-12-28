@@ -13,6 +13,7 @@ mod connections;
 mod displays;
 mod general;
 mod input;
+mod names;
 mod pages;
 mod people;
 mod place;

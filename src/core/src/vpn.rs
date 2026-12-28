@@ -233,8 +233,9 @@ impl Tunnel {
             let _ = writeln!(out, "DNS={server}");
         }
         // With servers of its own, every question goes through the VPN and none beside it.
+        // The VPN encrypts them, so they need no encryption of their own (`names`).
         if !self.servers.is_empty() {
-            out.push_str("Domains=~.\nDNSDefaultRoute=yes\n");
+            out.push_str("Domains=~.\nDNSDefaultRoute=yes\nDNSOverTLS=no\n");
         }
         let _ = write!(
             out,
@@ -270,6 +271,7 @@ mod tests {
         }
         let network = tunnel.network("vpn-office", "Office\nAddress=1.2.3.4/5");
         assert!(network.contains("Address=10.8.0.2/24\nAddress=fd00::2/64\nDNS=10.8.0.1\n"));
+        assert!(network.contains("\nDNSOverTLS=no\n"), "also with private lookups on");
         assert_eq!(title(&network), Some("OfficeAddress=1.2.3.4/5"));
         assert!(!network.contains("yAnz5TF"), "anybody may read this file");
     }
