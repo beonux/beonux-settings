@@ -117,6 +117,7 @@ button.main { background: var(--bx-accent); border-color: var(--bx-accent); colo
 popover > contents { background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
 popover listview { background: none; color: var(--bx-text); }
 popover listview > row:selected, popover listview > row:hover { background: var(--bx-accent); color: var(--bx-ink); }
+popover listview > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 switch:focus-visible, scale:focus-visible > trough > slider, .choice button:focus-visible,
 dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-visible {
   outline: 2px solid var(--bx-text); outline-offset: 2px;

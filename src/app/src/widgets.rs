@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use beonux_settings_core::pages::{self, Group, Page, Setting};
+use gtk::glib;
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
@@ -307,5 +308,44 @@ pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> g
     }
     list.set_selected(chosen);
     list.connect_selected_notify(move |l| changed(l.selected() as usize));
+    start_at_the_chosen(&list);
     list
+}
+
+/// The keyboard starts at the chosen row. GTK leaves it at the first one, so
+/// that Down went to the second row whatever was chosen. A list with a field
+/// to search in keeps the keyboard there.
+fn start_at_the_chosen(list: &gtk::DropDown) {
+    let Some(panel) = within::<gtk::Popover>(list.upcast_ref()) else {
+        return;
+    };
+    let list = list.downgrade();
+    panel.connect_map(move |panel| {
+        let (panel, list) = (panel.clone(), list.clone());
+        // It takes the focus itself first, once it is there.
+        glib::idle_add_local_once(move || {
+            let Some(list) = list.upgrade().filter(|l| !l.enables_search()) else {
+                return;
+            };
+            if let Some(rows) = within::<gtk::ListView>(panel.upcast_ref()) {
+                rows.scroll_to(list.selected(), gtk::ListScrollFlags::FOCUS, None);
+            }
+        });
+    });
+}
+
+/// The first part of `widget` of this kind.
+fn within<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
+    let mut part = widget.first_child();
+    while let Some(child) = part {
+        if let Some(found) = child
+            .downcast_ref::<T>()
+            .cloned()
+            .or_else(|| within(&child))
+        {
+            return Some(found);
+        }
+        part = child.next_sibling();
+    }
+    None
 }
