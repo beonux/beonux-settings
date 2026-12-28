@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 55] = [
+pub(crate) const SETTINGS: [Setting; 56] = [
     set(
         "ai",
         "Read your files",
@@ -256,6 +256,12 @@ pub(crate) const SETTINGS: [Setting; 55] = [
         "Centre a single window",
         "When it is the only one on the screen",
         "center middle alone",
+    ),
+    set(
+        "windows",
+        "Agent",
+        "What Spawn Agent starts beside a window",
+        "ai assistant program terminal command claude codex",
     ),
     set(
         "keyboard",
