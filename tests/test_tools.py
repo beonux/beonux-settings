@@ -90,7 +90,7 @@ class TestCheckSettings(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             path.write_text(text.replace("vm.swappiness", "vm.other"), encoding="utf-8")
         self.assertIn("Missing required sysctl", said(self.check.main)[1])
-        for pattern, words in EMPTY:
+        for pattern, _ in EMPTY:
             for path in [p for p in self.copy.glob(pattern) if p.is_file()]:
                 path.unlink()
         checks = (self.check.check_json_files, self.check.check_toml_files, self.check.check_sysctl,
