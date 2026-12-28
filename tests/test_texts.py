@@ -31,6 +31,8 @@ COMPOSED = {
     "Below {}": "Below",
     "On a USB cable, {}": "On a USB cable",
     "On your network, {}": "On your network",
+    # The place that the weather of the desktop starts with, which gives its name.
+    "London": "weatherPlace",
 }
 
 

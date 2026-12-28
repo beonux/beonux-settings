@@ -146,7 +146,7 @@ fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode)
     let names: Vec<_> = names.iter().map(String::as_str).collect();
     let now = scale.unwrap_or(SCALES.len()) as u32;
     let to = change(page, place, move |d, i: usize| d.scale = scales[i]);
-    body.row(group, "Scale", &list(&names, now, to));
+    body.row(group, "Scale", &list_said(&names, now, to));
 
     let all = sizes(display);
     let names: Vec<_> = all.iter().map(|(w, h)| format!("{w} × {h}")).collect();
@@ -167,7 +167,7 @@ fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode)
     let same = |i: &usize| display.modes[*i].refresh == mode.refresh;
     let chosen = all.iter().position(same).unwrap_or(0);
     let to = change(page, place, move |d, i: usize| d.mode = Some(all[i]));
-    body.row(group, "Refresh rate", &list(&names, chosen as u32, to));
+    body.row(group, "Refresh rate", &list_said(&names, chosen as u32, to));
 
     let names = TURNS.map(|(_, _, name)| name);
     let to = change(page, place, |d, i: usize| d.turn = i);

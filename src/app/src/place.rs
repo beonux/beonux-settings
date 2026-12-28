@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use beonux_settings_core::json::Value;
 use beonux_settings_core::places::{self, Place};
+use beonux_settings_core::texts::language;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
@@ -65,7 +66,7 @@ fn find(name: &str) -> Result<Vec<Place>, String> {
         "--get",
         "--data-urlencode",
         &name,
-        places::SERVICE,
+        places::service(language().is_other()),
     ];
     let answer = run("curl", &words);
     places::read(&answer.map_err(|_| "Places cannot be looked up without the internet.")?)

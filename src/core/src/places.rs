@@ -2,9 +2,14 @@
 
 use crate::json::{self, Value};
 
-/// Where names of places are looked up. The desktop asks the same service.
-pub const SERVICE: &str =
-    "https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json";
+/// Where names of places are looked up, in English or in the `other` language. The desktop asks the same service.
+pub fn service(other: bool) -> &'static str {
+    if other {
+        "https://geocoding-api.open-meteo.com/v1/search?count=8&language=fr&format=json"
+    } else {
+        "https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json"
+    }
+}
 
 /// One place.
 #[derive(Debug, Clone, PartialEq)]
@@ -49,7 +54,7 @@ fn place(value: &Value) -> Option<Place> {
     })
 }
 
-/// Read the answer of [`SERVICE`]. A place it describes badly is left out.
+/// Read the answer of [`service`]. A place it describes badly is left out.
 pub fn read(answer: &str) -> Result<Vec<Place>, String> {
     let answer = json::parse(answer).map_err(|_| "The answer could not be read.")?;
     let all = answer.get("results").map_or(&[][..], Value::items);
@@ -59,6 +64,12 @@ pub fn read(answer: &str) -> Result<Vec<Place>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_has_its_name_in_the_language_of_the_person() {
+        assert!(service(false).contains("language=en"));
+        assert!(service(true).contains("language=fr"));
+    }
 
     #[test]
     fn two_places_of_one_name_can_be_told_apart() {

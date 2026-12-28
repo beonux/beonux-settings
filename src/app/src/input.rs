@@ -4,8 +4,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use beonux_settings_core::input::{Input, Pointer, SYSTEM};
-use beonux_settings_core::layouts;
 use beonux_settings_core::store::FILES;
+use beonux_settings_core::{layouts, texts};
 
 use crate::backend::Backend;
 use crate::service::as_administrator;
@@ -50,6 +50,13 @@ pub fn keyboard(backend: &Rc<Backend>, body: &Body) {
     let editor = Editor::new(backend);
     let now = editor.state.borrow().keyboard.clone();
     let mut known = layouts::read(&std::fs::read_to_string(layouts::FILE).unwrap_or_default());
+    if texts::language().is_other() {
+        let locale = texts::chosen(|name| std::env::var(name).ok());
+        known = layouts::renamed(
+            known,
+            &std::fs::read(layouts::names_file(&locale)).unwrap_or_default(),
+        );
+    }
     if !known.iter().any(|(id, _)| *id == now.layout) {
         known.insert(0, (now.layout.clone(), now.layout.clone()));
     }

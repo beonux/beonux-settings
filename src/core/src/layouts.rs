@@ -1,5 +1,7 @@
 //! The keyboard layouts this computer knows, from the list xkb installs.
 
+use std::collections::HashMap;
+
 /// Where the list is.
 pub const FILE: &str = "/usr/share/X11/xkb/rules/evdev.lst";
 
@@ -12,6 +14,41 @@ pub fn read(list: &str) -> Vec<(String, String)> {
         (id != "custom").then(|| (id.to_owned(), name.trim().to_owned()))
     };
     let mut out: Vec<_> = lines.filter_map(pair).collect();
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    out
+}
+
+/// Where xkb keeps the names of its layouts in another language.
+pub fn names_file(locale: &str) -> String {
+    let language = locale.split(['_', '.', '@']).next().unwrap_or_default();
+    format!("/usr/share/locale/{language}/LC_MESSAGES/xkeyboard-config.mo")
+}
+
+/// The same layouts by their names in another language, sorted by them. `file` is what gettext reads:
+/// a mark, a version, the number of texts, and the places of two tables with a length and a place for each text.
+pub fn renamed(layouts: Vec<(String, String)>, file: &[u8]) -> Vec<(String, String)> {
+    let number = |at: usize| {
+        let four = file.get(at..at + 4)?;
+        Some(u32::from_le_bytes(four.try_into().ok()?) as usize)
+    };
+    let text = |table: usize, row: usize| {
+        let start = number(number(table)? + row * 8 + 4)?;
+        let end = start + number(number(table)? + row * 8)?;
+        std::str::from_utf8(file.get(start..end)?).ok()
+    };
+    let rows = 0..number(8).unwrap_or(0).min(file.len() / 16);
+    let known: HashMap<_, _> = rows
+        .filter_map(|row| Some((text(12, row)?, text(16, row)?)))
+        .collect();
+    let said = |name: String| {
+        known
+            .get(name.as_str())
+            .map_or(name, |&said| said.to_owned())
+    };
+    let mut out: Vec<_> = layouts
+        .into_iter()
+        .map(|(id, name)| (id, said(name)))
+        .collect();
     out.sort_by(|a, b| a.1.cmp(&b.1));
     out
 }
@@ -54,6 +91,42 @@ mod tests {
         assert_eq!(pairs[1], ("us".into(), "English (US)".into()));
         assert_eq!(pairs.len(), 2);
         assert!(read("").is_empty());
+    }
+
+    #[test]
+    fn layouts_have_their_names_in_another_language() {
+        let texts = ["French", "Fran\u{e7}ais", "German", "Allemand"];
+        let mut file: Vec<u32> = vec![0x9504_12de, 0, 2, 20, 36];
+        let mut at = 52;
+        for text in [texts[0], texts[2], texts[1], texts[3]] {
+            file.extend([text.len() as u32, at]);
+            at += text.len() as u32;
+        }
+        let mut file: Vec<u8> = file.into_iter().flat_map(u32::to_le_bytes).collect();
+        file.extend([texts[0], texts[2], texts[1], texts[3]].concat().bytes());
+
+        let list = || {
+            ["French", "German", "Klingon"]
+                .map(|n| (n[..2].to_lowercase(), n.to_owned()))
+                .to_vec()
+        };
+        let names = |file: &[u8]| {
+            renamed(list(), file)
+                .into_iter()
+                .map(|(_, n)| n)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(&file), ["Allemand", "Fran\u{e7}ais", "Klingon"]);
+        // A file that is missing or cut leaves the English names, and never stops the program.
+        assert_eq!(names(b""), ["French", "German", "Klingon"]);
+        for end in 0..file.len() {
+            assert_eq!(names(&file[..end]).len(), 3, "{end}");
+        }
+        assert_eq!(names(&[0xff; 64]), ["French", "German", "Klingon"]);
+        assert_eq!(
+            names_file("fr_FR.UTF-8"),
+            "/usr/share/locale/fr/LC_MESSAGES/xkeyboard-config.mo"
+        );
     }
 
     #[test]

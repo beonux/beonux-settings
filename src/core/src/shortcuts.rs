@@ -5,6 +5,7 @@
 //! nothing. niri has no way to forget a key, so those run a program that ends.
 
 use crate::kdl::Node;
+use crate::texts::say;
 
 /// What keys do that no longer do anything.
 const NOTHING: [&str; 2] = ["spawn", "/usr/bin/true"];
@@ -256,6 +257,9 @@ pub fn shown(keys: &str) -> String {
     let word = |part: &str| match part.to_lowercase().as_str() {
         "mod" | "super" => "Super".to_owned(),
         "return" => "Enter".to_owned(),
+        "escape" => "Escape".to_owned(),
+        "backspace" => "Backspace".to_owned(),
+        "delete" => "Delete".to_owned(),
         "print" => "Print Screen".to_owned(),
         "bracketleft" => "[".to_owned(),
         "bracketright" => "]".to_owned(),
@@ -267,7 +271,10 @@ pub fn shown(keys: &str) -> String {
         one if one.chars().count() == 1 => one.to_uppercase(),
         _ => part.to_owned(),
     };
-    keys.split('+').map(word).collect::<Vec<_>>().join(" + ")
+    keys.split('+')
+        .map(|part| say(&word(part)))
+        .collect::<Vec<_>>()
+        .join(" + ")
 }
 
 #[cfg(test)]
