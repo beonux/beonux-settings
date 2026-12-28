@@ -245,8 +245,17 @@ fn switch_vpn(device: &str, way: &str) -> Done {
     }
 }
 
-/// Choose who looks up names. Nothing else restarts.
+/// Choose who looks up names. Private lookups go off again on a network that
+/// blocks them, or no website would open and nothing would say why.
 fn look_up(private: bool) -> Done {
+    let found = || run("timeout", &names::TRIAL, "").is_ok();
+    let before = private && found();
+    who_looks_up(private)?;
+    names::stays(before, !before || found()).or_else(|why| who_looks_up(false).and(Err(why)))
+}
+
+/// Say it to the system. Nothing else restarts.
+fn who_looks_up(private: bool) -> Done {
     let done = if private {
         write(names::FILE, names::TEXT, 0o644, Some(0))
     } else {

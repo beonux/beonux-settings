@@ -17,6 +17,31 @@ Domains=~.
 DNSOverTLS=yes
 ";
 
+/// Asks for one name, not from memory, and gives up after five seconds. It is
+/// a name of the company that is asked, so nobody else hears of it.
+pub const TRIAL: [&str; 6] = [
+    "5",
+    "resolvectl",
+    "query",
+    "--cache=no",
+    "--legend=no",
+    "cloudflare-dns.com",
+];
+
+/// Whether private lookups stay on, when names were `found` `before` and
+/// `after`. A computer that is offline finds none either way, and that says
+/// nothing about the network.
+///
+/// # Errors
+///
+/// When the network lets no private question through.
+pub fn stays(before: bool, after: bool) -> Result<(), String> {
+    if before && !after {
+        return Err("This network does not allow private lookups.".to_owned());
+    }
+    Ok(())
+}
+
 /// Whether the word for the helper asks for private lookups.
 ///
 /// # Errors
@@ -50,6 +75,15 @@ mod tests {
             assert_eq!(wanted(word(private)), Ok(private));
         }
         assert!(wanted("").is_err());
+    }
+
+    #[test]
+    fn a_network_that_blocks_them_is_told_apart_from_no_network() {
+        assert!(stays(true, false).unwrap_err().contains("network"));
+        for (before, after) in [(true, true), (false, true), (false, false)] {
+            assert_eq!(stays(before, after), Ok(()));
+        }
+        assert!(TRIAL.contains(&"--cache=no"));
     }
 
     #[test]

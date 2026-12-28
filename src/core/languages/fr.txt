@@ -908,6 +908,7 @@ Type the password you use now. = Saisissez votre mot de passe actuel.
 Type a new password. = Saisissez un nouveau mot de passe.
 The two new passwords are not the same. = Les deux nouveaux mots de passe sont différents.
 Choose a password other than the current one. = Choisissez un mot de passe différent de l’actuel.
+This network does not allow private lookups. = Ce réseau n’autorise pas les recherches privées.
 The new password is too short. = Le nouveau mot de passe est trop court.
 The new password is too simple. Use several words. = Le nouveau mot de passe est trop simple. Utilisez plusieurs mots.
 The new password is too much like the one now. = Le nouveau mot de passe ressemble trop à l’actuel.
