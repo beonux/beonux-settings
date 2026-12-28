@@ -983,6 +983,7 @@ Say whether to try a new version, to keep this one or to go back. = Dites s’il
 Say who looks up names. = Dites qui recherche les noms.
 The whole screen = Tout l’écran
 Everything on it, also alerts = Tout ce qui s’y trouve, même les alertes
+The window you chose a moment ago = La fenêtre que vous venez de choisir
 This window and nothing else = Cette fenêtre et rien d’autre
 Share = Partager
 What may the others see? = Que peuvent voir les autres ?

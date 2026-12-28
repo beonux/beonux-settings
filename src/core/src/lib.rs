@@ -24,6 +24,7 @@ pub mod bluetooth;
 pub mod cards;
 pub mod computer;
 pub mod displays;
+pub mod entries;
 pub mod guard;
 pub mod input;
 pub mod json;
