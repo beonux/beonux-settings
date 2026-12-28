@@ -101,8 +101,9 @@ pub fn refusal(said: &str) -> String {
     let lower = said.to_lowercase();
     let reasons = [
         ("too short", "The new password is too short."),
+        ("shorter than", "The new password is too short."),
         (
-            "too simple",
+            "too simpl",
             "The new password is too simple. Use several words.",
         ),
         (
@@ -196,6 +197,20 @@ mod tests {
         assert!(refusal(said).contains("not right"));
         let said = "BAD PASSWORD: The password is too short\npasswd: Authentication token manipulation error\npasswd: password unchanged";
         assert!(refusal(said).contains("too short"));
+        let bad = |why: &str| {
+            refusal(&format!(
+                "BAD PASSWORD: The password {why}\npasswd: password unchanged"
+            ))
+        };
+        assert!(bad("is shorter than 8 characters").contains("too short"));
+        assert!(
+            bad("fails the dictionary check - it is too simplistic/systematic")
+                .contains("too simple")
+        );
+        assert!(
+            bad("fails the dictionary check - it is based on a dictionary word")
+                .contains("easy to guess")
+        );
         assert!(refusal("").contains("not changed"));
     }
 }
