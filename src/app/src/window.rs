@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use beonux_settings_core::pages::{self as catalogue, Page, PAGES};
 use beonux_settings_core::search::{search, Found};
+use gtk::glib::ControlFlow::{Break, Continue};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
@@ -362,20 +363,31 @@ impl Window {
     }
 
     /// Show a setting of the open page, and put the focus on it. A new page knows its
-    /// sizes a moment later.
+    /// sizes a moment later, and a window that opens for the first time later still: this
+    /// waits until they hold still.
     fn go_to(&self, title: &str) {
         let Some(control) = self.body.control(title) else {
             return;
         };
         let (window, page) = (self.window.clone(), self.body.all.clone());
         let bar = self.scroll.vadjustment();
-        glib::timeout_add_local_once(std::time::Duration::from_millis(100), move || {
+        let (before, tries) = (Cell::new(None), Cell::new(0));
+        glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+            let place = control
+                .compute_bounds(&page)
+                .filter(|place| control.is_mapped() && place.height() > 0.0);
+            let now = place.map(|p| (f64::from(p.y()), f64::from(p.y() + p.height()), bar.upper()));
+            tries.set(tries.get() + 1);
+            if now.is_none() || before.replace(now) != now {
+                // Ten seconds, for a computer that is busy with its start.
+                return if tries.get() < 100 { Continue } else { Break };
+            }
             control.child_focus(gtk::DirectionType::TabForward);
             gtk::prelude::GtkWindowExt::set_focus_visible(&window, true);
-            if let Some(place) = control.compute_bounds(&page) {
-                let (top, end) = (f64::from(place.y()), f64::from(place.y() + place.height()));
+            if let Some((top, end, _)) = now {
                 bar.clamp_page(top - 89.0, end + 89.0);
             }
+            Break
         });
     }
 
