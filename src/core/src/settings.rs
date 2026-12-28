@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 58] = [
+pub(crate) const SETTINGS: [Setting; 62] = [
     set(
         "ai",
         "Read your files",
@@ -268,6 +268,30 @@ pub(crate) const SETTINGS: [Setting; 58] = [
         "Centre a single window",
         "When it is the only one on the screen",
         "center middle alone",
+    ),
+    set(
+        "windows",
+        "Top left corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Top right corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Bottom left corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Bottom right corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
     ),
     set(
         "windows",

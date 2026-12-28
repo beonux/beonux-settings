@@ -174,6 +174,16 @@ mod tests {
     }
 
     #[test]
+    fn no_text_with_a_gap_is_hidden_by_a_shorter_one() {
+        let french = french();
+        for (english, said) in &french.gaps {
+            let filled = |text: &str| text.replace(KNOWN, "7").replace(GAP, "7");
+            assert_eq!(french.say(&filled(english)), filled(said));
+        }
+        assert_eq!(french.say("40 a second"), "40 par seconde");
+    }
+
+    #[test]
     fn the_first_name_that_is_set_decides() {
         let all = [
             ("LC_ALL", ""),

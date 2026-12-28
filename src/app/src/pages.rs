@@ -42,6 +42,7 @@ pub fn build(page: &Page, backend: &Rc<Backend>, body: &Body) {
         "displays" => displays::build(backend, body),
         "keyboard" => {
             input::keyboard(backend, body);
+            shell::build(page.id, backend, body);
             shortcuts::build(backend, body);
         }
         "mouse" => input::pointers(backend, body),

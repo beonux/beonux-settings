@@ -5,6 +5,7 @@ mod appearance;
 mod bar;
 mod dock;
 mod focus;
+mod keyboard;
 mod launcher;
 mod lock;
 mod night;
@@ -45,6 +46,7 @@ const PAGES: &[&[Card]] = &[
     dock::CARDS,
     wallpaper::CARDS,
     privacy::CARDS,
+    keyboard::CARDS,
     launcher::CARDS,
     notifications::CARDS,
     sound::CARDS,

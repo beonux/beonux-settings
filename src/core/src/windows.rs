@@ -1,6 +1,7 @@
 //! How windows are placed: spacing and column widths. The ring around a window
 //! says how the work in it stands, so nobody switches it off here.
 
+use crate::corners::Corners;
 use crate::kdl::Node;
 
 /// The column widths offered, in the order shown: the two golden parts of the screen
@@ -48,6 +49,8 @@ pub struct Windows {
     pub centre_single: bool,
     /// What a person types in a terminal to start an agent, or nothing.
     pub agent: String,
+    /// What the corners of the screen do.
+    pub corners: Corners,
 }
 
 /// An agent runs in a terminal of its own.
@@ -62,6 +65,7 @@ impl Default for Windows {
             centre: Centre::WhenNeeded,
             centre_single: false,
             agent: String::new(),
+            corners: Corners::default(),
         }
     }
 }
@@ -72,6 +76,7 @@ impl Windows {
         for node in nodes {
             match node.name.as_str() {
                 "layout" => self.apply_layout(node),
+                "gestures" => self.corners.apply(node),
                 "spawn-agent" => self.agent = agent(&node.args),
                 _ => {}
             }
@@ -113,10 +118,14 @@ impl Windows {
         );
         let words: Vec<_> = self.agent.split_whitespace().collect();
         if words.is_empty() {
-            return vec![layout];
+            return vec![layout, self.corners.node()];
         }
         let words = [&TERMINAL[..], &words].concat();
-        vec![layout, Node::new("spawn-agent", &words)]
+        vec![
+            layout,
+            self.corners.node(),
+            Node::new("spawn-agent", &words),
+        ]
     }
 }
 
@@ -141,13 +150,15 @@ mod tests {
     #[test]
     fn reads_the_file_beonux_ships() {
         let shipped = "layout {\n gaps 13\n center-focused-column \"on-overflow\"\n \
-            default-column-width { proportion 0.61803; }\n focus-ring {\n width 1.5\n }\n}";
+            default-column-width { proportion 0.61803; }\n focus-ring {\n width 1.5\n }\n}\n\
+            gestures { hot-corners { bottom-left \"windows\"; bottom-right \"app\"; top-right \"desktop\"; }; }";
         let mut windows = Windows {
             gaps: 1.0,
             width: 1.0,
             centre: Centre::Never,
             centre_single: false,
             agent: String::new(),
+            corners: Corners([0; 4]),
         };
         windows.apply(&kdl::parse(shipped).unwrap());
         assert_eq!(windows, Windows::default());
@@ -163,6 +174,7 @@ mod tests {
                     centre,
                     centre_single: on,
                     agent: if on { "claude --resume" } else { "" }.to_owned(),
+                    corners: Corners([1, 0, 2, 0]),
                 };
                 let mut read = Windows::default();
                 read.apply(&kdl::parse(&kdl::render(&windows.nodes())).unwrap());
@@ -182,8 +194,8 @@ mod tests {
             text.contains("spawn-agent \"kitty\" \"-e\" \"claude\" \"--resume\""),
             "{text}"
         );
-        assert_eq!(windows.nodes().len(), 2);
-        assert_eq!(Windows::default().nodes().len(), 1, "nothing to start");
+        assert_eq!(windows.nodes().len(), 3);
+        assert_eq!(Windows::default().nodes().len(), 2, "nothing to start");
         for (text, agent) in [
             ("spawn-agent \"my-agent\" \"-x\"", "my-agent -x"),
             ("spawn-agent \"kitty\" \"-e\"", "kitty -e"),

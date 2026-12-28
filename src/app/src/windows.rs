@@ -4,6 +4,7 @@ use beonux_settings_core::texts::say;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use beonux_settings_core::corners::DEEDS;
 use beonux_settings_core::store::FILES;
 use beonux_settings_core::windows::{Centre, Windows, WIDTHS};
 
@@ -12,7 +13,7 @@ use gtk::prelude::*;
 
 use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
-use crate::widgets::{choice, plain, slider, switch, Body, Span};
+use crate::widgets::{choice, list_said, plain, slider, switch, Body, Span};
 
 /// Change one value and save the file.
 fn change<T>(
@@ -74,6 +75,8 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     let single = switch(windows.centre_single, set(|w, on| w.centre_single = on));
     body.row(&middle, "Centre a single window", &single);
 
+    corners(backend, body, &state);
+
     let helpers = body.group("Agents", "Programs that work beside a window");
     let button = plain(said(&windows.agent));
     body.row(&helpers, "Agent", &button);
@@ -82,6 +85,23 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         Rc::new(change(backend, &state, |w, v| w.agent = v)),
     );
     button.connect_clicked(move |button| name_agent(&to, &state, button, set.clone()));
+}
+
+/// What happens in each corner.
+fn corners(backend: &Rc<Backend>, body: &Body, state: &Rc<RefCell<Windows>>) {
+    let group = body.group("Corners", "Rest the pointer in a corner of the screen");
+    let titles = [
+        "Top left corner",
+        "Top right corner",
+        "Bottom left corner",
+        "Bottom right corner",
+    ];
+    let now = state.borrow().corners.0;
+    for (at, title) in titles.into_iter().enumerate() {
+        let to = change(backend, state, move |w, deed: usize| w.corners.0[at] = deed);
+        let list = list_said(&DEEDS.map(|(_, name)| name), now[at] as u32, to);
+        body.row(&group, title, &list);
+    }
 }
 
 /// The button says what starts, or that nothing does.

@@ -23,6 +23,7 @@ pub mod battery;
 pub mod bluetooth;
 pub mod cards;
 pub mod computer;
+pub mod corners;
 pub mod displays;
 pub mod entries;
 pub mod guard;

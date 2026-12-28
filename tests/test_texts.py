@@ -81,7 +81,8 @@ class TextTests(unittest.TestCase):
             for text in texts(file)
             if FOR_PEOPLE.match(text) and not NOT_FOR_PEOPLE.match(text) and text not in known and not has_gap_for(text, known)
         }
-        self.assertEqual(sorted(missing | (titles() - set(known))), [])
+        nameless = {title for title in titles() if title not in known and not has_gap_for(title, known)}
+        self.assertEqual(sorted(missing | nameless), [])
 
     def test_the_table_holds_nothing_that_is_gone(self):
         """A text that the program no longer has."""
