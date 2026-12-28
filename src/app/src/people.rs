@@ -117,7 +117,7 @@ fn remove_person(backend: &Rc<Backend>, rows: &Rows, person: &people::Person) {
 fn new_password(backend: &Rc<Backend>) {
     let question = Question {
         title: "Change your password".to_owned(),
-        about: "Several words are easier to remember and harder to guess.".to_owned(),
+        about: "Use at least 8 characters, better 12 or more. Several words are easier to remember and harder to guess.".to_owned(),
         fields: vec![
             Field::Secret("Current password"),
             Field::Secret("New password"),
