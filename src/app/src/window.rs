@@ -248,7 +248,13 @@ impl Window {
         self.find
             .connect_changed(move |entry| this.show_results(&entry.text()));
         let this = self.clone();
-        self.back.connect_clicked(move |_| this.turn(false));
+        self.back.connect_clicked(move |_| {
+            this.turn(false);
+            // The search would take the focus, and open the keyboard of the screen for a finger.
+            if let Some(row) = this.list.selected_row() {
+                row.grab_focus();
+            }
+        });
         let this = self.clone();
         self.window.connect_realize(move |window| {
             let this = this.clone();
