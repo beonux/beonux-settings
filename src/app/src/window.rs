@@ -280,10 +280,37 @@ impl Window {
         });
     }
 
+    /// Page Up, Page Down, Home and End move the page, whatever on it has the focus.
+    /// In a list and on a slider they keep their own meaning.
+    fn turn_page(&self, key: gdk::Key, typing: bool) -> bool {
+        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
+        let own = focus.is_some_and(|w| {
+            let in_menu = w.ancestor(gtk::Popover::static_type()).is_some();
+            in_menu || w.is::<gtk::Range>() || w.is_ancestor(&self.list)
+        });
+        let bar = self.scroll.vadjustment();
+        let to = match key {
+            gdk::Key::Page_Up | gdk::Key::KP_Page_Up => bar.value() - bar.page_increment(),
+            gdk::Key::Page_Down | gdk::Key::KP_Page_Down => bar.value() + bar.page_increment(),
+            // In a field these go to its first and last letter.
+            gdk::Key::Home | gdk::Key::End | gdk::Key::KP_Home | gdk::Key::KP_End if typing => {
+                return false
+            }
+            gdk::Key::Home | gdk::Key::KP_Home => bar.lower(),
+            gdk::Key::End | gdk::Key::KP_End => bar.upper(),
+            _ => return false,
+        };
+        if !own {
+            bar.set_value(to);
+        }
+        !own
+    }
+
     /// `/` or Ctrl+F searches and Escape clears the search.
     fn connect_keys(self: &Rc<Self>) {
         let this = self.clone();
         let keys = gtk::EventControllerKey::new();
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
         keys.connect_key_pressed(move |_, key, _, held| {
             let find = key == gdk::Key::f && held.contains(gdk::ModifierType::CONTROL_MASK);
             let typing = gtk::prelude::GtkWindowExt::focus(&this.window)
@@ -293,7 +320,7 @@ impl Window {
                 this.find.grab_focus();
             } else if key == gdk::Key::Escape && !this.find.text().is_empty() {
                 this.find.set_text("");
-            } else {
+            } else if !held.is_empty() || !this.turn_page(key, typing) {
                 return glib::Propagation::Proceed;
             }
             glib::Propagation::Stop
@@ -384,8 +411,12 @@ impl Window {
             }
             control.child_focus(gtk::DirectionType::TabForward);
             gtk::prelude::GtkWindowExt::set_focus_visible(&window, true);
+            // GTK scrolls to the focus by itself, only just far enough. This comes after it.
             if let Some((top, end, _)) = now {
-                bar.clamp_page(top - 89.0, end + 89.0);
+                let bar = bar.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(250), move || {
+                    bar.clamp_page(top - 89.0, end + 89.0);
+                });
             }
             Break
         });
