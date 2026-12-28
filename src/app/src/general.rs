@@ -109,8 +109,11 @@ fn rename(backend: &Rc<Backend>, label: &gtk::Label) {
     let (to, label) = (backend.clone(), label.clone());
     ask(&backend.over, question, move |filled| {
         let name = computer::host_name(&filled[0])?;
-        let (words, label) = (vec!["set-hostname".to_owned(), name.clone()], label.clone());
-        change(&to, "hostnamectl", words, move || label.set_label(&name));
+        let (words, label) = (
+            vec!["computer-name".to_owned(), name.clone()],
+            label.clone(),
+        );
+        as_administrator(&to, words, String::new(), move || label.set_label(&name));
         Ok(())
     });
 }
@@ -160,7 +163,13 @@ fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
         body.row(group, "Your version", &missing());
         return;
     };
-    let said = gtk::Label::builder().xalign(1.0).wrap(true).build();
+    // A text that may wrap takes the least width it can, unless it is told how much it needs.
+    let said = gtk::Label::builder()
+        .xalign(1.0)
+        .wrap(true)
+        .width_chars(21)
+        .max_width_chars(34)
+        .build();
     let button = plain("");
     let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
     both.append(&said);
@@ -190,7 +199,7 @@ fn choose(
     backend: &Rc<Backend>,
     all: Vec<(String, String)>,
     now: &str,
-    words: fn(&str) -> (&'static str, Vec<String>),
+    change: fn(&Rc<Backend>, &str),
 ) -> gtk::Widget {
     if all.is_empty() {
         return missing().upcast();
@@ -205,8 +214,7 @@ fn choose(
     let ids: Vec<_> = ids.collect();
     let chosen = move |i: usize| {
         if let Some(id) = ids.get(i) {
-            let (program, words) = words(id);
-            change(&to, program, words, || ());
+            change(&to, id);
         }
     };
     list(&names, place, chosen).upcast()
@@ -221,11 +229,9 @@ fn place(backend: &Rc<Backend>, body: &Body) {
     let link = fs::canonicalize("/etc/localtime").unwrap_or_default();
     let link = link.to_string_lossy().into_owned();
     let zone = link.split_once("zoneinfo/").map_or("UTC", |(_, zone)| zone);
-    let control = choose(backend, zones, zone, |id| {
-        (
-            "timedatectl",
-            vec!["set-timezone".to_owned(), id.to_owned()],
-        )
+    let control = choose(backend, zones, zone, |to, id| {
+        let words = ["set-timezone", id].map(str::to_owned).to_vec();
+        change(to, "timedatectl", words, || ());
     });
     body.row(&group, "Time zone", &control);
 
@@ -233,11 +239,9 @@ fn place(backend: &Rc<Backend>, body: &Body) {
     let all = computer::languages(&installed);
     let all = all.into_iter().map(|(code, name)| (code, name.to_owned()));
     let now = computer::value(&read("/etc/locale.conf"), "LANG").unwrap_or_default();
-    let control = choose(backend, all.collect(), &now, |id| {
-        (
-            "localectl",
-            vec!["set-locale".to_owned(), format!("LANG={id}")],
-        )
+    let control = choose(backend, all.collect(), &now, |to, id| {
+        let words = ["language", id].map(str::to_owned).to_vec();
+        as_administrator(to, words, String::new(), || ());
     });
     body.row(&group, "Language", &control);
 }

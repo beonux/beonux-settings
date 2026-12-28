@@ -11,6 +11,8 @@
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
 //! beonux-settings-helper names private|network
+//! beonux-settings-helper computer-name NAME
+//! beonux-settings-helper language CODE
 //! beonux-settings-helper version try|keep|back
 //! ```
 
@@ -21,7 +23,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::{names, versions, vpn};
+use beonux_settings_core::{computer, names, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -48,6 +50,14 @@ fn act(words: &[&str]) -> Done {
         ["vpn", "remove", device] => remove_vpn(device),
         ["vpn-switch", device, way] => switch_vpn(device, way),
         ["names", who] => look_up(names::wanted(who)?),
+        ["computer-name", name] => {
+            let name = computer::host_name(name)?;
+            run("hostnamectl", &["set-hostname", &name], "")
+        }
+        ["language", code] => {
+            let code = format!("LANG={}", computer::language_code(code)?);
+            run("localectl", &["set-locale", &code], "")
+        }
         ["version", way] => run(
             "/usr/local/bin/beonux-update",
             &[versions::wanted(way)?],
@@ -266,6 +276,9 @@ mod tests {
             &["vpn-switch", "eth0", "down"],
             &["vpn-switch", "vpn-nothere", "up"],
             &["names", "everyone"],
+            &["computer-name", "--static"],
+            &["computer-name", "my pc"],
+            &["language", "C.UTF-8"],
             &["version", "--efi"],
         ] {
             assert!(act(words).is_err(), "{words:?}");

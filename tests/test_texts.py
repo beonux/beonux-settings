@@ -14,12 +14,14 @@ NOT_FOR_PEOPLE = re.compile(
     Enable|Charge\w+Supported|Charge\w+Enabled|LaserJet|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
     Restart|Enter$|Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|Vpn|Host:|Down$|Up$|Left$|Right$|
     \w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
-    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|GB|\{\}|×|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
+    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
     re.VERBOSE,
 )
 
 # The program puts these together from two texts.
 COMPOSED = {
+    "{} TB": "TB",
+    "{} MB": "MB",
     "{}, not connected": "not connected",
     "{}, ready to pair": "ready to pair",
     "{}, connected": "connected",

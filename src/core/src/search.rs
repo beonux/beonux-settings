@@ -133,7 +133,12 @@ fn search_in(language: &Language, text: &str) -> Vec<Found> {
         .chain(settings)
         .filter(|((hits, _), _)| *hits > 0)
         .collect();
-    found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    // Of two that fit as well, the shorter title says more of what was asked.
+    let length = |found: &Found| match found {
+        Found::Page(p) => split(&language.say(p.title)).len(),
+        Found::Setting(s) => split(&language.say(s.title)).len(),
+    };
+    found.sort_by_key(|(score, what)| (std::cmp::Reverse(*score), length(what)));
     found.into_iter().map(|(_, found)| found).collect()
 }
 
@@ -143,7 +148,8 @@ pub fn catalogue() -> String {
 }
 
 fn catalogue_in(language: &Language) -> String {
-    let line = |title: &str, about: &str, words: &str, page: &str| {
+    // The name of a setting stays English, so that it opens in every language.
+    let line = |title: &str, about: &str, words: &str, page: &str, setting: &str| {
         let part = |(key, value): (&str, &str)| format!("{}:{}", quote(key), quote(value));
         let [title, about, words] = both(language, title, about, words);
         let parts = [
@@ -151,12 +157,13 @@ fn catalogue_in(language: &Language) -> String {
             ("about", &about),
             ("words", &words),
             ("page", page),
+            ("setting", setting),
         ];
         format!("{{{}}}", parts.map(part).join(","))
     };
     let pages = PAGES.iter().filter(|p| p.ready);
-    let pages = pages.map(|p| line(p.title, p.about, p.words, p.id));
-    let settings = pages::settings().map(|s| line(s.title, s.about, s.words, s.page));
+    let pages = pages.map(|p| line(p.title, p.about, p.words, p.id, ""));
+    let settings = pages::settings().map(|s| line(s.title, s.about, s.words, s.page, s.title));
     format!(
         "[{}]",
         pages.chain(settings).collect::<Vec<_>>().join(",\n")
@@ -184,6 +191,10 @@ mod tests {
         for item in all.items() {
             let page = item.get("page").and_then(|p| p.text()).unwrap();
             assert!(find(page).is_some(), "{page}");
+            // The desktop opens the app with these two words.
+            let setting = item.get("setting").and_then(|s| s.text()).unwrap();
+            let there = pages::settings().any(|s| s.title == setting && s.page == page);
+            assert!(setting.is_empty() || there, "{setting}");
             assert!(!item.get("title").and_then(|t| t.text()).unwrap().is_empty());
         }
     }

@@ -49,12 +49,19 @@ thread_local! {
     static OPEN: RefCell<Option<Rc<Window>>> = const { RefCell::new(None) };
 }
 
-/// Show the window, at a page if one is given.
-pub fn present(app: &gtk::Application, page: Option<&str>) {
+/// Show the window, at a page and a setting of it if they are given.
+pub fn present(app: &gtk::Application, page: Option<&str>, setting: Option<&str>) {
     let open = OPEN.with_borrow_mut(|open| open.get_or_insert_with(|| Window::new(app)).clone());
     let page = page.and_then(catalogue::find);
     if page.is_some() || open.page.get().is_none() {
         open.show(page.unwrap_or_else(first), page.is_some());
+    }
+    if page.is_some() {
+        // Page Down and End move the page at once, and Return changes nothing yet.
+        open.scroll.grab_focus();
+    }
+    if let Some(title) = setting {
+        open.go_to(title);
     }
     open.window.present();
 }
@@ -196,6 +203,7 @@ impl Window {
             .update_property(&[gtk::accessible::Property::Label(&say("Back to the list"))]);
         self.main
             .append(&gtk::WindowHandle::builder().child(&head).build());
+        self.scroll.set_focusable(true);
         self.scroll.set_child(Some(&self.body.all));
         self.main.append(&self.scroll);
         self.main.append(&self.backend.message);
@@ -353,6 +361,24 @@ impl Window {
         });
     }
 
+    /// Show a setting of the open page, and put the focus on it. A new page knows its
+    /// sizes a moment later.
+    fn go_to(&self, title: &str) {
+        let Some(control) = self.body.control(title) else {
+            return;
+        };
+        let (window, page) = (self.window.clone(), self.body.all.clone());
+        let bar = self.scroll.vadjustment();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(100), move || {
+            control.child_focus(gtk::DirectionType::TabForward);
+            gtk::prelude::GtkWindowExt::set_focus_visible(&window, true);
+            if let Some(place) = control.compute_bounds(&page) {
+                let (top, end) = (f64::from(place.y()), f64::from(place.y() + place.height()));
+                bar.clamp_page(top - 89.0, end + 89.0);
+            }
+        });
+    }
+
     /// Show what a search finds, or the page again when the field is empty.
     fn show_results(self: &Rc<Self>, text: &str) {
         let searching = !text.trim().is_empty();
@@ -427,8 +453,8 @@ impl Window {
             this.searched.set(false);
             this.find.set_text("");
             this.show(page, true);
-            if let Some(control) = setting.and_then(|title| this.body.control(title)) {
-                control.child_focus(gtk::DirectionType::TabForward);
+            if let Some(title) = setting {
+                this.go_to(title);
             }
         });
         list

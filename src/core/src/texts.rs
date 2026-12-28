@@ -74,7 +74,14 @@ impl Language {
             if known < gap {
                 out.replace_range(known..known + KNOWN.len(), &self.say(part));
             } else if gap < usize::MAX {
-                out.replace_range(gap..gap + GAP.len(), part);
+                // The only other language writes 4,8 where English writes 4.8.
+                let number = part.parse::<f64>().is_ok();
+                let part = if number {
+                    part.replace('.', ",")
+                } else {
+                    (*part).to_owned()
+                };
+                out.replace_range(gap..gap + GAP.len(), &part);
             }
         }
         out
@@ -147,6 +154,23 @@ mod tests {
     fn a_printer_that_is_used_first_is_said_in_two_pieces() {
         let said = Language::new("fr_FR.UTF-8").say("Used first. Ready");
         assert_eq!(said, "Par défaut. Prête");
+    }
+
+    #[test]
+    fn a_size_has_its_french_unit_and_comma() {
+        let french = french();
+        for (english, said) in [
+            ("4 GB", "4 Go"),
+            ("4.0 GB free of 4.8 GB", "4,0 Go libres sur 4,8 Go"),
+            ("1.0 TB", "1,0 To"),
+            ("512 MB", "512 Mo"),
+            (
+                "0.0.1 is the only version here.",
+                "0.0.1 est la seule version ici.",
+            ),
+        ] {
+            assert_eq!(french.say(english), said);
+        }
     }
 
     #[test]

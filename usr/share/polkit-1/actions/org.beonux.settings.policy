@@ -58,6 +58,32 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">names</annotate>
   </action>
+  <action id="org.beonux.settings.computer-name">
+    <description>Name this computer</description>
+    <description xml:lang="fr">Donner un nom à cet ordinateur</description>
+    <message>An administrator has to allow a new name for this computer.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser un nouveau nom pour cet ordinateur.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">computer-name</annotate>
+  </action>
+  <action id="org.beonux.settings.language">
+    <description>Choose the language of this computer</description>
+    <description xml:lang="fr">Choisir la langue de cet ordinateur</description>
+    <message>An administrator has to allow another language for this computer.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser une autre langue pour cet ordinateur.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">language</annotate>
+  </action>
   <action id="org.beonux.settings.version">
     <description>Install a new version of Beonux, keep it, or go back to the one before</description>
     <description xml:lang="fr">Installer une nouvelle version de Beonux, la garder, ou revenir à la précédente</description>
