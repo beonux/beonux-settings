@@ -49,6 +49,12 @@ def sources():
     return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs"})
 
 
+def titles():
+    """What the shortcuts of a new account are called on their page."""
+    keys = (ROOT / "usr/share/beonux/niri/config.kdl").read_text(encoding="utf-8")
+    return set(re.findall(r'hotkey-overlay-title="([^"]+)"', keys))
+
+
 def table():
     """English and French."""
     lines = TABLE.read_text(encoding="utf-8").splitlines()
@@ -75,12 +81,12 @@ class TextTests(unittest.TestCase):
             for text in texts(file)
             if FOR_PEOPLE.match(text) and not NOT_FOR_PEOPLE.match(text) and text not in known and not has_gap_for(text, known)
         }
-        self.assertEqual(sorted(missing), [])
+        self.assertEqual(sorted(missing | (titles() - set(known))), [])
 
     def test_the_table_holds_nothing_that_is_gone(self):
         """A text that the program no longer has."""
         files = [*sources(), *(ROOT / "src/core/src/cards").glob("*.rs")]
-        said = "\n".join(text for file in files for text in texts(file))
+        said = "\n".join([*(text for file in files for text in texts(file)), *titles()])
         gone = [
             english
             for english in table()
