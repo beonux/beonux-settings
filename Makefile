@@ -7,6 +7,7 @@ DESTDIR ?=
 check:
 	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
+	@python3 scripts/check-name.py
 	@python3 scripts/check-settings.py
 	@python3 scripts/check-deps.py
 	@bash -n usr/libexec/beonux-first-login
