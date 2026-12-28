@@ -31,8 +31,6 @@ struct Window {
     /// Where a narrow window shows what a search found.
     results: gtk::ScrolledWindow,
     main: gtk::Box,
-    /// The window buttons above the page, for when the list is hidden.
-    buttons: gtk::WindowHandle,
     back: gtk::Button,
     title: gtk::Label,
     about: gtk::Label,
@@ -83,41 +81,6 @@ fn account() -> gtk::Box {
     line.append(&logo);
     line.append(&two_lines(name, "Signed in", "name"));
     line
-}
-
-/// The red, yellow and green buttons.
-fn lights() -> gtk::WindowHandle {
-    let lights = gtk::Box::builder()
-        .spacing(8)
-        .margin_start(21)
-        .margin_top(13)
-        .css_classes(["lights"])
-        .build();
-    for (class, icon, name, action) in [
-        ("close", "window-close-symbolic", "Close", "window.close"),
-        (
-            "shrink",
-            "window-minimize-symbolic",
-            "Minimise",
-            "window.minimize",
-        ),
-        (
-            "grow",
-            "window-maximize-symbolic",
-            "Fill the screen",
-            "window.toggle-maximized",
-        ),
-    ] {
-        let button = gtk::Button::builder()
-            .icon_name(icon)
-            .tooltip_text(name)
-            .action_name(action)
-            .css_classes([class])
-            .build();
-        button.update_property(&[gtk::accessible::Property::Label(name)]);
-        lights.append(&button);
-    }
-    gtk::WindowHandle::builder().child(&lights).build()
 }
 
 /// One line of the list. Its description is at the top of the page and in the tooltip.
@@ -175,7 +138,6 @@ impl Window {
             list: gtk::ListBox::builder().css_classes(["pages"]).build(),
             side: gtk::Box::new(gtk::Orientation::Vertical, 13),
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
-            buttons: lights(),
             back: gtk::Button::builder()
                 .icon_name("go-previous-symbolic")
                 .css_classes(["plain"])
@@ -204,7 +166,7 @@ impl Window {
         self.side.add_css_class("side");
         // What is inside may grow, but the list keeps its width.
         self.side.set_hexpand(false);
-        self.side.append(&lights());
+        self.find.set_margin_top(13);
         self.find.set_margin_start(13);
         self.find.set_margin_end(13);
         self.side.append(&self.find);
@@ -231,8 +193,6 @@ impl Window {
         head.append(&names);
         self.back
             .update_property(&[gtk::accessible::Property::Label("Back to the list")]);
-        self.buttons.set_visible(false);
-        self.main.append(&self.buttons);
         self.main
             .append(&gtk::WindowHandle::builder().child(&head).build());
         self.scroll.set_child(Some(&self.body.all));
@@ -358,7 +318,6 @@ impl Window {
         self.side.set_visible(!narrow || !page);
         self.main.set_visible(!narrow || page);
         self.back.set_visible(narrow);
-        self.buttons.set_visible(narrow);
     }
 
     fn head(&self, title: &str, about: &str) {

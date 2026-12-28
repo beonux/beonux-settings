@@ -35,3 +35,4 @@ All notable changes to this project will be documented in this file.
 - Follow standards v0.0.27. Diagrams say what they show, in light and dark, and a check keeps them so.
 - Make the search list again when the permissions change. A folder that a person closed stayed in the results, and the text of its files stayed on the disk.
 - Cover every line of every Python script with a test.
+- Take the red, yellow and green buttons out of the window. Hold Super, or rest the pointer on its top edge, for what a window offers.
