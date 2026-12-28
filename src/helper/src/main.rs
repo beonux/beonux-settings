@@ -11,7 +11,7 @@
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
 //! beonux-settings-helper names private|network
-//! beonux-settings-helper version keep|back
+//! beonux-settings-helper version try|keep|back
 //! ```
 
 use std::fs;
@@ -52,7 +52,8 @@ fn act(words: &[&str]) -> Done {
             "/usr/local/bin/beonux-update",
             &[versions::wanted(way)?],
             "",
-        ),
+        )
+        .map_err(|said| versions::reason(&said)),
         _ => Err("This is not something the helper does.".to_owned()),
     }
 }

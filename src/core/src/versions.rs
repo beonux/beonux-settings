@@ -88,15 +88,30 @@ impl Versions {
 /// The words for `beonux-update`, for a word that came from outside.
 pub fn wanted(word: &str) -> Result<&'static str, String> {
     match word {
+        "try" => Ok("--try-once"),
         "keep" => Ok("--keep"),
         "back" => Ok("--return-previous"),
-        _ => Err("Say whether to keep this version or to go back.".to_owned()),
+        _ => Err("Say whether to try a new version, to keep this one or to go back.".to_owned()),
     }
+}
+
+/// Why `beonux-update` failed, as a person reads it: without the program's
+/// name and its mark.
+pub fn reason(said: &str) -> String {
+    let (_, words) = said.rsplit_once("[ERROR] ").unwrap_or(("", said));
+    words.to_owned()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reason_has_no_name_of_a_program() {
+        let said = "/usr/local/bin/beonux-update: [ERROR] No update was found.";
+        assert_eq!(reason(said), "No update was found.");
+        assert_eq!(reason("It could not start."), "It could not start.");
+    }
 
     /// A variable as the firmware keeps it.
     fn variable(names: &[&str]) -> Vec<u8> {
@@ -184,6 +199,7 @@ mod tests {
 
     #[test]
     fn only_two_words_reach_the_program() {
+        assert_eq!(wanted("try"), Ok("--try-once"));
         assert_eq!(wanted("keep"), Ok("--keep"));
         assert_eq!(wanted("back"), Ok("--return-previous"));
         assert!(wanted("--efi").is_err());

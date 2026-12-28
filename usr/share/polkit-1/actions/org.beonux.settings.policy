@@ -51,7 +51,7 @@
     <annotate key="org.freedesktop.policykit.exec.argv1">names</annotate>
   </action>
   <action id="org.beonux.settings.version">
-    <description>Keep this version of Beonux, or go back to the one before</description>
+    <description>Install a new version of Beonux, keep it, or go back to the one before</description>
     <message>An administrator has to choose the version of Beonux that starts.</message>
     <defaults>
       <allow_any>no</allow_any>
