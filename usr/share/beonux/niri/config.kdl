@@ -77,8 +77,6 @@ overview {
     backdrop-color "#0d0d18"
 }
 
-screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d at %H.%M.%S.png"
-
 window-rule {
     match app-id="^kitty$"
     opacity 0.88
@@ -123,15 +121,15 @@ environment {
 // Nothing is started here: dms.service comes with graphical-session.target and draws the wallpaper.
 
 binds {
-    Mod+Return { spawn "kitty"; }
-    Mod+T { spawn "kitty"; }
-    Mod+Space hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
-    Mod+D hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
-    Mod+Tab hotkey-overlay-title="Overview" { toggle-overview; }
-    Mod+A hotkey-overlay-title="Control centre" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
-    Mod+N hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
-    Mod+V hotkey-overlay-title="Clipboard" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
-    Mod+E hotkey-overlay-title="Files" { spawn "nautilus" "--new-window"; }
+    Mod+Return repeat=false { spawn "kitty"; }
+    Mod+T repeat=false { spawn "kitty"; }
+    Mod+Space repeat=false hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    Mod+D repeat=false hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    Mod+Tab repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
+    Mod+A repeat=false hotkey-overlay-title="Control centre" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
+    Mod+N repeat=false hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
+    Mod+V repeat=false hotkey-overlay-title="Clipboard" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
+    Mod+E repeat=false hotkey-overlay-title="Files" { spawn "nautilus" "--new-window"; }
     Mod+Q { close-window; }
 
     Mod+H { focus-column-left; }
@@ -144,8 +142,8 @@ binds {
     Mod+Shift+J { move-window-down; }
     Mod+Shift+K { move-window-up; }
 
-    Mod+R { switch-preset-column-width; }
-    Mod+F { maximize-column; }
+    Mod+R repeat=false { switch-preset-column-width; }
+    Mod+F repeat=false { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
 
     Mod+1 { focus-workspace 1; }
@@ -154,23 +152,37 @@ binds {
     Mod+4 { focus-workspace 4; }
     Mod+5 { focus-workspace 5; }
 
-    Print { screenshot; }
-    Ctrl+Print { screenshot-screen; }
-    Alt+Print { screenshot-window; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+
+    // The shell takes the pictures, and keeps them in Pictures/Screenshots.
+    Print repeat=false hotkey-overlay-title="Take a picture of a part of the screen" { spawn "dms" "screenshot" "region"; }
+    Ctrl+Print repeat=false hotkey-overlay-title="Take a picture of the screen" { spawn "dms" "screenshot" "full"; }
+    Alt+Print repeat=false hotkey-overlay-title="Take a picture of the window" { spawn "dms" "screenshot" "window"; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "increment" "5"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "decrement" "5"; }
-    XF86AudioMute allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "mute"; }
+    XF86AudioMute repeat=false allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "mute"; }
+    XF86AudioMicMute repeat=false allow-when-locked=true hotkey-overlay-title="Microphone on or off" { spawn "dms" "ipc" "call" "audio" "micmute"; }
+    XF86AudioPlay repeat=false allow-when-locked=true hotkey-overlay-title="Play or pause" { spawn "dms" "ipc" "call" "mpris" "playPause"; }
+    XF86AudioNext repeat=false allow-when-locked=true hotkey-overlay-title="Next track" { spawn "dms" "ipc" "call" "mpris" "next"; }
+    XF86AudioPrev repeat=false allow-when-locked=true hotkey-overlay-title="Previous track" { spawn "dms" "ipc" "call" "mpris" "previous"; }
     XF86MonBrightnessUp { spawn "dms" "ipc" "call" "brightness" "increment" "5" ""; }
     XF86MonBrightnessDown { spawn "dms" "ipc" "call" "brightness" "decrement" "5" ""; }
 
-    Ctrl+Alt+Delete hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
-    Mod+Shift+E { quit; }
+    Ctrl+Alt+Delete repeat=false hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
+    // Signing out ends every app, so a key only opens the menu that asks.
+    Mod+Shift+E repeat=false hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
+    Mod+Escape repeat=false hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
 }
 
 // What you choose in Settings. A missing file is fine.
 // The files in dms/ come from the shell and those in beonux/ from System Settings.
 // For most settings the later file wins. For a display the first one does.
+include optional=true "dms/colors.kdl"
 include optional=true "dms/input.kdl"
 include optional=true "dms/cursor.kdl"
 include optional=true "dms/binds.kdl"
