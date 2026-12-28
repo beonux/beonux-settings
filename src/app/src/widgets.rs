@@ -170,6 +170,7 @@ impl Body {
         let list = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
             .css_classes(["card"])
+            .overflow(gtk::Overflow::Hidden)
             .build();
         let heading = two_lines(&say(name), &say(about), "heading");
         heading.set_margin_start(21);
