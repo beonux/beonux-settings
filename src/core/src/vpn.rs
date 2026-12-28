@@ -271,7 +271,10 @@ mod tests {
         }
         let network = tunnel.network("vpn-office", "Office\nAddress=1.2.3.4/5");
         assert!(network.contains("Address=10.8.0.2/24\nAddress=fd00::2/64\nDNS=10.8.0.1\n"));
-        assert!(network.contains("\nDNSOverTLS=no\n"), "also with private lookups on");
+        assert!(
+            network.contains("\nDNSOverTLS=no\n"),
+            "also with private lookups on"
+        );
         assert_eq!(title(&network), Some("OfficeAddress=1.2.3.4/5"));
         assert!(!network.contains("yAnz5TF"), "anybody may read this file");
     }

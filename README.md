@@ -166,7 +166,7 @@ When you connect to a compatible server, the SSH client prefers `mlkem768x25519-
 
 ## Configuration
 
-**Search and local answers.** The search tool uses a SQLite FTS5 index at `~/.local/share/beonux/search.db`. Review `.aiignore` and your policy before indexing personal documents. In a configured Zsh session, **Shift + Tab** suggests a command. Read it before pressing Enter. Suggestions and answers come from [beonux-ai](https://github.com/beonux/beonux-ai), which is off until you turn it on.
+**Search and local answers.** Search for files comes from [beonux-core](https://github.com/beonux/beonux-core). It reads no file before you switch on "Read your files" on the page Beonux AI, and leaves out what `.aiignore` names. In a configured Zsh session, **Shift + Tab** suggests a command. Read it before pressing Enter. Suggestions and answers come from [beonux-ai](https://github.com/beonux/beonux-ai), which is off until you turn it on.
 
 Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
 

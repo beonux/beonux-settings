@@ -60,20 +60,10 @@ pub(super) const CARDS: &[Card] = &[
                 text: set(
                     "launcher",
                     "Files in results",
-                    "Show files beside apps",
+                    "Show files beside apps, when Beonux AI may read your files",
                     "documents search",
                 ),
                 key: "dankLauncherV2IncludeFilesInAll",
-                kind: Kind::Switch,
-            },
-            Entry {
-                text: set(
-                    "launcher",
-                    "Folders in results",
-                    "Show folders beside apps",
-                    "directories search",
-                ),
-                key: "dankLauncherV2IncludeFoldersInAll",
                 kind: Kind::Switch,
             },
             Entry {
