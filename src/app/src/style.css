@@ -1,4 +1,5 @@
 /* Sizes are golden steps: 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 29 for text. A line is 1. */
+/* A finger needs 44: what is pressed is 34 high with 5 above and below. */
 /* Every part inherits the font. A rule for "*" would outrank the classes below. */
 window.beonux {
   font-family: "Beonux Sans";
@@ -24,7 +25,7 @@ window.beonux {
 
 entry.find, passwordentry.find {
   min-height: 34px;
-  padding: 0 8px;
+  padding: 5px 8px;
   border: 1px solid var(--bx-edge);
   border-radius: 8px;
   background: var(--bx-raised);
@@ -38,7 +39,7 @@ entry.find:focus-within, passwordentry.find:focus-within { outline: 2px solid va
 list.pages { background: none; }
 list.pages > row {
   min-height: 34px;
-  padding: 0 8px;
+  padding: 5px 8px;
   border-radius: 8px;
   color: var(--bx-text);
   outline: none;
@@ -68,7 +69,7 @@ list.card, box.card {
 }
 list.card > row { min-height: 55px; padding: 0 21px; background: none; color: var(--bx-text); }
 list.card > row + row { border-top: 1px solid var(--bx-rim); }
-list.card > row.found:hover { background: var(--bx-raised); }
+list.card > row.found:hover, list.card > row.activatable:hover { background: var(--bx-raised); }
 
 switch { background: transparent; border: 1px solid var(--bx-edge); border-radius: 13px; box-shadow: none; }
 switch > slider { background: var(--bx-edge); box-shadow: none; border: none; min-width: 21px; min-height: 21px; margin: 2px; }
@@ -76,7 +77,7 @@ switch:checked { background: var(--bx-accent); border-color: var(--bx-accent); }
 switch:checked > slider { background: var(--bx-ink); }
 switch > image { color: transparent; }
 
-scale { padding: 8px 0; }
+scale { padding: 21px 0; }
 scale > trough { min-height: 3px; border-radius: 2px; background: var(--bx-edge); border: none; }
 scale > trough > highlight { min-width: 3px; min-height: 3px; margin: 0; background: var(--bx-accent); border: none; border-radius: 2px; }
 scale > trough > slider {
@@ -85,20 +86,21 @@ scale > trough > slider {
   background: var(--bx-raised); box-shadow: none;
 }
 
-.choice { border: 1px solid var(--bx-edge); border-radius: 8px; padding: 5px; background: var(--bx-raised); }
+.choice { border: 1px solid var(--bx-edge); border-radius: 8px; padding: 2px; background: var(--bx-raised); }
 .choice button {
-  min-height: 21px; padding: 0 13px; border: none; border-radius: 5px;
+  min-height: 34px; min-width: 21px; padding: 5px 13px; border: none; border-radius: 5px;
   background: none; box-shadow: none; color: var(--bx-text); font-size: 13px; font-weight: 500;
 }
 .choice button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
 
 dropdown > button, button.plain, button.main {
-  min-height: 34px; padding: 0 13px; border: 1px solid var(--bx-edge); border-radius: 8px;
+  min-height: 34px; padding: 5px 13px; border: 1px solid var(--bx-edge); border-radius: 8px;
   background: var(--bx-raised); color: var(--bx-text); box-shadow: none; font-weight: 500;
 }
 button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
 popover > contents { background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
 popover listview { background: none; color: var(--bx-text); }
+popover listview > row { min-height: 34px; padding: 5px 13px; }
 popover listview > row:selected, popover listview > row:hover { background: var(--bx-accent); color: var(--bx-ink); }
 popover listview > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 switch:focus-visible, scale:focus-visible > trough > slider, .choice button:focus-visible,

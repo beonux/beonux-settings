@@ -139,7 +139,6 @@ impl Display {
             return vec![self.request("\"Off\"")];
         };
         let refresh = f64::from(mode.refresh) / 1000.0;
-        let (x, y) = self.position;
         vec![
             self.request("\"On\""),
             self.request(&format!(
@@ -148,10 +147,15 @@ impl Display {
             )),
             self.request(&format!("{{\"Scale\":{{\"scale\":{{\"Specific\":{}}}}}}}", number(self.scale))),
             self.request(&format!("{{\"Transform\":{{\"transform\":\"{}\"}}}}", TURNS[self.turn].0)),
-            self.request(&format!(
-                "{{\"Position\":{{\"position\":{{\"Specific\":{{\"x\":{x},\"y\":{y}}}}}}}}}"
-            )),
+            self.place(),
         ]
+    }
+
+    fn place(&self) -> String {
+        let (x, y) = self.position;
+        self.request(&format!(
+            "{{\"Position\":{{\"position\":{{\"Specific\":{{\"x\":{x},\"y\":{y}}}}}}}}}"
+        ))
     }
 
     fn node(&self) -> Node {
@@ -228,6 +232,15 @@ pub fn places(all: &[Display], which: usize) -> Vec<(String, (i64, i64))> {
         }
     }
     found
+}
+
+/// The requests that give one display its settings. The others hear their own
+/// place first: a place only counts when every display has one.
+pub fn requests(all: &[Display], which: usize) -> Vec<String> {
+    let others = all.iter().enumerate();
+    let others = others.filter(|(i, d)| *i != which && d.mode.is_some());
+    let places = others.map(|(_, other)| other.place());
+    places.chain(all[which].requests()).collect()
 }
 
 /// Put the current displays in the file and keep those that are not plugged in.
@@ -333,6 +346,28 @@ mod tests {
         assert_eq!(
             place.get("Specific").unwrap().get("x").unwrap().number(),
             Some(1920.0)
+        );
+    }
+
+    #[test]
+    fn a_change_tells_the_others_their_place_first() {
+        let all = [
+            screen("A", (1920, 1080), 1.0, (0, 0)),
+            screen("B", (1280, 800), 1.0, (-1280, 0)),
+            Display {
+                mode: None,
+                ..screen("C", (800, 600), 1.0, (9, 9))
+            },
+        ];
+        let told = requests(&all, 1);
+        assert_eq!(
+            told[0],
+            r#"{"Output":{"output":"A","action":{"Position":{"position":{"Specific":{"x":0,"y":0}}}}}}"#
+        );
+        assert_eq!(
+            told[1..],
+            all[1].requests(),
+            "and one that is off hears nothing"
         );
     }
 

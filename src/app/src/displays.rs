@@ -13,7 +13,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::{self, Backend};
-use crate::widgets::{choice, list, list_said, switch, Body};
+use crate::widgets::{list, list_said, switch, Body};
 use crate::{question, shell};
 
 /// What the page needs to build itself again after a change.
@@ -138,13 +138,15 @@ fn show_place(page: &Rc<Page>, place: usize, group: &gtk::ListBox) {
 fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode) {
     let (display, body) = (&page.now[place], &page.body);
     let scale = SCALES.iter().position(|s| (s - display.scale).abs() < 0.01);
-    let names = SCALES.map(|s| format!("{s}×"));
-    let to = change(page, place, |d, i: usize| d.scale = SCALES[i]);
-    body.row(
-        group,
-        "Scale",
-        &choice(&names.each_ref().map(String::as_str), scale, to),
-    );
+    let mut scales = SCALES.to_vec();
+    if scale.is_none() {
+        scales.push(display.scale);
+    }
+    let names: Vec<_> = scales.iter().map(|s| format!("{s}×")).collect();
+    let names: Vec<_> = names.iter().map(String::as_str).collect();
+    let now = scale.unwrap_or(SCALES.len()) as u32;
+    let to = change(page, place, move |d, i: usize| d.scale = scales[i]);
+    body.row(group, "Scale", &list(&names, now, to));
 
     let all = sizes(display);
     let names: Vec<_> = all.iter().map(|(w, h)| format!("{w} × {h}")).collect();
@@ -183,7 +185,7 @@ fn attempt(page: &Rc<Page>, place: usize, new: Vec<Display>) {
             .tell(Err("One display has to stay on.".to_owned()));
         return refresh(page);
     }
-    let guard = match start(&page.now[place]) {
+    let guard = match start(&displays::requests(&page.now, place)) {
         Ok(guard) => guard,
         Err(reason) => {
             refresh(page);
@@ -191,7 +193,7 @@ fn attempt(page: &Rc<Page>, place: usize, new: Vec<Display>) {
             return page.backend.tell(Err(reason));
         }
     };
-    match send(&new[place]) {
+    match send(displays::requests(&new, place)) {
         Ok(()) => ask(page, new, guard),
         Err(reason) => {
             drop(guard.1);
@@ -203,19 +205,19 @@ fn attempt(page: &Rc<Page>, place: usize, new: Vec<Display>) {
 }
 
 /// Start the guard with the old settings. Closing its pipe makes it go back at once.
-fn start(old: &Display) -> std::io::Result<(Child, ChildStdin)> {
+fn start(old: &[String]) -> std::io::Result<(Child, ChildStdin)> {
     let mut command = Command::new(std::env::current_exe()?);
     let mut child = command.arg("guard").stdin(Stdio::piped()).spawn()?;
     let pipe = child.stdin.take();
     let mut pipe = pipe.ok_or(std::io::ErrorKind::BrokenPipe)?;
-    guard::arm(&mut pipe, &old.requests())?;
+    guard::arm(&mut pipe, old)?;
     Ok((child, pipe))
 }
 
-fn send(new: &Display) -> Result<(), String> {
+fn send(new: Vec<String>) -> Result<(), String> {
     let socket = backend::socket().ok_or("The window manager is not there.")?;
-    let mut requests = new.requests().into_iter();
-    requests.try_for_each(|request| niri::ask(&socket, &request).map(drop))
+    new.into_iter()
+        .try_for_each(|request| niri::ask(&socket, &request).map(drop))
 }
 
 /// Wait until the guard has gone back, then show the displays as they are.
@@ -230,13 +232,18 @@ fn go_back(page: &Rc<Page>, mut child: Child) {
     });
 }
 
-/// Show the page again from what niri reports.
+/// Show the page again from what niri reports. The keyboard stays on the same
+/// setting, or Enter would change another one.
 fn refresh(page: &Rc<Page>) {
     let (backend, body) = (page.backend.clone(), page.body.clone());
     // The control that asked is still at work, so wait until it is done.
     glib::idle_add_local_once(move || {
+        let used = body.in_use();
         body.clear();
         build(&backend, &body);
+        if let Some(control) = used.and_then(|(title, at)| body.nth_control(title, at)) {
+            control.grab_focus();
+        }
     });
 }
 

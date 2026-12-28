@@ -144,9 +144,25 @@ impl Body {
 
     /// The control of a setting.
     pub fn control(&self, title: &str) -> Option<gtk::Widget> {
+        self.nth_control(title, 0)
+    }
+
+    /// The control of a setting that the page has more than once, by its number.
+    pub fn nth_control(&self, title: &str, at: usize) -> Option<gtk::Widget> {
         let controls = self.controls.borrow();
-        let found = controls.iter().find(|(name, _)| *name == title);
-        found.map(|(_, control)| control.clone())
+        let mut found = controls.iter().filter(|(name, _)| *name == title);
+        found.nth(at).map(|(_, control)| control.clone())
+    }
+
+    /// The setting that has the keyboard, and its number among those of the same title.
+    pub fn in_use(&self) -> Option<(&'static str, usize)> {
+        let focus = self.all.root()?.focus()?;
+        let controls = self.controls.borrow();
+        let has = |control: &gtk::Widget| *control == focus || focus.is_ancestor(control);
+        let place = controls.iter().position(|(_, control)| has(control))?;
+        let title = controls[place].0;
+        let before = controls[..place].iter().filter(|(name, _)| *name == title);
+        Some((title, before.count()))
     }
 
     /// Start a group of settings.
@@ -182,6 +198,15 @@ impl Body {
             .focusable(false)
             .build();
         list.append(&row);
+        // A switch is small: a finger may press anywhere on its line.
+        if let Some(switch) = control.dynamic_cast_ref::<gtk::Switch>().cloned() {
+            row.set_activatable(true);
+            list.connect_row_activated(move |_, pressed| {
+                if *pressed == row {
+                    switch.activate();
+                }
+            });
+        }
         let entry = (setting.title, control.clone().upcast());
         self.controls.borrow_mut().push(entry);
     }
