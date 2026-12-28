@@ -15,13 +15,19 @@ const WHOLE: &str = "The whole screen";
 const DISPLAY: &str = "video-display";
 
 /// The lines of the list that can be chosen. A window may have any title, also
-/// one with a line of its own in it; what is no whole entry is left out.
+/// one with a line of its own in it; what is no whole entry is left out. The
+/// windows come first, so that a hasty Return does not show everything.
 pub fn choices(list: &str) -> Vec<&str> {
     let is_one = |line: &&str| {
         let window = || line.starts_with(WINDOW) && line.ends_with(')') && line.contains(" (");
         line.starts_with(SCREEN) || window()
     };
-    list.lines().filter(is_one).collect()
+    let (screens, mut all): (Vec<_>, Vec<_>) = list
+        .lines()
+        .filter(is_one)
+        .partition(|line| line.starts_with(SCREEN));
+    all.extend(screens);
+    all
 }
 
 /// The rows for the launcher, in the order of `choices`. `windows` is what the
@@ -94,16 +100,16 @@ mod tests {
         let all = shown(LIST, &windows());
         let want = [
             (
-                "Monitor: eDP-1 Built-in display",
-                "display|THE WHOLE SCREEN\nEVERYTHING ON IT, ALSO ALERTS|icon|video-display",
-            ),
-            (
                 "Window: Notes (draft) (b7f3)",
                 "display|Notes (draft)\nTHIS WINDOW AND NOTHING ELSE|icon|org.gnome.TextEditor",
             ),
             (
                 "Window:  (c1)",
                 "display|kitty\nTHIS WINDOW AND NOTHING ELSE|icon|kitty",
+            ),
+            (
+                "Monitor: eDP-1 Built-in display",
+                "display|THE WHOLE SCREEN\nEVERYTHING ON IT, ALSO ALERTS|icon|video-display",
             ),
         ];
         assert_eq!(
