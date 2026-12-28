@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 56] = [
+pub(crate) const SETTINGS: [Setting; 57] = [
     set(
         "ai",
         "Read your files",
@@ -160,6 +160,12 @@ pub(crate) const SETTINGS: [Setting; 56] = [
         "Software update",
         "New versions of Beonux and your apps",
         "upgrade version latest",
+    ),
+    set(
+        "general",
+        "Your version",
+        "Keep an update, or go back to the version before",
+        "rollback previous undo trial restore",
     ),
     set(
         "general",

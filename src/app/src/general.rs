@@ -1,20 +1,21 @@
 //! The General page: this computer, its updates, its place and the apps it opens.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use beonux_settings_core::computer;
 use beonux_settings_core::json::Value;
+use beonux_settings_core::versions::{self, Versions};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
-use crate::service::{act, change, run, state, watch};
+use crate::service::{act, as_administrator, change, repeat, run, state, watch};
 use crate::shell;
-use crate::widgets::{list, missing, Body};
+use crate::widgets::{list, missing, plain, Body};
 
 /// The settings for apps, each with a kind of file or link the app opens.
 const OPENS: [(&str, &[&str]); 6] = [
@@ -146,6 +147,39 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
         }
     });
     watch(body, "sysupdate.getState", show);
+    version(backend, body, &group);
+}
+
+/// The version that runs, and the way to keep it or to leave it.
+fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
+    let look = || versions::read(Path::new(versions::FOLDER));
+    let Some(found) = look() else {
+        body.row(group, "Your version", &missing());
+        return;
+    };
+    let said = gtk::Label::builder().xalign(1.0).wrap(true).build();
+    let button = plain("");
+    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    both.append(&said);
+    both.append(&button);
+    body.row(group, "Your version", &both);
+    let way = Rc::new(std::cell::Cell::new(""));
+    let (to, asked) = (backend.clone(), way.clone());
+    button.connect_clicked(move |_| {
+        let words = ["version", asked.get()].map(str::to_owned).to_vec();
+        as_administrator(&to, words, String::new(), || ());
+    });
+    let show = move |found: Option<Versions>| {
+        let (text, offer) = found.unwrap_or_default().offer();
+        said.set_label(&text);
+        button.set_visible(offer.is_some());
+        if let Some((word, asks)) = offer {
+            button.set_label(word);
+            way.set(asks);
+        }
+    };
+    show(Some(found));
+    repeat(body, look, show);
 }
 
 /// A list of names whose choice changes the system.

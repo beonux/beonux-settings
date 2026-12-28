@@ -40,5 +40,6 @@ mod settings;
 pub mod shell;
 pub mod shortcuts;
 pub mod store;
+pub mod versions;
 pub mod vpn;
 pub mod windows;

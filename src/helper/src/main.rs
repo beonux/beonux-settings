@@ -11,6 +11,7 @@
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
 //! beonux-settings-helper names private|network
+//! beonux-settings-helper version keep|back
 //! ```
 
 use std::fs;
@@ -20,7 +21,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::{names, vpn};
+use beonux_settings_core::{names, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -47,6 +48,11 @@ fn act(words: &[&str]) -> Done {
         ["vpn", "remove", device] => remove_vpn(device),
         ["vpn-switch", device, way] => switch_vpn(device, way),
         ["names", who] => look_up(names::wanted(who)?),
+        ["version", way] => run(
+            "/usr/local/bin/beonux-update",
+            &[versions::wanted(way)?],
+            "",
+        ),
         _ => Err("This is not something the helper does.".to_owned()),
     }
 }
@@ -259,6 +265,7 @@ mod tests {
             &["vpn-switch", "eth0", "down"],
             &["vpn-switch", "vpn-nothere", "up"],
             &["names", "everyone"],
+            &["version", "--efi"],
         ] {
             assert!(act(words).is_err(), "{words:?}");
         }
