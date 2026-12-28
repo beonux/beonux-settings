@@ -1,5 +1,6 @@
 //! A group whose lines come from the computer, such as the networks near you.
 
+use beonux_settings_core::texts::say;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -13,7 +14,7 @@ pub type Press = Rc<dyn Fn()>;
 /// One line.
 #[derive(Clone, Default)]
 pub struct Line {
-    /// Its name.
+    /// Its name, as it is shown.
     pub name: String,
     /// What is said below it.
     pub about: String,
@@ -109,11 +110,11 @@ impl Rows {
 fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Button>) {
     let mut buttons = Vec::new();
     let across = gtk::Box::builder().spacing(13).build();
-    across.append(&two_lines(&line.name, &line.about, "name"));
+    across.append(&two_lines(&line.name, &say(&line.about), "name"));
     for (word, press) in &line.buttons {
-        let name = format!("{word} {}", line.name);
+        let name = format!("{} {}", say(word), line.name);
         let button = gtk::Button::builder()
-            .label(*word)
+            .label(say(word))
             .name(&name)
             .valign(gtk::Align::Center)
             .css_classes(["plain"])
@@ -128,7 +129,7 @@ fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Button>) {
         control.set_valign(gtk::Align::Center);
         control.update_property(&[
             gtk::accessible::Property::Label(&line.name),
-            gtk::accessible::Property::Description(&line.about),
+            gtk::accessible::Property::Description(&say(&line.about)),
         ]);
         across.append(control);
     }

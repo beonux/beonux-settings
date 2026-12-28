@@ -1,5 +1,6 @@
 //! The window: the list of pages beside the page.
 
+use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -79,14 +80,14 @@ fn account() -> gtk::Box {
         .margin_end(13)
         .build();
     line.append(&logo);
-    line.append(&two_lines(name, "Signed in", "name"));
+    line.append(&two_lines(name, &say("Signed in"), "name"));
     line
 }
 
 /// One line of the list. Its description is at the top of the page and in the tooltip.
 fn list_row(page: &Page) -> gtk::ListBoxRow {
     let name = gtk::Label::builder()
-        .label(page.title)
+        .label(say(page.title))
         .xalign(0.0)
         .ellipsize(gtk::pango::EllipsizeMode::End)
         .css_classes(["name"])
@@ -96,11 +97,11 @@ fn list_row(page: &Page) -> gtk::ListBoxRow {
     line.append(&name);
     let row = gtk::ListBoxRow::builder()
         .child(&line)
-        .tooltip_text(page.about)
+        .tooltip_text(say(page.about))
         .build();
     row.update_property(&[
-        gtk::accessible::Property::Label(page.title),
-        gtk::accessible::Property::Description(page.about),
+        gtk::accessible::Property::Label(&say(page.title)),
+        gtk::accessible::Property::Description(&say(page.about)),
     ]);
     row
 }
@@ -117,7 +118,7 @@ impl Window {
         let backend = Backend::new();
         let window = gtk::ApplicationWindow::builder()
             .application(app)
-            .title("System Settings")
+            .title(say("System Settings"))
             .default_width(SIZE.0)
             .default_height(SIZE.1)
             .decorated(false)
@@ -131,7 +132,7 @@ impl Window {
         };
         let this = Rc::new(Self {
             find: gtk::Entry::builder()
-                .placeholder_text("Search settings")
+                .placeholder_text(say("Search settings"))
                 .css_classes(["find"])
                 .primary_icon_name("edit-find-symbolic")
                 .build(),
@@ -192,7 +193,7 @@ impl Window {
         head.append(&self.back);
         head.append(&names);
         self.back
-            .update_property(&[gtk::accessible::Property::Label("Back to the list")]);
+            .update_property(&[gtk::accessible::Property::Label(&say("Back to the list"))]);
         self.main
             .append(&gtk::WindowHandle::builder().child(&head).build());
         self.scroll.set_child(Some(&self.body.all));
@@ -321,8 +322,8 @@ impl Window {
     }
 
     fn head(&self, title: &str, about: &str) {
-        self.title.set_label(title);
-        self.about.set_label(about);
+        self.title.set_label(&say(title));
+        self.about.set_label(&say(about));
     }
 
     /// Open a page. It is read from disk each time, and only one exists.
@@ -378,7 +379,7 @@ impl Window {
             let all = gtk::Box::new(gtk::Orientation::Vertical, 13);
             all.set_margin_start(21);
             all.set_margin_end(21);
-            all.append(&two_lines("Search", &about, "heading"));
+            all.append(&two_lines(&say("Search"), &say(&about), "heading"));
             all.append(&results);
             self.results.set_child(Some(&all));
         } else {
@@ -404,10 +405,14 @@ impl Window {
             let Some(page) = catalogue::find(id) else {
                 continue;
             };
-            let place = setting.map_or(String::new(), |_| format!("{}. ", page.title));
+            let place = setting.map_or(String::new(), |_| format!("{}. ", say(page.title)));
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 13);
             line.append(&tile(page));
-            line.append(&two_lines(title, &format!("{place}{about}"), "name"));
+            line.append(&two_lines(
+                &say(title),
+                &format!("{place}{}", say(about)),
+                "name",
+            ));
             line.append(&gtk::Image::from_icon_name("pan-end-symbolic"));
             let row = gtk::ListBoxRow::builder()
                 .child(&line)

@@ -12,6 +12,8 @@
 //! asked for each time and never kept. [`people`], [`computer`], [`printers`] and [`apps`]
 //! read what the system itself says.
 //!
+//! [`texts`] says all of it in the language of the person.
+//!
 //! System Settings is the only writer of the files in `~/.config/niri/beonux`.
 //! It never rewrites the person's own `config.kdl`; it only adds the three
 //! lines that load its files, once.
@@ -40,6 +42,7 @@ mod settings;
 pub mod shell;
 pub mod shortcuts;
 pub mod store;
+pub mod texts;
 pub mod versions;
 pub mod vpn;
 pub mod windows;

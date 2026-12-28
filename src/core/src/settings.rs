@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 57] = [
+pub(crate) const SETTINGS: [Setting; 58] = [
     set(
         "ai",
         "Read your files",
@@ -232,6 +232,12 @@ pub(crate) const SETTINGS: [Setting; 57] = [
         "Firewall",
         "Stops others from connecting to this computer",
         "security ports block",
+    ),
+    set(
+        "privacy",
+        "Private lookups",
+        "Cloudflare finds the addresses of websites, encrypted",
+        "dns names router cloudflare hotel",
     ),
     set(
         "users",

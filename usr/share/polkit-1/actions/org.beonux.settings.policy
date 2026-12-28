@@ -8,7 +8,9 @@
   <vendor_url>https://github.com/beonux</vendor_url>
   <action id="org.beonux.settings.people">
     <description>Add or remove people</description>
+    <description xml:lang="fr">Ajouter ou retirer des personnes</description>
     <message>An administrator has to allow a change to the people of this computer.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser un changement des personnes de cet ordinateur.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -19,7 +21,9 @@
   </action>
   <action id="org.beonux.settings.vpn">
     <description>Add or remove a VPN</description>
+    <description xml:lang="fr">Ajouter ou retirer un VPN</description>
     <message>An administrator has to allow a change to the VPNs of this computer.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser un changement des VPN de cet ordinateur.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -30,7 +34,9 @@
   </action>
   <action id="org.beonux.settings.vpn-switch">
     <description>Connect or disconnect a VPN</description>
+    <description xml:lang="fr">Connecter ou déconnecter un VPN</description>
     <message>Only the person at the computer may connect or disconnect a VPN.</message>
+    <message xml:lang="fr">Seule la personne devant l’ordinateur peut connecter ou déconnecter un VPN.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -41,7 +47,9 @@
   </action>
   <action id="org.beonux.settings.names">
     <description>Choose who looks up names</description>
+    <description xml:lang="fr">Choisir qui recherche les noms</description>
     <message>An administrator has to allow a change to how this computer looks up names.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser un changement de la recherche des noms de cet ordinateur.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -52,7 +60,9 @@
   </action>
   <action id="org.beonux.settings.version">
     <description>Install a new version of Beonux, keep it, or go back to the one before</description>
+    <description xml:lang="fr">Installer une nouvelle version de Beonux, la garder, ou revenir à la précédente</description>
     <message>An administrator has to choose the version of Beonux that starts.</message>
+    <message xml:lang="fr">Un administrateur doit choisir la version de Beonux qui démarre.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>

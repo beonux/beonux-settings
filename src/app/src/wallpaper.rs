@@ -1,5 +1,6 @@
 //! What the shell does not keep as a plain setting of the Wallpaper page.
 
+use beonux_settings_core::texts::say;
 use std::rc::Rc;
 
 use beonux_settings_core::json::Value;
@@ -86,7 +87,7 @@ pub fn folder(backend: &Rc<Backend>, body: &Body) {
     body.row(&group, "Pictures that take turns", &button);
     let to = backend.clone();
     button.connect_clicked(move |button| {
-        let dialog = gtk::FileDialog::builder().title("Choose a folder of pictures");
+        let dialog = gtk::FileDialog::builder().title(say("Choose a folder of pictures"));
         let window = button.root().and_downcast::<gtk::Window>();
         let (to, button) = (to.clone(), button.clone());
         let chosen = move |file: Result<gio::File, glib::Error>| {
@@ -94,7 +95,7 @@ pub fn folder(backend: &Rc<Backend>, body: &Body) {
                 let path = path.to_string_lossy();
                 let done = shell::set("pictureFolder", &path);
                 if done.is_ok() {
-                    button.set_label(&name(&path));
+                    button.set_label(&say(&name(&path)));
                 }
                 to.tell(done);
             }
@@ -119,7 +120,7 @@ fn choose(button: &gtk::Button, then: impl FnOnce(&str) + 'static) {
     let pictures = gtk::FileFilter::new();
     pictures.set_name(Some("Pictures"));
     pictures.add_mime_type("image/*");
-    let dialog = gtk::FileDialog::builder().title("Choose a picture");
+    let dialog = gtk::FileDialog::builder().title(say("Choose a picture"));
     let dialog = dialog.modal(true).default_filter(&pictures).build();
     let window = button.root().and_downcast::<gtk::Window>();
     dialog.open(window.as_ref(), gio::Cancellable::NONE, move |file| {

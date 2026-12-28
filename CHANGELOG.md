@@ -38,3 +38,6 @@ All notable changes to this project will be documented in this file.
 - Make the search list again when the permissions change. A folder that a person closed stayed in the results, and the text of its files stayed on the disk.
 - Cover every line of every Python script with a test.
 - Take the red, yellow and green buttons out of the window. Hold Super, or rest the pointer on its top edge, for what a window offers.
+- Speak French, and find settings by French words, with or without accents.
+- Show the switch for private lookups. It was missing from the list of settings, so no page showed it.
+- Let `beonux-settings-helper` install a new version, so that the desktop needs no terminal for it.

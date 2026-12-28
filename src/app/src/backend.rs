@@ -1,5 +1,6 @@
 //! What the pages need from the computer.
 
+use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -59,7 +60,7 @@ impl Backend {
     pub fn tell(&self, result: Result<(), String>) {
         let reason = result.err();
         self.message.set_visible(reason.is_some());
-        self.message.set_label(&reason.unwrap_or_default());
+        self.message.set_label(&say(&reason.unwrap_or_default()));
     }
 
     /// Save a file soon. Several changes in a row are saved once.

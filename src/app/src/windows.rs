@@ -1,5 +1,6 @@
 //! The Windows page.
 
+use beonux_settings_core::texts::say;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -114,7 +115,7 @@ fn name_agent(
             }
         }
         set(agent.to_owned());
-        button.set_label(said(agent));
+        button.set_label(&say(said(agent)));
         Ok(())
     });
 }

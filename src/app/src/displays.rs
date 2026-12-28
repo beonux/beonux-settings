@@ -1,5 +1,6 @@
 //! The Displays page, and the question that protects a change.
 
+use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::rc::Rc;
@@ -12,7 +13,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::{self, Backend};
-use crate::widgets::{choice, list, switch, Body};
+use crate::widgets::{choice, list, list_said, switch, Body};
 use crate::{question, shell};
 
 /// What the page needs to build itself again after a change.
@@ -131,7 +132,7 @@ fn show_place(page: &Rc<Page>, place: usize, group: &gtk::ListBox) {
     let to = change(page, place, move |d, i: usize| {
         d.position = places.get(i).copied().unwrap_or(d.position);
     });
-    page.body.row(group, "Place", &list(&names, now, to));
+    page.body.row(group, "Place", &list_said(&names, now, to));
 }
 
 fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode) {
@@ -168,7 +169,11 @@ fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode)
 
     let names = TURNS.map(|(_, _, name)| name);
     let to = change(page, place, |d, i: usize| d.turn = i);
-    body.row(group, "Rotation", &list(&names, display.turn as u32, to));
+    body.row(
+        group,
+        "Rotation",
+        &list_said(&names, display.turn as u32, to),
+    );
 }
 
 /// Make the change, with a guard that can take it back, and ask whether to keep it.
@@ -274,10 +279,12 @@ fn left(seconds: u64) -> String {
 
 fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
     let title = gtk::Label::builder()
-        .label("Keep these display settings?")
+        .label(say("Keep these display settings?"))
         .css_classes(["title"])
         .build();
-    let time = gtk::Label::builder().label(left(guard::SECONDS)).build();
+    let time = gtk::Label::builder()
+        .label(say(&left(guard::SECONDS)))
+        .build();
     let (buttons, back, keep) = question::buttons("Go back", "Keep");
     let parts: [&gtk::Widget; 3] = [title.upcast_ref(), time.upcast_ref(), buttons.upcast_ref()];
     let veil = question::cover(&page.backend.over, &parts);
@@ -303,7 +310,7 @@ fn count_down(question: Rc<Question>, time: gtk::Label) {
             return glib::ControlFlow::Break;
         }
         seconds.set(seconds.get() - 1);
-        time.set_label(&left(seconds.get()));
+        time.set_label(&say(&left(seconds.get())));
         if seconds.get() > 0 {
             return glib::ControlFlow::Continue;
         }

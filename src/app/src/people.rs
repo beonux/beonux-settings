@@ -13,7 +13,7 @@ use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{as_administrator, beside, run};
 use crate::shell;
-use crate::widgets::{plain, switch, Body};
+use crate::widgets::{plain, switch, words_label, Body};
 
 /// Build the Users page.
 pub fn users(backend: &Rc<Backend>, body: &Body) {
@@ -160,7 +160,7 @@ pub fn privacy(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Protection", "Keeps other computers out of this one");
     let on = run("systemctl", &["is-active", "nftables.service"]).is_ok();
     let said = if on { "On" } else { "Off" };
-    body.row(&group, "Firewall", &gtk::Label::new(Some(said)));
+    body.row(&group, "Firewall", &words_label(said));
     crate::names::build(backend, body);
     let rows = Rows::new(
         body,

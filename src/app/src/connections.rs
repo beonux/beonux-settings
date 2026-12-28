@@ -1,5 +1,6 @@
 //! Wi-Fi, Bluetooth and Network. The service of the desktop knows them all.
 
+use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -90,7 +91,7 @@ pub fn wifi(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Wi-Fi", "Your connection without a cable");
     body.row(&group, "Use Wi-Fi", &power.control);
     let hidden = gtk::Button::builder()
-        .label("Join")
+        .label(say("Join"))
         .css_classes(["plain"])
         .build();
     body.row(&group, "Join a hidden network", &hidden);
@@ -257,7 +258,7 @@ pub fn network(backend: &Rc<Backend>, body: &Body) {
                 1 => "Network cable".to_owned(),
                 _ => format!("Network cable ({})", cable.name),
             };
-            Line::new(name, about)
+            Line::new(say(&name), about)
         };
         cables.show(
             all.cables.iter().map(cable).collect(),

@@ -1,5 +1,6 @@
 //! The parts every page is built from.
 
+use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -154,7 +155,7 @@ impl Body {
             .selection_mode(gtk::SelectionMode::None)
             .css_classes(["card"])
             .build();
-        let heading = two_lines(name, about, "heading");
+        let heading = two_lines(&say(name), &say(about), "heading");
         heading.set_margin_start(21);
         let group = gtk::Box::new(gtk::Orientation::Vertical, 8);
         heading.set_visible(!name.is_empty());
@@ -171,7 +172,7 @@ impl Body {
             return;
         };
         let line = gtk::Box::builder().spacing(21).build();
-        line.append(&two_lines(setting.title, setting.about, "name"));
+        line.append(&two_lines(&say(setting.title), &say(setting.about), "name"));
         control.set_valign(gtk::Align::Center);
         name_for_readers(control, setting);
         line.append(control);
@@ -193,14 +194,14 @@ fn name_for_readers(control: &impl IsA<gtk::Widget>, setting: &Setting) {
     let control = control.upcast_ref::<gtk::Widget>();
     let slider = control.first_child().filter(|c| c.is::<gtk::Scale>());
     slider.as_ref().unwrap_or(control).update_property(&[
-        gtk::accessible::Property::Label(setting.title),
-        gtk::accessible::Property::Description(setting.about),
+        gtk::accessible::Property::Label(&say(setting.title)),
+        gtk::accessible::Property::Description(&say(setting.about)),
     ]);
 }
 
 /// A button that is not the main one.
 pub fn plain(word: &str) -> gtk::Button {
-    let button = gtk::Button::builder().label(word);
+    let button = gtk::Button::builder().label(say(word));
     button.css_classes(["plain"]).build()
 }
 
@@ -212,9 +213,21 @@ pub fn pair(first: &gtk::Button, second: &gtk::Button) -> gtk::Box {
     both
 }
 
+/// A label with a text of the program.
+pub fn words_label(text: &str) -> gtk::Label {
+    gtk::Label::new(Some(&say(text)))
+}
+
+/// A list of texts of the program. The names of apps, places and devices stay as they are.
+pub fn list_said(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> gtk::DropDown {
+    let names: Vec<_> = names.iter().map(|name| say(name)).collect();
+    let names: Vec<_> = names.iter().map(String::as_str).collect();
+    list(&names, chosen, changed)
+}
+
 /// What stands in for a control when the computer has nothing to control.
 pub fn missing() -> gtk::Label {
-    gtk::Label::new(Some("Not available"))
+    words_label("Not available")
 }
 
 /// A switch.
@@ -246,7 +259,7 @@ pub fn slider(
     scale.set_draw_value(false);
     scale.set_width_request(144);
     let said = gtk::Label::builder()
-        .label(words(value))
+        .label(say(&words(value)))
         .width_chars(9)
         .xalign(1.0)
         .build();
@@ -256,7 +269,7 @@ pub fn slider(
     let step = span.step;
     scale.connect_value_changed(move |s| {
         let value = (s.value() / step).round() * step;
-        said.set_label(&words(value));
+        said.set_label(&say(&words(value)));
         changed(value);
     });
     both
@@ -276,7 +289,7 @@ pub fn choice(
     let mut first: Option<gtk::ToggleButton> = None;
     for (i, name) in names.iter().enumerate() {
         let button = gtk::ToggleButton::builder()
-            .label(*name)
+            .label(say(name))
             .active(chosen == Some(i))
             .accessible_role(gtk::AccessibleRole::Radio)
             .build();

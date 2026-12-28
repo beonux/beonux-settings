@@ -1,5 +1,6 @@
 //! A question over the page: a few fields and two buttons.
 
+use beonux_settings_core::texts::say;
 use std::rc::Rc;
 
 use gtk::prelude::*;
@@ -101,7 +102,7 @@ pub fn uncover(over: &gtk::Overlay, veil: &gtk::Box) {
 /// The two buttons at the foot of a card, side by side.
 pub fn buttons(back: &str, go: &str) -> (gtk::Box, gtk::Button, gtk::Button) {
     let button = |label: &str, class: &str| {
-        let button = gtk::Button::builder().label(label);
+        let button = gtk::Button::builder().label(say(label));
         button.css_classes([class]).build()
     };
     let (back, go) = (button(back, "plain"), button(go, "main"));
@@ -133,7 +134,7 @@ fn show(field: &Field) -> (&'static str, Shown) {
         }
         Field::One(name, names) => {
             let texts: Vec<_> = names.iter().map(String::as_str).collect();
-            let list = crate::widgets::list(&texts, 0, |_| ());
+            let list = crate::widgets::list_said(&texts, 0, |_| ());
             let read = list.clone();
             let place = move || read.selected().to_string();
             (name, (list.upcast(), Box::new(place)))
@@ -142,7 +143,7 @@ fn show(field: &Field) -> (&'static str, Shown) {
 }
 
 fn label(text: &str, class: &str) -> gtk::Label {
-    let label = gtk::Label::builder().label(text).css_classes([class]);
+    let label = gtk::Label::builder().label(say(text)).css_classes([class]);
     label.wrap(true).max_width_chars(44).build()
 }
 
@@ -158,8 +159,8 @@ pub fn ask(
     let mut first = None;
     for field in &question.fields {
         let (name, (widget, read)) = show(field);
-        let above = gtk::Label::builder().label(name).xalign(0.0).build();
-        widget.update_property(&[gtk::accessible::Property::Label(name)]);
+        let above = gtk::Label::builder().label(say(name)).xalign(0.0).build();
+        widget.update_property(&[gtk::accessible::Property::Label(&say(name))]);
         let both = gtk::Box::new(gtk::Orientation::Vertical, 5);
         both.append(&above);
         both.append(&widget);
@@ -189,7 +190,7 @@ pub fn ask(
         let filled: Vec<_> = readers.iter().map(|read| read()).collect();
         let answer = done(&filled);
         wrong.set_visible(answer.is_err());
-        wrong.set_label(answer.as_ref().err().map_or("", String::as_str));
+        wrong.set_label(&say(answer.as_ref().err().map_or("", String::as_str)));
         answer.is_ok()
     });
 }

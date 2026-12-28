@@ -1,5 +1,6 @@
 //! What Beonux AI may do. Its own program keeps the choices.
 
+use beonux_settings_core::texts::say;
 use std::rc::Rc;
 
 use beonux_settings_core::json::{self, Value};
@@ -72,7 +73,7 @@ fn show(rows: &Rows, now: &Value) {
 }
 
 fn choose(button: &gtk::Button, then: impl FnOnce(&str) + 'static) {
-    let dialog = gtk::FileDialog::builder().title("Choose a private folder");
+    let dialog = gtk::FileDialog::builder().title(say("Choose a private folder"));
     let window = button.root().and_downcast::<gtk::Window>();
     let chosen = move |file: Result<gio::File, glib::Error>| {
         if let Some(path) = file.ok().and_then(|file| file.path()) {
