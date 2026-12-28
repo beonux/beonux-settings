@@ -205,7 +205,7 @@ make test
 
 ## Security
 
-The optional AI service of [beonux-ai](https://github.com/beonux/beonux-ai) looks for a model at `~/.local/share/beonux/models/default.gguf`. When running, it listens on `127.0.0.1:11434`. Check the endpoint in `~/.config/beonux/ai-policy.json` before sharing any text. A loopback listener still appears in a socket inventory.
+The optional AI service of [beonux-ai](https://github.com/beonux/beonux-ai) looks for a model at `~/.local/share/beonux/models/default.gguf`. When running, it listens on a socket that only you can open, and on no port.
 
 The [firewall](etc/nftables.conf) defaults to dropping incoming traffic, with exceptions. A clean socket list is a separate test. Review [the SSH client policy](etc/ssh/ssh_config.d/10-beonux-pqc.conf) before changing compatibility settings.
 
