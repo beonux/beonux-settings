@@ -9,6 +9,7 @@ import json
 import os
 import sqlite3
 import subprocess
+import zlib
 from pathlib import Path
 
 TEXT_EXTS = {".md", ".txt", ".toml", ".json", ".yaml", ".yml", ".kdl", ".sh", ".py", ".rs", ".qml", ".conf"}
@@ -81,9 +82,31 @@ def is_excluded(path: Path, home: Path, policy: dict, aiignore: list[str]) -> bo
     return False
 
 
+def rules_mark(root: Path, policy: dict) -> int:
+    """A number for the permissions in force. The index keeps it, and is made again when they change."""
+    rules = json.dumps([str(root), policy, load_aiignore(root)], sort_keys=True)
+    return zlib.crc32(rules.encode()) >> 1
+
+
+def is_current(target: Path, mark: int) -> bool:
+    """Whether the index was made under these permissions."""
+    if not target.exists():
+        return False
+    conn = sqlite3.connect(target)
+    try:
+        return conn.execute("PRAGMA user_version").fetchone()[0] == mark
+    except sqlite3.Error:
+        return False
+    finally:
+        conn.close()
+
+
 def build_index(root: Path, policy: dict) -> Path:
     target = db_path()
     target.parent.mkdir(parents=True, exist_ok=True)
+    # A new file, for its owner only: SQLite keeps the text of deleted rows in an old one.
+    target.unlink(missing_ok=True)
+    target.touch(mode=0o600)
     rows: list[tuple[str, str, str, str]] = []
 
     # 1. Desktop applications
@@ -120,9 +143,9 @@ def build_index(root: Path, policy: dict) -> Path:
 
     conn = sqlite3.connect(target)
     try:
-        conn.execute("DROP TABLE IF EXISTS items_fts")
         conn.execute("CREATE VIRTUAL TABLE items_fts USING fts5(kind, title, path, content, tokenize='unicode61')")
         conn.executemany("INSERT INTO items_fts(kind, title, path, content) VALUES (?, ?, ?, ?)", rows)
+        conn.execute(f"PRAGMA user_version = {rules_mark(root, policy)}")
         conn.commit()
     finally:
         conn.close()
@@ -131,14 +154,13 @@ def build_index(root: Path, policy: dict) -> Path:
 
 def query_fts(query: str, scope: str, root: Path, limit: int, policy: dict, reindex: bool) -> list[dict]:
     target = db_path()
-    if reindex or not target.exists():
+    if reindex or not is_current(target, rules_mark(root, policy)):
         build_index(root, policy)
 
     q = query.strip()
     if not q:
         return []
 
-    allow_files = policy.get("allow_file_read", True)
     results: list[dict] = []
     conn = sqlite3.connect(target)
     try:
@@ -154,8 +176,6 @@ def query_fts(query: str, scope: str, root: Path, limit: int, policy: dict, rein
         params.append(limit * 2)
 
         for kind, title, path in conn.execute(sql, params):
-            if kind == "file" and not allow_files:
-                continue
             item: dict = {"kind": kind, "title": title, "path": path}
             p = Path(path)
             if kind == "file" and p.is_relative_to(root):
@@ -171,11 +191,7 @@ def query_fts(query: str, scope: str, root: Path, limit: int, policy: dict, rein
     if scope in ("all", "clipboard") and len(results) < limit:
         try:
             out = subprocess.check_output(["cliphist", "list"], text=True, stderr=subprocess.DEVNULL, timeout=2)
-            for line in out.splitlines():
-                if q.lower() in line.lower():
-                    results.append({"kind": "clipboard", "title": line.strip()})
-                    if len(results) >= limit:
-                        break
+            results += [{"kind": "clipboard", "title": line.strip()} for line in out.splitlines() if q.lower() in line.lower()]
         except Exception:
             pass
     return results[:limit]

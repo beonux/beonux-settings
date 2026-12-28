@@ -33,3 +33,5 @@ All notable changes to this project will be documented in this file.
 - Print sharp letters on printers whose usual quality is below 600 dots to an inch.
 - Print a Beonux page with the Test button. It shows whether the printer works, and what Beonux is.
 - Follow standards v0.0.27. Diagrams say what they show, in light and dark, and a check keeps them so.
+- Make the search list again when the permissions change. A folder that a person closed stayed in the results, and the text of its files stayed on the disk.
+- Cover every line of every Python script with a test.
