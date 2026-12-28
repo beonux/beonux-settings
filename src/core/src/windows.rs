@@ -1,4 +1,5 @@
-//! How windows are placed: spacing, column widths and the ring.
+//! How windows are placed: spacing and column widths. The ring around a window
+//! says how the work in it stands, so nobody switches it off here.
 
 use crate::kdl::Node;
 
@@ -45,10 +46,6 @@ pub struct Windows {
     pub centre: Centre,
     /// Whether a window alone on the screen sits in the middle.
     pub centre_single: bool,
-    /// Whether a ring marks the window in use.
-    pub ring: bool,
-    /// The width of the ring, in points, from 0.5 to 8.
-    pub ring_width: f64,
 }
 
 impl Default for Windows {
@@ -59,8 +56,6 @@ impl Default for Windows {
             width: 0.61803,
             centre: Centre::WhenNeeded,
             centre_single: false,
-            ring: true,
-            ring_width: 1.5,
         }
     }
 }
@@ -88,21 +83,10 @@ impl Windows {
         if let Some(flag) = layout.child("always-center-single-column") {
             self.centre_single = flag.args.first().is_none_or(|a| a != "false");
         }
-        if let Some(ring) = layout.child("focus-ring") {
-            self.ring = ring.child("off").is_none() && (self.ring || ring.child("on").is_some());
-            if let Some(width) = ring.number("width") {
-                self.ring_width = width.clamp(0.5, 8.0);
-            }
-        }
     }
 
     /// Write every setting.
     pub fn nodes(&self) -> Vec<Node> {
-        let switch = if self.ring { "on" } else { "off" };
-        let ring = vec![
-            Node::new(switch, &[]),
-            Node::new("width", &[&number(self.ring_width)]),
-        ];
         let width = vec![Node::new("proportion", &[&number(self.width)])];
         vec![Node::with(
             "layout",
@@ -115,7 +99,6 @@ impl Windows {
                     "always-center-single-column",
                     &[if self.centre_single { "true" } else { "false" }],
                 ),
-                Node::with("focus-ring", &[], ring),
             ],
         )]
     }
@@ -141,8 +124,6 @@ mod tests {
             width: 1.0,
             centre: Centre::Never,
             centre_single: false,
-            ring: true,
-            ring_width: 4.0,
         };
         windows.apply(&kdl::parse(shipped).unwrap());
         assert_eq!(windows, Windows::default());
@@ -157,8 +138,6 @@ mod tests {
                     width,
                     centre,
                     centre_single: on,
-                    ring: !on,
-                    ring_width: 2.5,
                 };
                 let mut read = Windows::default();
                 read.apply(&kdl::parse(&kdl::render(&windows.nodes())).unwrap());
@@ -171,12 +150,13 @@ mod tests {
     fn a_value_out_of_range_is_brought_back_and_an_unknown_one_ignored() {
         let mut windows = Windows::default();
         let text = "layout { gaps 900; center-focused-column \"sideways\"; \
-            default-column-width { fixed 300; }; focus-ring { width -3; }; }";
+            default-column-width { fixed 300; }; focus-ring { off; }; }";
         windows.apply(&kdl::parse(text).unwrap());
         assert_eq!(windows.gaps, 64.0);
-        assert_eq!(windows.ring_width, 0.5);
         assert_eq!(windows.centre, Centre::WhenNeeded);
         assert_eq!(windows.width, 0.61803);
+        // A file from before may still switch the ring off. It is not written again.
+        assert!(!kdl::render(&windows.nodes()).contains("ring"));
     }
 
     #[test]

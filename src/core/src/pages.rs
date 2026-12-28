@@ -255,7 +255,7 @@ pub const PAGES: [Page; 25] = [
         "windows",
         Group::Extras,
         "Windows",
-        "Spacing, columns and focus ring",
+        "Spacing, width and position",
         "tiling arrange",
         true,
     ),

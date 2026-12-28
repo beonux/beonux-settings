@@ -26,11 +26,6 @@ layout {
         proportion 0.61803
     }
     default-column-width { proportion 0.61803; }
-    focus-ring {
-        width 1.5
-        active-color "#9CA2FF99"
-        inactive-color "#00000000"
-    }
     shadow {
         on
         softness 40

@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 57] = [
+pub(crate) const SETTINGS: [Setting; 55] = [
     set(
         "ai",
         "Read your files",
@@ -256,18 +256,6 @@ pub(crate) const SETTINGS: [Setting; 57] = [
         "Centre a single window",
         "When it is the only one on the screen",
         "center middle alone",
-    ),
-    set(
-        "windows",
-        "Focus ring",
-        "A coloured line around the window in use",
-        "border outline highlight",
-    ),
-    set(
-        "windows",
-        "Ring width",
-        "How thick the line is",
-        "border thickness",
     ),
     set(
         "keyboard",
