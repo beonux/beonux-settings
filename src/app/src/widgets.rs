@@ -1,11 +1,11 @@
 //! The parts every page is built from.
 
+pub use crate::lists::list;
 use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use beonux_settings_core::pages::{self, Group, Page, Setting};
-use gtk::glib;
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
@@ -76,6 +76,8 @@ pub fn two_lines(name: &str, about: &str, class: &str) -> gtk::Box {
         .orientation(gtk::Orientation::Vertical)
         .valign(gtk::Align::Center)
         .hexpand(true)
+        .margin_top(5)
+        .margin_bottom(5)
         .build();
     for (text, class) in [(name, class), (about, "quiet")] {
         let label = gtk::Label::builder()
@@ -331,61 +333,4 @@ pub fn choice(
         both.append(&button);
     }
     both
-}
-
-/// A list that opens. Many choices can be searched by typing.
-pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> gtk::DropDown {
-    let list = gtk::DropDown::from_strings(names);
-    if names.len() > 12 {
-        let text = gtk::PropertyExpression::new(
-            gtk::StringObject::static_type(),
-            gtk::Expression::NONE,
-            "string",
-        );
-        list.set_expression(Some(text));
-        list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
-        list.set_enable_search(true);
-    }
-    list.set_selected(chosen);
-    list.connect_selected_notify(move |l| changed(l.selected() as usize));
-    start_at_the_chosen(&list);
-    list
-}
-
-/// The keyboard starts at the chosen row. GTK leaves it at the first one, so
-/// that Down went to the second row whatever was chosen. A list with a field
-/// to search in keeps the keyboard there.
-fn start_at_the_chosen(list: &gtk::DropDown) {
-    let Some(panel) = within::<gtk::Popover>(list.upcast_ref()) else {
-        return;
-    };
-    let list = list.downgrade();
-    panel.connect_map(move |panel| {
-        let (panel, list) = (panel.clone(), list.clone());
-        // It takes the focus itself first, once it is there.
-        glib::idle_add_local_once(move || {
-            let Some(list) = list.upgrade().filter(|l| !l.enables_search()) else {
-                return;
-            };
-            if let Some(rows) = within::<gtk::ListView>(panel.upcast_ref()) {
-                rows.scroll_to(list.selected(), gtk::ListScrollFlags::FOCUS, None);
-            }
-        });
-    });
-}
-
-/// The first part of `widget` of this kind.
-fn within<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
-    let mut part = widget.first_child();
-    while let Some(child) = part {
-        if let Some(found) = child
-            .downcast_ref::<T>()
-            .cloned()
-            .or_else(|| within(&child))
-        {
-            return Some(found);
-        }
-        part = child.next_sibling();
-    }
-    None
 }

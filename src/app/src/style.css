@@ -98,8 +98,11 @@ dropdown > button, button.plain, button.main {
   background: var(--bx-raised); color: var(--bx-text); box-shadow: none; font-weight: 500;
 }
 button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
-popover > contents { background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
+popover > contents { font-family: "Beonux Sans"; font-size: 13px; background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
 popover listview { background: none; color: var(--bx-text); }
+popover entry.search { background: var(--bx-card); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none; }
+popover entry.search > image, popover entry.search > text > placeholder { color: var(--bx-quiet); opacity: 1; }
+popover entry.search:focus-within { outline: 2px solid var(--bx-accent); outline-offset: -2px; }
 popover listview > row { min-height: 34px; padding: 5px 13px; }
 popover listview > row:selected, popover listview > row:hover { background: var(--bx-accent); color: var(--bx-ink); }
 popover listview > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }

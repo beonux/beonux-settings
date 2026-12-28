@@ -65,7 +65,7 @@ impl Default for Input {
                 layout: "us".into(),
                 variant: String::new(),
                 options: String::new(),
-                delay: 250.0,
+                delay: 400.0,
                 rate: 40.0,
                 numlock: false,
             },
@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn reads_the_file_beonux_ships() {
-        let shipped = "input { keyboard { repeat-delay 250; repeat-rate 40; }\n\
+        let shipped = "input { keyboard { repeat-delay 400; repeat-rate 40; }\n\
             touchpad { tap; natural-scroll; dwt; }\n focus-follows-mouse max-scroll-amount=\"0%\"\n}";
         let mut input = Input::default();
         input.apply(&kdl::parse(shipped).unwrap());

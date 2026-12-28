@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Long lists find a name without its accents ("francais" finds Français), mark the first hit and take it with Enter. Their field has our colours and letters.
+- A held key repeats after 400 ms, no longer 250: on a busy computer letters came twice.
 - French names for keyboard layouts, keys and places, and a comma in 1,25× and 74,99 Hz. The sliders of a group stand under each other.
 - Every control is at least 44 high for a finger, and a switch is reached anywhere on its line.
 - A new place of a display is seen while the question to keep it is open, and the keyboard stays on the same setting after it.
