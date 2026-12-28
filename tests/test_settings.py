@@ -22,6 +22,12 @@ class TestBeonuxSettings(unittest.TestCase):
         self.assertNotIn("allow_file_read", saved)
         self.assertIs(saved["allow_settings_write"], False)
 
+    def test_the_app_does_not_stand_before_its_own_pages(self):
+        """The launcher finds the pages itself. With their names as keywords the app came first, and opened on another page."""
+        entry = (ROOT / "usr/share/applications/org.beonux.Settings.desktop").read_text(encoding="utf-8")
+        words = dict(line.split("=", 1) for line in entry.splitlines() if line.startswith("Keywords"))
+        self.assertEqual(words, {"Keywords": "Settings;", "Keywords[fr]": "Réglages;Paramètres;"})
+
     def test_first_login_seeds_and_preserves_user_edits(self) -> None:
         """Function `test_first_login_seeds_and_preserves_user_edits`."""
         with tempfile.TemporaryDirectory() as tmp:
