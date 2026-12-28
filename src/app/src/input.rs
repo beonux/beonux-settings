@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use beonux_settings_core::input::{Input, Pointer};
+use beonux_settings_core::input::{Input, Pointer, SYSTEM};
 use beonux_settings_core::layouts;
 use beonux_settings_core::store::FILES;
 
@@ -19,6 +19,9 @@ struct Editor {
 impl Editor {
     fn new(backend: &Rc<Backend>) -> Self {
         let mut input = Input::default();
+        input
+            .keyboard
+            .system(&std::fs::read_to_string(SYSTEM).unwrap_or_default());
         let loaded = backend.store.load(FILES[1]);
         backend.tell(loaded.map(|nodes| input.apply(&nodes)));
         Self {

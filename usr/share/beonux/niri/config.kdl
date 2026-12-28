@@ -3,9 +3,7 @@
 
 input {
     keyboard {
-        xkb {
-            layout "us"
-        }
+        // No layout here: it is the one of the system, which the installation asks for.
         repeat-delay 250
         repeat-rate 40
     }
