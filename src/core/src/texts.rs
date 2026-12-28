@@ -23,10 +23,16 @@ pub struct Language {
 }
 
 impl Language {
-    /// The table for a value such as `fr_FR.UTF-8`. English needs none.
+    /// The table of System Settings for a value such as `fr_FR.UTF-8`.
     pub fn new(locale: &str) -> Self {
+        Self::with(locale, FRENCH)
+    }
+
+    /// The same for another program of ours, with its own French table.
+    /// English needs none.
+    pub fn with(locale: &str, french: &'static str) -> Self {
         match locale.split(['_', '.', '@']).next() {
-            Some("fr") => Self::read(FRENCH),
+            Some("fr") => Self::read(french),
             _ => Self::default(),
         }
     }
