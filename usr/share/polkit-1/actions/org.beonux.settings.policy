@@ -84,6 +84,19 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">language</annotate>
   </action>
+  <action id="org.beonux.settings.keyboard">
+    <description>Choose the keyboard of the sign-in screen</description>
+    <description xml:lang="fr">Choisir le clavier de l’écran de connexion</description>
+    <message>An administrator has to allow this keyboard for the sign-in screen, where you type your password.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser ce clavier pour l’écran de connexion, où vous tapez votre mot de passe.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">keyboard</annotate>
+  </action>
   <action id="org.beonux.settings.version">
     <description>Install a new version of Beonux, keep it, or go back to the one before</description>
     <description xml:lang="fr">Installer une nouvelle version de Beonux, la garder, ou revenir à la précédente</description>

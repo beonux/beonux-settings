@@ -8,6 +8,7 @@ use beonux_settings_core::layouts;
 use beonux_settings_core::store::FILES;
 
 use crate::backend::Backend;
+use crate::service::as_administrator;
 use crate::widgets::{list, slider, switch, Body, Span};
 
 /// One page's hold on the input settings.
@@ -60,10 +61,18 @@ pub fn keyboard(backend: &Rc<Backend>, body: &Body) {
 
     let keys = body.group("Keys", "Match the letters printed on your keyboard");
     let ids: Vec<_> = known.iter().map(|(id, _)| id.clone()).collect();
-    let to = editor.change(move |input, i: usize| {
+    let for_everyone = ids.clone();
+    let here = editor.change(move |input, i: usize| {
         input.keyboard.layout.clone_from(&ids[i]);
         input.keyboard.variant.clear();
     });
+    // The sign-in screen has the layout of the system. With another one a password could not be typed there.
+    let asks = backend.clone();
+    let to = move |i: usize| {
+        here(i);
+        let words = ["keyboard", &for_everyone[i]].map(str::to_owned).to_vec();
+        as_administrator(&asks, words, String::new(), || ());
+    };
     body.row(&keys, "Layout", &list(&names, chosen as u32, to));
     let to = editor.change(|input, on| input.keyboard.numlock = on);
     body.row(&keys, "Num Lock", &switch(now.numlock, to));

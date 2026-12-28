@@ -13,6 +13,7 @@
 //! beonux-settings-helper names private|network
 //! beonux-settings-helper computer-name NAME
 //! beonux-settings-helper language CODE
+//! beonux-settings-helper keyboard LAYOUT
 //! beonux-settings-helper version try|keep|back
 //! ```
 
@@ -23,7 +24,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::{computer, names, versions, vpn};
+use beonux_settings_core::{computer, layouts, names, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -57,6 +58,12 @@ fn act(words: &[&str]) -> Done {
         ["language", code] => {
             let code = format!("LANG={}", computer::language_code(code)?);
             run("localectl", &["set-locale", &code], "")
+        }
+        ["keyboard", layout] => {
+            let known = fs::read_to_string(layouts::FILE).unwrap_or_default();
+            let words = layouts::for_everyone(layout, &known)?;
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            run("localectl", &words, "")
         }
         ["version", way] => run(
             "/usr/local/bin/beonux-update",
@@ -113,11 +120,7 @@ fn add_person(name: &str, full: &str, role: &str) -> Done {
     if !people::is_sign_in_name(name) {
         return Err("This cannot be a name to sign in with.".to_owned());
     }
-    let groups = match role {
-        "administrator" => "wheel,video",
-        "person" => "video",
-        _ => return Err("Say what they may do.".to_owned()),
-    };
+    let groups = people::groups(role)?;
     let words = ["--create-home", "--comment", full, "--groups", groups];
     run(
         "useradd",

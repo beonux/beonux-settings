@@ -126,6 +126,20 @@ pub fn refusal(said: &str) -> String {
     said.to_owned()
 }
 
+/// The groups of a new account. The Wi-Fi service listens to `wheel` and to `network` only, and everybody has to
+/// be able to join a network.
+///
+/// # Errors
+///
+/// When the role is another word.
+pub fn groups(role: &str) -> Result<&'static str, String> {
+    match role {
+        "administrator" => Ok("wheel,video"),
+        "person" => Ok("video,network"),
+        _ => Err("Say what they may do.".to_owned()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,5 +226,15 @@ mod tests {
                 .contains("easy to guess")
         );
         assert!(refusal("").contains("not changed"));
+    }
+
+    #[test]
+    fn everybody_can_join_a_network() {
+        for role in ["administrator", "person"] {
+            let groups: Vec<_> = groups(role).unwrap().split(',').collect();
+            assert!(groups.contains(&"wheel") || groups.contains(&"network"));
+            assert_eq!(groups.contains(&"wheel"), role == "administrator");
+        }
+        assert!(groups("root").is_err());
     }
 }
