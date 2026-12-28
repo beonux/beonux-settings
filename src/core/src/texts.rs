@@ -138,6 +138,12 @@ mod tests {
     }
 
     #[test]
+    fn a_printer_that_is_used_first_is_said_in_two_pieces() {
+        let said = Language::new("fr_FR.UTF-8").say("Used first. Ready");
+        assert_eq!(said, "Par défaut. Prête");
+    }
+
+    #[test]
     fn the_first_name_that_is_set_decides() {
         let all = [
             ("LC_ALL", ""),
