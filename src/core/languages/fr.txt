@@ -1092,6 +1092,7 @@ It has no security chip (TPM 2.0), or the chip is off. You can use a security ke
 No passkeys yet. Many websites offer one in the settings of your account. = Aucune clé d’accès pour l’instant. Beaucoup de sites web en proposent une dans les réglages de votre compte.
 Made on {} = Créée le {}
 Erase the passkey for {}? = Effacer la clé d’accès pour {} ?
+Erase the passkey of {} for {}? = Effacer la clé d’accès de {} pour {} ?
 You can no longer sign in with it. Make sure that you know another way into your account first. = Vous ne pourrez plus vous connecter avec elle. Assurez-vous d’abord d’avoir un autre moyen d’accéder à votre compte.
 Passkeys of an earlier account = Clés d’accès d’un compte précédent
 They were made before this account, and may belong to another person. An administrator decides. = Elles datent d’avant ce compte et peuvent appartenir à une autre personne. Un administrateur décide.
