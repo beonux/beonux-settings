@@ -149,6 +149,14 @@ fn start_at_the_chosen(list: &gtk::DropDown) {
     });
 }
 
+/// Open the first row of the list in `shown`, as Enter does with what a search put on top.
+pub fn open_first(shown: &gtk::Widget) {
+    let list = within::<gtk::ListBox>(shown);
+    if let Some(row) = list.and_then(|list| list.row_at_index(0)) {
+        row.activate();
+    }
+}
+
 /// The first part of `widget` of this kind.
 fn within<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
     let mut part = widget.first_child();

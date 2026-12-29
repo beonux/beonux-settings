@@ -366,3 +366,15 @@ pub fn choice(
     }
     both
 }
+
+/// A row of what a search found: the tile of its page, its name and where it is.
+pub fn found_row(page: &Page, title: &str, about: &str) -> gtk::ListBoxRow {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    line.append(&tile(page));
+    line.append(&two_lines(title, about, "name"));
+    line.append(&gtk::Image::from_icon_name("pan-end-symbolic"));
+    gtk::ListBoxRow::builder()
+        .child(&line)
+        .css_classes(["found"])
+        .build()
+}
