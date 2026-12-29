@@ -12,6 +12,8 @@ pub const BETWEEN: &str = "\u{1e}";
 
 const SCREEN: &str = "Monitor: ";
 const WINDOW: &str = "Window: ";
+/// An app and its window. French has a space before the colon.
+const BOTH: &str = "%1: %2";
 const WHOLE: &str = "The whole screen";
 const DISPLAY: &str = "video-display";
 
@@ -95,7 +97,11 @@ where
                 } else {
                     &entry.icon
                 };
-                (called(title, app, &entry.name), about, icon.to_owned())
+                (
+                    called(title, app, &entry.name, &say(BOTH)),
+                    about,
+                    icon.to_owned(),
+                )
             }
         };
         let (name, about, icon) = (plain(&name), plain(&about), plain(&icon));
@@ -110,14 +116,14 @@ where
 }
 
 /// What a person calls a window. "Home" alone does not say that it is of Files.
-fn called(title: &str, app: &str, name: &str) -> String {
+fn called(title: &str, app: &str, name: &str, both: &str) -> String {
     let name = if name.is_empty() { app } else { name };
     if title.is_empty() {
         name.to_owned()
     } else if name == app || title.to_lowercase().contains(&name.to_lowercase()) {
         title.to_owned()
     } else {
-        format!("{name}: {title}")
+        both.replacen("%1", name, 1).replacen("%2", title, 1)
     }
 }
 
@@ -276,8 +282,17 @@ mod tests {
             ("", "org.gnome.Nautilus", "Files", "Files"),
             ("Home", "org.gnome.Nautilus", "", "Home"),
         ] {
-            assert_eq!(called(title, app, name), want);
+            assert_eq!(called(title, app, name, BOTH), want);
         }
+    }
+
+    #[test]
+    fn french_has_a_space_before_the_colon() {
+        let french = crate::texts::Language::new("fr_FR.UTF-8");
+        assert_eq!(
+            called("Dossier", "x", "Fichiers", &french.say(BOTH)),
+            "Fichiers\u{a0}: Dossier"
+        );
     }
 
     #[test]
