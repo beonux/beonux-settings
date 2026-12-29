@@ -37,7 +37,7 @@ def said(run) -> tuple[object, str]:
 class TestCheckDeps(unittest.TestCase):
     """The count of packages from elsewhere may only go down."""
 
-    def test_the_lock_file(self) -> None:
+    def test_the_count_of_packages_must_be_the_baseline(self) -> None:
         """More, fewer, and a core that is not alone."""
         check = load("check-deps")
         self.assertEqual(said(check.main)[0], 0)

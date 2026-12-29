@@ -148,7 +148,7 @@ mod tests {
     use crate::kdl;
 
     #[test]
-    fn reads_the_file_beonux_ships() {
+    fn reads_the_windows_beonux_ships() {
         let shipped = "layout {\n gaps 13\n center-focused-column \"on-overflow\"\n \
             default-column-width { proportion 0.61803; }\n focus-ring {\n width 1.5\n }\n}\n\
             gestures { hot-corners { bottom-left \"windows\"; bottom-right \"app\"; top-right \"desktop\"; }; }";
@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn every_setting_reads_back_the_same() {
+    fn every_window_setting_reads_back_the_same() {
         for (centre, _) in Centre::ALL {
             for (on, width) in [(true, 0.38197), (false, 1.0)] {
                 let windows = Windows {

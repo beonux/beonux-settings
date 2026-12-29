@@ -67,7 +67,7 @@ mod tests {
     }
 
     #[test]
-    fn keeps_when_told() {
+    fn new_displays_stay_when_the_person_keeps_them() {
         let mut pipe = Vec::new();
         arm(&mut pipe, &old()).unwrap();
         keep(&mut pipe).unwrap();
