@@ -42,7 +42,13 @@ fn ask() -> std::io::Result<bool> {
         &note.as_deref().and_then(recent).unwrap_or_default(),
     );
     // Without an answer, the windows have no picture of their app.
-    let windows = socket.and_then(|path| niri::ask(&path, "\"Windows\"").ok());
+    let told = |what| {
+        socket
+            .as_ref()
+            .and_then(|path| niri::ask(path, what).ok())
+            .unwrap_or(Value::Null)
+    };
+    let (windows, spaces) = (told("\"Windows\""), told("\"Workspaces\""));
     let mut launcher = Command::new("dms")
         .args(["dmenu", "--sync", "--no-custom", "--no-run-if-empty"])
         .args(["--format", "i"])
@@ -62,7 +68,8 @@ fn ask() -> std::io::Result<bool> {
         let (folders, language) = (folders(), texts::chosen(|name| std::env::var(name).ok()));
         let language = language.split(['_', '.', '@']).next().unwrap_or_default();
         let known = Known {
-            windows: &windows.unwrap_or(Value::Null),
+            windows: &windows,
+            spaces: &spaces,
             say: texts::say,
             entry: |app: &str| entries::find(folders.iter().map(PathBuf::as_path), app, language),
             again,

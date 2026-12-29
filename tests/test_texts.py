@@ -10,9 +10,9 @@ TABLE = ROOT / "src/core/languages/fr.txt"
 FOR_PEOPLE = re.compile(r"^(?:[A-Z“][^_/]*[a-z ]|\{\}[ ,.])")
 # What programs say to each other, or a person never reads.
 NOT_FOR_PEOPLE = re.compile(
-    r"""^(?:(?:GET|HWResolution|Description|Alerts|Loader|Mod\+|Ctrl\+|Alt\+|Shift|Flipped|IPv4|Err$|Ok$|Outputs$|Print$|
-    Enable|Charge\w+Supported|Charge\w+Enabled|LaserJet|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
-    Restart|Enter$|Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|Vpn|Host:|Down$|Up$|Left$|Right$|
+    r"""^(?:(?:GET|HWResolution|Description|Alerts|Loader|Mod\+|Ctrl\+|Alt\+|Shift|Flipped|IPv4|Print$|
+    Enable|Charge\w+Supported|Charge\w+Enabled|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
+    Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|
     \w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
     |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
     re.VERBOSE,
@@ -43,6 +43,7 @@ def texts(path):
     """The texts between quotes in a Rust file, without its tests and comments, and with {} for each gap."""
     source = path.read_text(encoding="utf-8").split("#[cfg(test)]", maxsplit=1)[0]
     source = re.sub(r"^\s*//.*$", "", source, flags=re.MULTILINE).replace("'\"'", "' '")
+    source = re.sub(r'\.get\("\w+"\)', "", source)  # the name of a field in an answer
     for found in re.finditer(r'"((?:[^"\\]|\\.)*)"', source, re.DOTALL):
         text = re.sub(r"\\\n\s*", "", found[1])
         yield re.sub(r"\{[^{}]*\}", "{}", text)

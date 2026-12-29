@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Two windows with the same title are told apart when a screen is shared: the question says the workspace and the place from the left, and each has the picture of its own app.
 - A WebP picture, and any other kind that the desktop cannot draw, can be the wallpaper: System Settings keeps a copy of it as PNG.
 - A button that cannot be used looks so. Without a sound card or a microphone the Sound page says it in French too.
 - A click or a touch on your name opens Users. A new person needs 8 characters for the first password too, and Zoë signs in as zoe, not zo.

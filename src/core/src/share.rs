@@ -48,6 +48,8 @@ pub fn again(choices: &mut [&str], before: &str) -> bool {
 pub struct Known<'a, S, E> {
     /// What the window manager says of its windows; it knows the app of each.
     pub windows: &'a Value,
+    /// And of its workspaces.
+    pub spaces: &'a Value,
     /// The words in the language of the person.
     pub say: S,
     /// The name and the picture of an app.
@@ -77,11 +79,16 @@ where
             }
             None => {
                 let (title, _) = line[WINDOW.len()..].rsplit_once(" (").unwrap_or_default();
-                let app = app_of(known.windows, title).unwrap_or_default();
+                let window = window_of(known.windows, line, title);
+                let app = window.and_then(|w| text(w, "app_id")).unwrap_or_default();
                 let entry = (known.entry)(app).unwrap_or_default();
                 let about = match known.again && at == 0 {
                     true => say("The window you chose a moment ago"),
-                    false => say("This window and nothing else"),
+                    // Two of one name are told apart by where they are.
+                    false => window
+                        .filter(|_| twins(choices, title))
+                        .and_then(|w| place_of(w, known.spaces))
+                        .map_or_else(|| say("This window and nothing else"), |at| say(&at)),
                 };
                 let icon = if entry.icon.is_empty() {
                     app
@@ -119,11 +126,49 @@ fn plain(name: &str) -> String {
     name.chars().filter(|c| !c.is_control()).collect()
 }
 
-fn app_of<'a>(windows: &'a Value, title: &str) -> Option<&'a str> {
+fn text<'a>(window: &'a Value, key: &str) -> Option<&'a str> {
+    window.get(key).and_then(Value::text)
+}
+
+/// Our window manager puts the number of the window in the brackets. Without
+/// it, the first window of this title has to do.
+fn window_of<'a>(windows: &'a Value, line: &str, title: &str) -> Option<&'a Value> {
     let all = windows.get("Windows")?.items();
-    let of = |key: &'static str| move |w: &'a Value| w.get(key).and_then(Value::text);
-    let window = all.iter().find(|w| of("title")(w) == Some(title))?;
-    of("app_id")(window)
+    let number = line
+        .rsplit_once("(window-")
+        .and_then(|(_, n)| n.trim_end_matches(')').parse::<f64>().ok());
+    let of = |w: &&Value| number.is_some() && w.get("id").and_then(Value::number) == number;
+    all.iter()
+        .find(of)
+        .or_else(|| all.iter().find(|w| text(w, "title") == Some(title)))
+}
+
+/// Whether another window in the list has this title.
+fn twins(choices: &[&str], title: &str) -> bool {
+    let start = format!("{WINDOW}{title} (");
+    let same = |line: &&&str| {
+        line.strip_prefix(&start)
+            .is_some_and(|rest| !rest.contains(" ("))
+    };
+    choices.iter().filter(same).count() > 1
+}
+
+/// Where a window is: its workspace, and its place there from the left.
+fn place_of(window: &Value, spaces: &Value) -> Option<String> {
+    let on = window.get("workspace_id").and_then(Value::number)?;
+    let mut all = spaces.get("Workspaces")?.items().iter();
+    let space = all.find(|w| w.get("id").and_then(Value::number) == Some(on))?;
+    let number = space.get("idx").and_then(Value::number)?;
+    let place = window
+        .get("layout")
+        .and_then(|l| l.get("pos_in_scrolling_layout"));
+    let column = place
+        .and_then(|p| p.items().first())
+        .and_then(Value::number);
+    Some(column.map_or_else(
+        || format!("On workspace {number}"),
+        |column| format!("On workspace {number}, number {column} from the left"),
+    ))
 }
 
 #[cfg(test)]
@@ -143,8 +188,11 @@ mod tests {
 
     fn shown(list: &str, windows: &Value) -> Vec<(String, String)> {
         let choices = choices(list);
+        let spaces =
+            json::parse(r#"{"Workspaces": [{"id": 7, "idx": 1}, {"id": 9, "idx": 2}]}"#).unwrap();
         let known = Known {
             windows,
+            spaces: &spaces,
             say: str::to_uppercase,
             entry: |app: &str| {
                 (app == "org.gnome.TextEditor").then(|| Entry {
@@ -186,6 +234,33 @@ mod tests {
             all,
             want.map(|(line, more)| (line.to_owned(), more.to_owned()))
         );
+    }
+
+    #[test]
+    fn two_windows_of_one_name_are_told_apart() {
+        let windows = json::parse(
+            r#"{"Windows": [
+                {"id": 3, "title": "Home", "app_id": "kitty", "workspace_id": 7, "layout": {"pos_in_scrolling_layout": [2, 1]}},
+                {"id": 12, "title": "Home", "app_id": "org.gnome.TextEditor", "workspace_id": 9, "layout": {"pos_in_scrolling_layout": null}},
+                {"id": 13, "title": "Home", "app_id": "kitty", "workspace_id": null}]}"#,
+        )
+        .unwrap();
+        let list = "Window: Home (window-12)\nWindow: Home (window-3)\nWindow: Home (window-13)";
+        let rows = shown(list, &windows);
+        assert_eq!(
+            rows[0].1,
+            "display|Text Editor: Home\nON WORKSPACE 2|icon|editor"
+        );
+        assert_eq!(
+            rows[1].1,
+            "display|Home\nON WORKSPACE 1, NUMBER 2 FROM THE LEFT|icon|kitty"
+        );
+        assert!(
+            rows[2].1.contains("THIS WINDOW AND NOTHING ELSE"),
+            "it is put away"
+        );
+        let one = shown("Window: Home (window-3)", &windows);
+        assert!(one[0].1.contains("THIS WINDOW AND NOTHING ELSE"));
     }
 
     #[test]
