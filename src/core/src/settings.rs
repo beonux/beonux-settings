@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 62] = [
+pub(crate) const SETTINGS: [Setting; 63] = [
     set(
         "ai",
         "Read your files",
@@ -220,6 +220,12 @@ pub(crate) const SETTINGS: [Setting; 62] = [
         "Add an app",
         "Choose one that opens when you sign in",
         "autostart startup login items",
+    ),
+    set(
+        "wallpaper",
+        "Beonux pictures",
+        "Each has a dark and a light side, and follows your look",
+        "background desktop balloon peak mountain snow bay sea sun gold light default",
     ),
     set(
         "wallpaper",

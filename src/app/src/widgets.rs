@@ -191,12 +191,38 @@ impl Body {
             return;
         };
         let line = gtk::Box::builder().spacing(21).build();
-        line.append(&two_lines(&say(setting.title), &say(setting.about), "name"));
         control.set_valign(gtk::Align::Center);
+        self.line(list, &line, setting, control);
+    }
+
+    /// Add a setting whose control needs the whole width. It stands under the name.
+    pub fn wide_row(&self, list: &gtk::ListBox, title: &str, control: &impl IsA<gtk::Widget>) {
+        let Some(setting) = pages::settings().find(|s| s.title == title) else {
+            debug_assert!(false, "{title} is not in the catalogue");
+            return;
+        };
+        let line = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(8)
+            .margin_top(8)
+            .margin_bottom(13)
+            .build();
+        self.line(list, &line, setting, control);
+    }
+
+    /// Put the name, the description and the control of a setting on this line, and the line in the list.
+    fn line(
+        &self,
+        list: &gtk::ListBox,
+        line: &gtk::Box,
+        setting: &'static Setting,
+        control: &impl IsA<gtk::Widget>,
+    ) {
+        line.append(&two_lines(&say(setting.title), &say(setting.about), "name"));
         name_for_readers(control, setting);
         line.append(control);
         let row = gtk::ListBoxRow::builder()
-            .child(&line)
+            .child(line)
             .activatable(false)
             .focusable(false)
             .build();

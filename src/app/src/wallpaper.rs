@@ -7,7 +7,7 @@ use std::rc::Rc;
 use beonux_settings_core::json::Value;
 use beonux_settings_core::pictures;
 use gtk::prelude::*;
-use gtk::{gio, glib};
+use gtk::{gdk_pixbuf, gio, glib};
 
 use crate::backend::Backend;
 use crate::shell;
@@ -22,43 +22,58 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         .overflow(gtk::Overflow::Hidden)
         .alternative_text("The picture behind your windows")
         .build();
-    // The picture lies on a golden rectangle, so its own size does not matter.
-    let frame = gtk::Overlay::builder()
-        .child(
-            &gtk::Box::builder()
-                .width_request(377)
-                .height_request(233)
-                .build(),
-        )
-        .halign(gtk::Align::Center)
-        .margin_top(21)
-        .margin_bottom(21)
-        .build();
-    frame.add_overlay(&picture);
+    let frame = framed(&picture, LARGE);
+    frame.set_margin_top(21);
+    frame.set_margin_bottom(21);
     let row = gtk::ListBoxRow::builder().child(&frame);
     group.append(&row.activatable(false).focusable(false).build());
     let now = shell::call(&["wallpaper", "get"]);
     let now = now.trim();
-    picture.set_visible(now.starts_with('/'));
-    picture.set_filename(Some(now));
-    let (ours, other) = (plain("Beonux picture"), plain("Choose"));
-    body.row(&group, "Your picture", &pair(&ours, &other));
-    let (to, shown) = (backend.clone(), picture.clone());
-    ours.connect_clicked(move |_| {
-        let light = shell::call(&["settings", "values", "appearance"]).contains("light");
-        let look = if light { "light" } else { "dark" };
-        hang(
-            &to,
-            &shown,
-            &format!("/usr/share/beonux/wallpapers/beonux-{look}.png"),
-        );
-    });
+    show(&picture, now);
+    let (tiles, buttons) = gallery(pictures::ours(now));
+    for (number, button) in buttons.iter().enumerate() {
+        let (to, shown) = (backend.clone(), picture.clone());
+        button.connect_clicked(move |_| hang_pair(&to, &shown, number));
+    }
+    body.wide_row(&group, "Beonux pictures", &tiles);
+    let other = plain("Choose");
+    body.row(&group, "Your picture", &other);
     let to = backend.clone();
     other.connect_clicked(move |button| {
-        let (to, picture) = (to.clone(), picture.clone());
-        choose(&to.clone(), button, move |path| hang(&to, &picture, path));
+        let (to, picture, buttons) = (to.clone(), picture.clone(), buttons.clone());
+        choose(&to.clone(), button, move |path| {
+            hang(&to, &picture, path);
+            let now = pictures::ours(path);
+            for (number, button) in buttons.iter().enumerate() {
+                button.set_active(now == Some(number));
+            }
+        });
     });
     lock_screen(backend, body, &group);
+}
+
+/// The golden rectangles that the pictures lie on.
+const LARGE: (i32, i32) = (377, 233);
+const SMALL: (i32, i32) = (144, 89);
+
+/// The picture on a rectangle of this size, so its own size does not matter.
+fn framed(picture: &gtk::Picture, (width, height): (i32, i32)) -> gtk::Overlay {
+    let size = gtk::Box::builder()
+        .width_request(width)
+        .height_request(height)
+        .build();
+    let frame = gtk::Overlay::builder().child(&size);
+    let frame = frame.halign(gtk::Align::Center).build();
+    frame.add_overlay(picture);
+    frame
+}
+
+/// Show this file, read at twice the size of the frame: a photo in full takes 80 MB.
+fn show(picture: &gtk::Picture, file: &str) {
+    let read = gdk_pixbuf::Pixbuf::from_file_at_scale(file, 2 * LARGE.0, -1, true);
+    let texture = read.ok().map(|read| gtk::gdk::Texture::for_pixbuf(&read));
+    picture.set_visible(texture.is_some());
+    picture.set_paintable(texture.as_ref());
 }
 
 /// The lock screen shows the picture of the desktop, or one of its own.
@@ -107,15 +122,86 @@ pub fn folder(backend: &Rc<Backend>, body: &Body) {
     });
 }
 
+/// Small copies of our pictures, in the order of `pictures::OURS`. The files themselves
+/// have 20 million points each, too many to open five of them for a small tile.
+const PREVIEWS: [&[u8]; pictures::OURS.len()] = [
+    include_bytes!("previews/beonux.jpg"),
+    include_bytes!("previews/balloon.jpg"),
+    include_bytes!("previews/peak.jpg"),
+    include_bytes!("previews/bay.jpg"),
+    include_bytes!("previews/gold.jpg"),
+];
+
+/// A tile for each of our pictures. The one in use is marked.
+fn gallery(now: Option<usize>) -> (gtk::FlowBox, Vec<gtk::ToggleButton>) {
+    let tiles = gtk::FlowBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .accessible_role(gtk::AccessibleRole::RadioGroup)
+        .min_children_per_line(2)
+        .max_children_per_line(5)
+        .column_spacing(8)
+        .row_spacing(8)
+        .build();
+    let mut buttons: Vec<gtk::ToggleButton> = Vec::new();
+    for (number, ((name, ..), small)) in pictures::OURS.iter().zip(PREVIEWS).enumerate() {
+        let button = tile(name, small);
+        button.set_group(buttons.first());
+        button.set_active(now == Some(number));
+        tiles.insert(&button, -1);
+        // The button takes the keyboard, not the place that it stands in.
+        if let Some(place) = tiles.child_at_index(number as i32) {
+            place.set_focusable(false);
+        }
+        buttons.push(button);
+    }
+    (tiles, buttons)
+}
+
+/// A small picture with its name below it.
+fn tile(name: &str, small: &'static [u8]) -> gtk::ToggleButton {
+    let texture = gtk::gdk::Texture::from_bytes(&glib::Bytes::from_static(small)).ok();
+    let picture = gtk::Picture::builder()
+        .content_fit(gtk::ContentFit::Cover)
+        .css_classes(["small"])
+        .overflow(gtk::Overflow::Hidden)
+        .accessible_role(gtk::AccessibleRole::Presentation)
+        .build();
+    picture.set_paintable(texture.as_ref());
+    let both = gtk::Box::new(gtk::Orientation::Vertical, 5);
+    both.append(&framed(&picture, SMALL));
+    both.append(&crate::widgets::words_label(name));
+    let button = gtk::ToggleButton::builder()
+        .child(&both)
+        .css_classes(["picture"])
+        .halign(gtk::Align::Center)
+        .accessible_role(gtk::AccessibleRole::Radio)
+        .build();
+    button.update_property(&[gtk::accessible::Property::Label(&say(name))]);
+    button
+}
+
+/// Take one of our pictures for both looks, and show the one of the look in use.
+fn hang_pair(backend: &Rc<Backend>, picture: &gtk::Picture, number: usize) {
+    let Some((dark, light)) = pictures::pair(number) else {
+        return;
+    };
+    let said = shell::call(&["wallpaper", "setPair", &dark, &light]);
+    let done = said.starts_with("SUCCESS");
+    if done {
+        show(picture, shell::call(&["wallpaper", "get"]).trim());
+    }
+    backend.tell(done.then_some(()).ok_or_else(|| REFUSED.to_owned()));
+}
+
+const REFUSED: &str = "The desktop did not accept this picture.";
+
 fn hang(backend: &Rc<Backend>, picture: &gtk::Picture, path: &str) {
     let said = shell::call(&["wallpaper", "set", path]);
     let done = said.starts_with("SUCCESS");
     if done {
-        picture.set_filename(Some(path));
-        picture.set_visible(true);
+        show(picture, path);
     }
-    let reason = "The desktop did not accept this picture.";
-    backend.tell(done.then_some(()).ok_or_else(|| reason.to_owned()));
+    backend.tell(done.then_some(()).ok_or_else(|| REFUSED.to_owned()));
 }
 
 fn choose(backend: &Rc<Backend>, button: &gtk::Button, then: impl FnOnce(&str) + 'static) {

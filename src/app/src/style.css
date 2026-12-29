@@ -116,6 +116,12 @@ dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-v
 .message { margin: 0 34px 21px; padding: 13px 21px; border: 2px solid var(--bx-accent); border-radius: 13px; background: var(--bx-raised); }
 .wrong { font-weight: 600; }
 .preview { border: 1px solid var(--bx-edge); border-radius: 13px; }
+/* The edge is 3 wide in both states, so that nothing moves when a picture is chosen. */
+button.picture { padding: 5px; border: 3px solid transparent; border-radius: 13px; background: none; color: var(--bx-text); box-shadow: none; font-weight: 500; }
+button.picture:hover { background: var(--bx-raised); }
+button.picture:checked { border-color: var(--bx-accent); font-weight: 600; }
+button.picture:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
+.small { border-radius: 5px; }
 .veil { background: rgba(6,6,20,.62); }
 .question { background: var(--bx-raised); border: 1px solid var(--bx-edge); border-radius: 13px; padding: 34px; }
 /* The bare symbol, in the black or white of the brand kit. It never sits on a tile or in a circle. */
