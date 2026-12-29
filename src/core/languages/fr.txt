@@ -1051,6 +1051,8 @@ Delete = Suppr
 Shift = Maj
 Print Screen = Impr. écran
 London = Londres
+This is not a picture that Beonux can show. = Beonux ne peut pas afficher cette image.
+There is no room for a copy of this picture. = Il n’y a pas de place pour une copie de cette image.
 # Where a time zone is: `timedatectl` gives Asia/Tokyo.
 {}, Africa = {*}, Afrique
 {}, America = {*}, Amérique

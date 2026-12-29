@@ -12,7 +12,7 @@
 //! asked for each time and never kept. [`people`], [`computer`], [`printers`] and [`apps`]
 //! read what the system itself says.
 //!
-//! [`texts`] says all of it in the language of the person.
+//! [`pictures`] knows what the desktop can draw. [`texts`] says all of it in the language of the person.
 //!
 //! System Settings is the only writer of the files in `~/.config/niri/beonux`.
 //! It never rewrites the person's own `config.kdl`; it only adds the three
@@ -36,6 +36,7 @@ pub mod network;
 pub mod niri;
 pub mod pages;
 pub mod people;
+pub mod pictures;
 pub mod places;
 pub mod printers;
 pub mod search;

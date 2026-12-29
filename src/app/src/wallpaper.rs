@@ -1,9 +1,11 @@
 //! What the shell does not keep as a plain setting of the Wallpaper page.
 
 use beonux_settings_core::texts::say;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use beonux_settings_core::json::Value;
+use beonux_settings_core::pictures;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -54,7 +56,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     let to = backend.clone();
     other.connect_clicked(move |button| {
         let (to, picture) = (to.clone(), picture.clone());
-        choose(button, move |path| hang(&to, &picture, path));
+        choose(&to.clone(), button, move |path| hang(&to, &picture, path));
     });
     lock_screen(backend, body, &group);
 }
@@ -68,7 +70,7 @@ fn lock_screen(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
     let to = backend.clone();
     other.connect_clicked(move |button| {
         let to = to.clone();
-        choose(button, move |path| {
+        choose(&to.clone(), button, move |path| {
             to.tell(shell::set("lockScreenWallpaperPath", path));
         });
     });
@@ -116,17 +118,59 @@ fn hang(backend: &Rc<Backend>, picture: &gtk::Picture, path: &str) {
     backend.tell(done.then_some(()).ok_or_else(|| reason.to_owned()));
 }
 
-fn choose(button: &gtk::Button, then: impl FnOnce(&str) + 'static) {
+fn choose(backend: &Rc<Backend>, button: &gtk::Button, then: impl FnOnce(&str) + 'static) {
     let pictures = gtk::FileFilter::new();
     pictures.set_name(Some("Pictures"));
     pictures.add_mime_type("image/*");
     let dialog = gtk::FileDialog::builder().title(say("Choose a picture"));
     let dialog = dialog.modal(true).default_filter(&pictures).build();
-    let window = button.root().and_downcast::<gtk::Window>();
+    let (to, window) = (backend.clone(), button.root().and_downcast::<gtk::Window>());
     dialog.open(window.as_ref(), gio::Cancellable::NONE, move |file| {
         // Closing the window without a choice is an answer too.
         if let Some(path) = file.ok().and_then(|file| file.path()) {
-            then(&path.to_string_lossy());
+            match drawn(&path, &glib::user_data_dir().join("beonux/pictures")) {
+                Ok(path) => then(&path.to_string_lossy()),
+                Err(why) => to.tell(Err(why)),
+            }
         }
     });
+}
+
+/// The picture itself, or a copy of it that the desktop can draw. Most pictures
+/// on the web are WebP, which the desktop cannot read and this program can.
+fn drawn(picture: &Path, folder: &Path) -> Result<PathBuf, String> {
+    let Some(copy) = pictures::copy_of(picture, folder) else {
+        return Ok(picture.to_owned());
+    };
+    let whole = gtk::gdk::Texture::from_filename(picture);
+    let whole = whole.map_err(|_| "This is not a picture that Beonux can show.")?;
+    let kept = std::fs::create_dir_all(folder).and_then(|()| {
+        let done = whole.save_to_png(&copy);
+        done.map_err(std::io::Error::other)
+    });
+    kept.map_err(|_| "There is no room for a copy of this picture.")?;
+    Ok(copy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn another_kind_of_picture_is_copied() {
+        let folder = std::env::temp_dir().join(format!("beonux-pictures-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let own = folder.join("own");
+        let red = glib::Bytes::from_static(&[200, 0, 0, 255]);
+        let red = gtk::gdk::MemoryTexture::new(1, 1, gtk::gdk::MemoryFormat::R8g8b8a8, &red, 4);
+        let tiff = folder.join("sea.tiff");
+        red.save_to_tiff(&tiff).unwrap();
+        let copy = drawn(&tiff, &own).unwrap();
+        assert!(std::fs::read(&copy).unwrap().starts_with(b"\x89PNG"));
+        assert_eq!(drawn(&copy, &own), Ok(copy));
+        std::fs::write(folder.join("no.webp"), "text").unwrap();
+        assert!(drawn(&folder.join("no.webp"), &own).is_err());
+        assert!(drawn(&tiff, &tiff).is_err(), "a file is no folder");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 }
