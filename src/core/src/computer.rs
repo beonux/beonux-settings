@@ -168,6 +168,7 @@ pub fn updates(state: &Value) -> (String, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::texts::Language;
 
     #[test]
     fn the_version_has_its_number_and_its_band() {
@@ -204,6 +205,9 @@ mod tests {
             "Argentina, Buenos Aires, America"
         );
         assert_eq!(zone("UTC"), "UTC");
+        let french = Language::new("fr_FR.UTF-8");
+        assert_eq!(french.say(&zone("Europe/London")), "Londres, Europe");
+        assert_eq!(french.say(&zone("Asia/Tokyo")), "Tokyo, Asie");
         let installed = "C.UTF-8\nen_GB.UTF-8\nfr_FR.utf8\nxx_XX.UTF-8\nde_DE\n";
         let codes: Vec<_> = languages(installed)
             .into_iter()

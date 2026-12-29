@@ -1051,3 +1051,14 @@ Delete = Suppr
 Shift = Maj
 Print Screen = Impr. écran
 London = Londres
+# Where a time zone is: `timedatectl` gives Asia/Tokyo.
+{}, Africa = {*}, Afrique
+{}, America = {*}, Amérique
+{}, Antarctica = {*}, Antarctique
+{}, Arctic = {*}, Arctique
+{}, Asia = {*}, Asie
+{}, Atlantic = {*}, Atlantique
+{}, Australia = {*}, Australie
+{}, Europe = {*}, Europe
+{}, Indian = {*}, océan Indien
+{}, Pacific = {*}, Pacifique

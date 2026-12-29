@@ -19,6 +19,7 @@ NOT_FOR_PEOPLE = re.compile(
 )
 
 # The program puts these together from two texts.
+AREAS = ("Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic", "Australia", "Europe", "Indian", "Pacific")
 COMPOSED = {
     "{} TB": "TB",
     "{} MB": "MB",
@@ -31,6 +32,8 @@ COMPOSED = {
     "Below {}": "Below",
     "On a USB cable, {}": "On a USB cable",
     "On your network, {}": "On your network",
+    # The parts of the world in the names of time zones.
+    **{f"{{}}, {area}": "list-timezones" for area in AREAS},
     # The place that the weather of the desktop starts with, which gives its name.
     "London": "weatherPlace",
 }
