@@ -7,12 +7,14 @@ const DRAWN: [&str; 6] = ["png", "jpg", "jpeg", "gif", "bmp", "svg"];
 
 /// The pictures that come with Beonux: the name for people, and the names of the
 /// files for the dark and the light look.
-pub const OURS: [(&str, &str, &str); 5] = [
+pub const OURS: [(&str, &str, &str); 7] = [
     ("Beonux", "beonux-dark.png", "beonux-light.png"),
     ("Balloon", "balloon-dark.jpg", "balloon-light.jpg"),
     ("Peak", "peak-dark.jpg", "peak-light.jpg"),
     ("Peacock", "peacock-dark.jpg", "peacock-light.jpg"),
     ("Golden light", "gold-dark.jpg", "gold-light.jpg"),
+    ("Boat", "boat-dark.jpg", "boat-light.jpg"),
+    ("Jetty", "jetty-dark.jpg", "jetty-light.jpg"),
 ];
 
 /// Where they are.
