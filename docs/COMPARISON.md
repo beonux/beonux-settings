@@ -2,11 +2,9 @@
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| Settings | Your first sign-in | Presets and shortcuts | A new profile |
+| Settings | Changing how the system behaves | One app for all settings | The Beonux image |
 | Shell | Changing the interface | Live panels and controls | A niri session |
 
-Inspect [niri shortcuts](../usr/share/beonux/niri/config.kdl), [shell settings](../usr/share/beonux/dms/settings.json), [session defaults](../usr/share/beonux/dms/session.json), and [kernel tuning](../usr/lib/sysctl.d/70-beonux-performance.conf). The [first-login script](../usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing defaults into your home directory without replacing existing user files or making network requests.
+What a new account starts with is in beonux-core: [shortcuts](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/share/beonux/niri/config.kdl), [shell settings](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/share/beonux/dms/settings.json) and the [first sign-in](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/libexec/beonux-first-login), which fills in what is missing and replaces no file of yours.
 
-- [First-login behaviour](../usr/libexec/beonux-first-login)
 - [Contributing](../CONTRIBUTING.md)
-- [Theme files](../usr/share/beonux/theme/)

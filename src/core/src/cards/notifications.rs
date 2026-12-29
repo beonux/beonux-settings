@@ -105,8 +105,8 @@ pub(super) const CARDS: &[Card] = &[
                 text: set(
                     "notifications",
                     "Hide while sharing the screen",
-                    "Leave them out of what others see",
-                    "privacy video call present",
+                    "Leave messages and the clipboard out of what others see",
+                    "privacy video call present clipboard",
                 ),
                 key: "notificationHideFromScreenShare",
                 kind: Kind::Switch,

@@ -1,8 +1,8 @@
-# Architecture: Beonux Hardened System Defaults (`beonux-settings`)
+# Architecture: System Settings (`beonux-settings`)
 
 ## Overview
 
-`beonux/beonux-settings` provides the Kernel sysctl hardening, zero-listening-port nftables firewall, systemd sandboxing, and shell environment defaults.
+`beonux/beonux-settings` holds System Settings: `src/core` decides and has no dependencies, `src/app` is the window, `src/helper` makes the changes that need an administrator, and `src/share` asks what to share of the screen. The settings files of the image are in beonux-core.
 Every build, test, formal proof, and supply-chain verification step executes
 deterministically with zero unapproved third-party dependencies.
 
@@ -41,7 +41,7 @@ fingerprint of 256 bits.
 
 ## Core Components
 
-- **Domain Boundary:** `/etc/sysctl.d`, `/etc/nftables.conf`, `/etc/profile.d`, and systemd unit drop-in configuration hierarchy.
+- **Domain Boundary:** the choices of a person in `~/.config`, and the changes to the system that the helper knows by name.
 - **Formal Specification (`proofs/BeonuxSettingsProofs`):** Lean 4.37.1 proofs
   verifying version monotonicity, 6-locale i18n totality, domain invariants,
   and formal security properties (`Security.lean`) with zero `sorry`/`admit`/`axiom`.

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- The arrow keys go from picture to picture on the Wallpaper page.
+- A page for passkeys is written: it lists them by website, erases one after a question, and says why when a computer cannot keep any. It stays hidden until the image has the service that keeps them, beonux-passkey. Removing a person also erases theirs.
+- A check on GitHub holds the French texts to the words and the style of [beonux-i18n](https://github.com/beonux/beonux-i18n).
+- This repository holds System Settings only. The old copies of the image's settings files are gone, with some that were in no image. The files of the image, and the checks on them, are in beonux-core.
+- The Wallpaper page follows a change that comes from elsewhere while it is open: the look, another program or pictures that take turns.
 - The Wallpaper page shows the five pictures of Beonux as tiles. One press sets the dark and the light side together.
 - The part without a window, which the installer uses too, builds with Rust 1.89. It said that it needs 1.92.
 - Two windows with the same title are told apart when a screen is shared: the question says the workspace and the place from the left, and each has the picture of its own app.

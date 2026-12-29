@@ -58,7 +58,7 @@ const fn page(
 }
 
 /// Every page of the approved design, in the order shown.
-pub const PAGES: [Page; 25] = [
+pub const PAGES: [Page; 26] = [
     page(
         "wifi",
         Group::Connections,
@@ -210,6 +210,15 @@ pub const PAGES: [Page; 25] = [
         "People who use this computer",
         "account password picture login",
         true,
+    ),
+    // Shown when the image has the service that keeps them, beonux-passkey.
+    page(
+        "passkeys",
+        Group::Safety,
+        "Passkeys",
+        "Sign in to websites without a password",
+        "passkey webauthn fido login website security chip tpm",
+        false,
     ),
     page(
         "keyboard",

@@ -7,7 +7,7 @@
 <h1 align="center">beonux-settings</h1>
 
 <p align="center">
-  Sign in to a desktop that remembers your choices, from the way windows move to the colours you prefer.
+  System Settings, the app where you change how Beonux looks, sounds, connects and behaves.
 </p>
 
 <p align="center">
@@ -59,7 +59,7 @@
 
 ## Install
 
-The Beonux image supplies these defaults. On an existing system, start with the shortcuts below. To inspect the files without changing your account, clone this repository.
+System Settings is part of the Beonux image. Open it from the launcher, or with a click on your name. To read or build the code, clone this repository.
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-settings.git
@@ -70,20 +70,19 @@ cd beonux-settings
 
 ## Requirements
 
-The desktop uses niri, Beonux Shell, Kitty and Yazi on Linux. For a staged copy you need Git, Bash, Make, Python 3 and a temporary directory.
+The app needs Linux with GTK 4.16 or later, and the window manager and shell of Beonux. To build it you need Rust, Git, Make and the GTK 4 files for developers. The tests need Python 3 and [beonux-core](https://github.com/beonux/beonux-core) in the folder beside this one.
 
 ---
 
 ## Quick Start
 
 ```sh
+git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-core.git ../beonux-core
+make core-check
 make test
-stage=$(mktemp -d)
-make install DESTDIR="$stage"
-ls "$stage/usr/share/beonux"
 ```
 
-The files go into the temporary directory. Leave your real system configuration in place. Edit your personal settings through the desktop.
+Both run on any computer with Rust and Python 3. On Linux, `make app-check` also builds and tests the window.
 
 ---
 
@@ -101,20 +100,23 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. beonux-core replaces it. | Install |
 | [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
 | [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
-| [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, and the defaults of the desktop. | Desktop |
+| [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
 | [beonux-ai](https://github.com/beonux/beonux-ai) | The offline assistant, off until you turn it on. | Desktop |
 | [beonux-fonts](https://github.com/beonux/beonux-fonts) | Beonux Sans, its terminal cut, and fonts for other languages. | Desktop |
 | [beonux-icons](https://github.com/beonux/beonux-icons) | The icons, for light and dark. | Desktop |
+| [beonux-wallpapers](https://github.com/beonux/beonux-wallpapers) | The wallpapers, each for light and dark. | Desktop |
 | [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | The picture while the computer starts. | Desktop |
 | [beonux-common](https://github.com/beonux/beonux-common) | The code that the Beonux apps share. In preparation. | Apps |
 | [beonux-preview](https://github.com/beonux/beonux-preview) | Pictures and PDF files. In preparation. | Apps |
 | [beonux-video](https://github.com/beonux/beonux-video) | Videos. In preparation. | Apps |
 | [beonux-music](https://github.com/beonux/beonux-music) | Music. In preparation. | Apps |
 | [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
+| [beonux-passkey](https://github.com/beonux/beonux-passkey) | Passkeys kept on the computer. In preparation. | System |
 | [beonux-decisions](https://github.com/beonux/beonux-decisions) | The rules for updates and for going back, with their proofs. | System |
 | [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Updates: look for one, try it, keep it or go back. | Maintenance |
 | [beonux-recovery](https://github.com/beonux/beonux-recovery) | Tools that repair a computer that does not start. | Maintenance |
 | [beonux-press](https://github.com/beonux/beonux-press) | Pictures, artwork and facts for reviewers. | Project |
+| [beonux-i18n](https://github.com/beonux/beonux-i18n) | The words of every translation, their style rules and one check. | Project |
 | [.github](https://github.com/beonux/.github) | The page of the organisation and the rules of the community. | Project |
 
 ---
@@ -123,9 +125,9 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| First login | Start with familiar shortcuts and keep your own changes | Default files |
-| Desktop | Find an app or switch between Dusk and Porcelain | Recorded on niri |
-| Icons | Recognise the same controls in either palette | Separate artwork licence |
+| Settings | Change a setting and see it at once | In the image |
+| Your files | Your own settings of the window manager stay as you wrote them | Tested |
+| Languages | English and French, for every text of the app | Tested |
 
 ---
 
@@ -133,7 +135,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| Settings | Your first sign-in | Presets and shortcuts | A new profile |
+| Settings | Changing how the system behaves | One app for all settings | The Beonux image |
 | Shell | Changing the interface | Live panels and controls | A niri session |
 
 See [the comparison](docs/COMPARISON.md) for the evidence and limits.
@@ -144,7 +146,7 @@ See [the comparison](docs/COMPARISON.md) for the evidence and limits.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Initial setup | No published timing | Measure fresh and returning profiles separately |
+| Opening the app | No published timing | Measure on the image |
 
 See [how to measure it](docs/BENCHMARKS.md).
 
@@ -152,50 +154,41 @@ See [how to measure it](docs/BENCHMARKS.md).
 
 ## Features
 
-### Give your windows room
+### One place for every setting
 
-Open a terminal with **Super + Enter** and your files with **Super + E**. Niri places Kitty and Yazi in neighbouring columns. Open another app and the strip extends sideways. Your first two windows keep their width. Move left with **Super + H**, right with **Super + L**, or take in the whole workspace with **Super + Tab**.
+Open **System Settings** and choose a page: Wi-Fi, sound, displays, keyboard, privacy and the rest. Each says in a line what it is for. Search finds a setting by its name, also from the launcher.
 
-Use **Super + A** for the control centre. In **System Settings → Appearance**, choose dark for a dark room or light for daylight. Contrast and motion have separate switches under **Accessibility**.
+### Pictures for day and night
 
-### From power on to your first window
+On the page **Wallpaper**, one press sets a pair: the dark picture for the dark look, the light one for the light look. You can choose your own pictures as well.
 
-The Plymouth theme centres the **b** above a progress bar. On systems with Plymouth’s details view, press **Esc** to see boot messages. The image configures the Dusk greeter when available and has a text login fallback. Your first session creates `~/Applications` and seeds missing settings without replacing your existing files.
+### Changes that you can take back
 
-### Post-quantum protection for SSH
-
-When you connect to a compatible server, the SSH client prefers `mlkem768x25519-sha256`. It combines ML-KEM-768 with X25519 to help protect recorded sessions against future decryption. Older servers can negotiate a fallback, including a classical exchange. Check the negotiated algorithm on a real connection before relying on it. This policy covers SSH key exchange. It makes no promise about disk encryption, web traffic or every app.
-
-[How OpenSSH handles post-quantum key agreement](https://www.openssh.com/pq.html)
+A new place or size of a display asks whether to keep it, and goes back by itself when you cannot see the question. What concerns the whole computer asks for the password of an administrator.
 
 ---
 
 ## Configuration
 
-**Search and local answers.** Search for files comes from [beonux-core](https://github.com/beonux/beonux-core). It reads no file before you switch on "Read your files" on the page Beonux AI, and leaves out what `.aiignore` names. In a configured Zsh session, **Shift + Tab** suggests a command. Read it before pressing Enter. Suggestions and answers come from [beonux-ai](https://github.com/beonux/beonux-ai), which is off until you turn it on.
+System Settings writes your choices about windows and keys into files of its own, in `~/.config/niri/beonux/`. In your own `config.kdl` it adds only the lines that load them.
 
-Inspect [niri shortcuts](usr/share/beonux/niri/config.kdl), [shell settings](usr/share/beonux/dms/settings.json), [session defaults](usr/share/beonux/dms/session.json), [kernel tuning](usr/lib/sysctl.d/70-beonux-performance.conf), [hardening sysctls](usr/lib/sysctl.d/99-beonux-hardening.conf), and [I/O schedulers](usr/lib/udev/rules.d/60-beonux-ioschedulers.rules). The [first-login script](usr/libexec/beonux-first-login) creates `~/Applications` and seeds missing desktop and offline AI defaults without touching existing user files or making network requests.
-
-The image can supply a different first-login script. Check the [image copy](https://github.com/beonux/beonux-core/blob/main/mkosi.extra/usr/libexec/beonux-first-login) before drawing conclusions about network use. That copy can install Chrome and Bazaar through Flathub when online.
+What a new account starts with is in beonux-core, with all settings files of the image: [shortcuts](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/share/beonux/niri/config.kdl), [shell settings](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/share/beonux/dms/settings.json) and [protection of the kernel](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/lib/sysctl.d/99-beonux-hardening.conf).
 
 ---
 
 ## Examples
 
-Inspect the SSH preference on the installed system without opening a connection.
+See what System Settings has written about your windows and keys:
 
 ```sh
-ssh -G example.invalid | grep '^kexalgorithms '
-ss -tulnp
+ls ~/.config/niri/beonux/
 ```
-
-The first command shows the effective client configuration. The second lists sockets on this machine. Neither establishes the algorithm negotiated by a particular server.
 
 ---
 
 ## When not to use beonux-settings
 
-Do not copy all of `etc/` over another distribution or run the account creation scripts on your everyday computer. Stage changes first.
+The app speaks to the window manager, the shell and the services of Beonux. On another desktop most pages have nothing to change.
 
 ---
 
@@ -205,15 +198,13 @@ Do not copy all of `etc/` over another distribution or run the account creation 
 make test
 ```
 
-`make test` validates every JSON, TOML, sysctl, udev, systemd, tmpfiles, modprobe, and desktop file, runs the unit tests in [tests/test_settings.py](tests/test_settings.py), and verifies a staged `DESTDIR` install (including `0440` sudoers permissions). Also test the staged tree with a new account and a returning account in a disposable image. Compare the personal files before and after two sign-ins. Record any network requests and the time until the launcher accepts input.
+`make test` checks the pages, the names and the texts, and holds the app to the settings files in beonux-core. `make core-check` tests what the app decides, and `make app-check` its window, on Linux.
 
 ---
 
 ## Security
 
-The optional AI service of [beonux-ai](https://github.com/beonux/beonux-ai) looks for a model at `~/.local/share/beonux/models/default.gguf`. When running, it listens on a socket that only you can open, and on no port.
-
-The [firewall](etc/nftables.conf) defaults to dropping incoming traffic, with exceptions. A clean socket list is a separate test. Review [the SSH client policy](etc/ssh/ssh_config.d/10-beonux-pqc.conf) before changing compatibility settings.
+The window runs as you. What concerns the whole computer goes through a small helper that takes only named changes and [asks for an administrator](usr/share/polkit-1/actions/org.beonux.settings.policy) first.
 
 Use [beonux-settings security policy](SECURITY.md) for vulnerability reports. Keep sensitive findings out of public issues.
 
@@ -221,9 +212,9 @@ Use [beonux-settings security policy](SECURITY.md) for vulnerability reports. Ke
 
 ## Documentation
 
-- [First-login behaviour](usr/libexec/beonux-first-login)
+- [First sign-in](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/libexec/beonux-first-login)
 - [Contributing](CONTRIBUTING.md)
-- [Theme files](usr/share/beonux/theme/)
+- [Settings files of the image](https://github.com/beonux/beonux-core/tree/feat/v0.0.1/mkosi.extra)
 - [Desktop tour and full-size screenshots](https://github.com/beonux/beonux-shell/tree/main#see-it-in-action)
 - [Beonux organisation](https://github.com/beonux)
 
@@ -231,7 +222,7 @@ Use [beonux-settings security policy](SECURITY.md) for vulnerability reports. Ke
 
 ## Stability guarantees
 
-Defaults can change in a preview. Existing user files take precedence, so an upgraded profile can look different from a new one.
+Pages and names can change in a preview. The app keeps what you chose, and a new default does not replace it.
 
 ---
 

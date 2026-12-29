@@ -1,138 +1,56 @@
 # SPDX-License-Identifier: MIT
-"""Unit and integration tests for beonux-settings."""
-
-from __future__ import annotations
+"""What System Settings brings to the system, and what its pages expect of the image."""
 
 import json
 import os
 import re
-import subprocess
-import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[1]
+CORE = Path(os.environ.get("BEONUX_CORE", ROOT.parent / "beonux-core"))
 
 
-class TestBeonuxSettings(unittest.TestCase):
-    """Class `TestBeonuxSettings`."""
-    def test_nobody_says_yes_for_a_person(self):
-        """The file for a new account must not allow the assistant to read files."""
-        saved = json.loads((ROOT / "usr/share/beonux/ai/ai-policy.json").read_text(encoding="utf-8"))
-        self.assertNotIn("allow_file_read", saved)
-        self.assertIs(saved["allow_settings_write"], False)
+class SettingsTests(unittest.TestCase):
+    """The entry in the launcher, the question for a password, and the Dock."""
 
     def test_the_app_does_not_stand_before_its_own_pages(self):
         """The launcher finds the pages itself. With their names as keywords the app came first, and opened on another page."""
         entry = (ROOT / "usr/share/applications/org.beonux.Settings.desktop").read_text(encoding="utf-8")
-        words = dict(line.split("=", 1) for line in entry.splitlines() if line.startswith("Keywords"))
-        self.assertEqual(words, {"Keywords": "Settings;", "Keywords[fr]": "Réglages;Paramètres;"})
+        said = dict(line.split("=", 1) for line in entry.splitlines() if "=" in line)
+        self.assertEqual({key: said[key] for key in said if key.startswith("Keywords")},
+                         {"Keywords": "Settings;", "Keywords[fr]": "Réglages;Paramètres;"})
+        self.assertEqual([key for key in ("Type", "Name", "Exec") if not said.get(key)], [])
 
-    def test_first_login_seeds_and_preserves_user_edits(self) -> None:
-        """Function `test_first_login_seeds_and_preserves_user_edits`."""
-        with tempfile.TemporaryDirectory() as tmp:
-            home = Path(tmp) / "home"
-            home.mkdir()
-            env = {
-                **os.environ,
-                "HOME": str(home),
-                "BEONUX_SHARE_DIR": str(ROOT / "usr/share/beonux"),
-                "BEONUX_ETC_DIR": str(ROOT / "etc"),
-            }
-            res = subprocess.run(
-                ["bash", str(ROOT / "usr/libexec/beonux-first-login")],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(res.returncode, 0, res.stderr)
+    def test_only_an_administrator_changes_the_system(self):
+        """Nobody does from another computer, and here only a VPN that is there already goes on and off without a password."""
+        policy = ET.parse(ROOT / "usr/share/polkit-1/actions/org.beonux.settings.policy")
+        actions = policy.findall("action")
+        self.assertTrue(actions)
+        free = set()
+        for action in actions:
+            answers = {answer.tag: answer.text for answer in action.find("defaults")}
+            self.assertEqual((answers["allow_any"], answers["allow_inactive"]), ("no", "no"), action.get("id"))
+            if answers["allow_active"] != "auth_admin_keep":
+                free.add(action.get("id"))
+        self.assertEqual(free, {"org.beonux.settings.vpn-switch"})
 
-            expected = [
-                home / "Applications",
-                home / ".local/share/beonux/models",
-                home / ".config/niri/config.kdl",
-                home / ".config/dms/settings.json",
-                home / ".local/state/dms/session.json",
-                home / ".config/kitty/kitty.conf",
-                home / ".config/yazi/theme.toml",
-                home / ".config/starship.toml",
-                home / ".config/mise/config.toml",
-                home / ".config/fontconfig/conf.d/60-beonux.conf",
-                home / ".config/gtk-4.0/gtk.css",
-                home / ".config/gtk-4.0/settings.ini",
-                home / ".config/gtk-3.0/settings.ini",
-                home / ".config/beonux/ai-policy.json",
-                home / ".aiignore",
-                home / ".zshrc",
-            ]
-            for path in expected:
-                self.assertTrue(path.exists(), f"Missing seeded path: {path}")
+    def test_the_proofs_are_about_these_actions(self):
+        """An action that is new here has to be in the rule that is proven."""
+        policy = ET.parse(ROOT / "usr/share/polkit-1/actions/org.beonux.settings.policy")
+        names = {action.get("id").rpartition(".")[2] for action in policy.findall("action")}
+        proof = (ROOT / "proofs/BeonuxSettingsProofs/Permission.lean").read_text(encoding="utf-8")
+        listed = re.findall(r"^  \| (\w+)$", proof.partition("inductive Action where")[2].partition("deriving")[0], re.MULTILINE)
+        self.assertEqual({re.sub("[A-Z]", lambda capital: "-" + capital[0].lower(), name) for name in listed}, names)
 
-            css = (home / ".config/gtk-4.0/gtk.css").read_text(encoding="utf-8")
-            named = css.partition('url("file://')[2].partition('")')[0]
-            self.assertTrue(Path(named).is_file(), css)
-
-            # Customize a user file and verify a second sign-in does not overwrite it
-            custom_niri = home / ".config/niri/config.kdl"
-            custom_niri.write_text("// user customization\n", encoding="utf-8")
-            res2 = subprocess.run(
-                ["bash", str(ROOT / "usr/libexec/beonux-first-login")],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(res2.returncode, 0, res2.stderr)
-            self.assertEqual(custom_niri.read_text(encoding="utf-8"), "// user customization\n")
-
-    def test_only_the_shell_blurs_its_panels(self) -> None:
-        """A compositor rule would blur whole surfaces and cover window edges."""
-        share = ROOT / "usr/share/beonux"
-        niri = (share / "niri/config.kdl").read_text(encoding="utf-8")
-        rules = re.findall(r"^layer-rule \{\n(.*?)^\}", niri, re.DOTALL | re.MULTILINE)
-        self.assertTrue(rules)
-        self.assertEqual([rule for rule in rules if "blur true" in rule], [])
-        settings = json.loads((share / "dms/settings.json").read_text(encoding="utf-8"))
-        self.assertIs(settings["blurEnabled"], True)
-
-    def test_the_dock_is_one_of_the_sizes_on_the_page(self) -> None:
+    def test_the_dock_is_one_of_the_sizes_on_the_page(self):
         """Any other size shows as "Other"."""
-        settings = json.loads((ROOT / "usr/share/beonux/dms/settings.json").read_text(encoding="utf-8"))
+        settings = json.loads((CORE / "mkosi.extra/usr/share/beonux/dms/settings.json").read_text(encoding="utf-8"))
         page = (ROOT / "src/core/src/cards/dock.rs").read_text(encoding="utf-8")
         sizes = re.search(r"const SIZES: Choices = &\[(.*?)\];", page, re.DOTALL)
         self.assertIsNotNone(sizes)
         self.assertIn(str(settings["dockConfigs"][0]["iconSize"]), re.findall(r'\("(\d+)"', sizes[1]))
-
-    def test_beonux_sans_is_the_default_font(self) -> None:
-        """The shell, GTK, the tokens and fontconfig agree on one face."""
-        share = ROOT / "usr/share/beonux"
-        settings = json.loads((share / "dms/settings.json").read_text(encoding="utf-8"))
-        tokens = json.loads((share / "theme/tokens.json").read_text(encoding="utf-8"))["typography"]
-        gtk = (share / "theme/gtk-4.0/settings.ini").read_text(encoding="utf-8")
-        fonts = (ROOT / "etc/fonts/conf.d/60-beonux.conf").read_text(encoding="utf-8")
-        for name in (settings["displayFontFamily"], tokens["display"]):
-            self.assertEqual(name, "Beonux Display")
-        for name in (settings["fontFamily"], tokens["ui_sans"]):
-            self.assertEqual(name, "Beonux Sans")
-        self.assertIn("gtk-font-name=Beonux Sans ", gtk)
-        kitty = (share / "kitty/kitty.conf").read_text(encoding="utf-8")
-        self.assertRegex(kitty, r"(?m)^font_family +Beonux Sans Mono$")
-        self.assertRegex(fonts, r"<family>monospace</family>\s*<prefer>\s*<family>Beonux Sans Mono</family>")
-        for name in (settings["monoFontFamily"], tokens["mono"]):
-            self.assertEqual(name, "Beonux Sans Mono")
-        self.assertRegex(fonts, r"<family>sans-serif</family>\s*<prefer>\s*<family>Beonux Sans</family>")
-
-    def test_settings_validator_passes(self) -> None:
-        """Function `test_settings_validator_passes`."""
-        res = subprocess.run(
-            ["python3", str(ROOT / "scripts/check-settings.py")],
-            cwd=str(ROOT),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        self.assertIn("[check-settings] OK:", res.stdout)
 
 
 if __name__ == "__main__":

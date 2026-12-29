@@ -1,4 +1,4 @@
-# Operations Runbook: Beonux Hardened System Defaults (`beonux-settings`)
+# Operations Runbook: System Settings (`beonux-settings`)
 
 ## Purpose
 

@@ -5,7 +5,6 @@ import importlib.util
 import io
 import json
 import runpy
-import shutil
 import sys
 import tempfile
 import types
@@ -14,28 +13,6 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-SYSCTL = "usr/lib/sysctl.d/99-new.conf"
-FAULTS = (  # a file, its new text, and what the check says
-    ("usr/share/beonux/new.json", "{", "Invalid JSON"),
-    ("etc/new.toml", "a = ", "Invalid TOML"),
-    (SYSCTL, "vm.swappiness", "missing '='"),
-    (SYSCTL, "vm swappiness = 1", "malformed sysctl"),
-    (SYSCTL, "; a note\nvm.swappiness = 1", "Duplicate sysctl"),
-    ("usr/share/applications/new.desktop", "[Other]\n", "missing [Desktop Entry]"),
-    ("usr/share/applications/new.desktop", "[Desktop Entry]\nType=Application\nName=New\n", "field 'Exec'"),
-    ("usr/lib/systemd/system/new.service", "Exec\n", "Invalid systemd INI"),
-    ("usr/lib/systemd/system/new.service", "# nothing\n", "no INI sections"),
-    ("usr/lib/udev/rules.d/99-new.rules", "# nothing\n", "empty udev"),
-    ("usr/lib/udev/rules.d/99-new.rules", "ACTION\n", "malformed udev"),
-    ("usr/lib/tmpfiles.d/new.conf", "# a note\nx /tmp\n", "invalid tmpfiles"),
-    ("usr/lib/modprobe.d/new.conf", "# a note\nload x\n", "invalid modprobe"),
-    ("etc/nftables.conf", "", "default-deny"),
-    ("etc/ssh/ssh_config.d/10-beonux-pqc.conf", "", "must prefer"),
-    ("usr/lib/systemd/system-preset/10-beonux.preset", "", "must disable sshd"),
-)
-EMPTY = (("usr/**/*.json", "No JSON"), ("**/*.toml", "No TOML"), ("usr/lib/sysctl.d/*", "No sysctl"),
-         ("usr/share/applications/*.desktop", "No .desktop"), ("usr/lib/udev/rules.d/*", "No udev"),
-         ("**/systemd/**/*.*", "No systemd"))
 
 
 def load(name: str):
@@ -55,48 +32,6 @@ def said(run) -> tuple[object, str]:
         except SystemExit as end:
             status = end.code
     return status, out.getvalue()
-
-
-class TestCheckSettings(unittest.TestCase):
-    """Each fault is made in a copy of the settings."""
-
-    def setUp(self) -> None:
-        """Copy the settings, and point the check at the copy."""
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.copy = Path(folder.name)
-        for name in ("etc", "usr"):
-            shutil.copytree(ROOT / name, self.copy / name, symlinks=True)
-        self.check = load("check-settings")
-        self.check.ROOT = self.copy
-
-    def test_every_fault_is_named(self) -> None:
-        """One file at a time."""
-        self.assertEqual(said(self.check.main)[0], 0)
-        for name, text, words in FAULTS:
-            path = self.copy / name
-            before = path.read_bytes() if path.exists() else None
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
-            with self.subTest(words):
-                status, output = said(self.check.main)
-                self.assertEqual(status, 1)
-                self.assertIn(words, output)
-            path.unlink() if before is None else path.write_bytes(before)
-
-    def test_missing_files_are_named(self) -> None:
-        """A folder that lost all its files, and a rule that nobody sets any more."""
-        for path in (self.copy / "usr/lib/sysctl.d").glob("*.conf"):
-            text = path.read_text(encoding="utf-8")
-            path.write_text(text.replace("vm.swappiness", "vm.other"), encoding="utf-8")
-        self.assertIn("Missing required sysctl", said(self.check.main)[1])
-        for pattern, _ in EMPTY:
-            for path in [p for p in self.copy.glob(pattern) if p.is_file()]:
-                path.unlink()
-        checks = (self.check.check_json_files, self.check.check_toml_files, self.check.check_sysctl,
-                  self.check.check_desktop_files, self.check.check_udev_rules, self.check.check_systemd_units)
-        for check, (_, words) in zip(checks, EMPTY, strict=True):
-            self.assertIn(words, said(check)[1])
 
 
 class TestCheckDeps(unittest.TestCase):

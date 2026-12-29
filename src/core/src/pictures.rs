@@ -45,9 +45,48 @@ pub fn copy_of(picture: &Path, folder: &Path) -> Option<PathBuf> {
     Some(folder.join(name.trim_start()))
 }
 
+/// A key that goes from one tile to another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arrow {
+    /// To the tile before.
+    Left,
+    /// To the tile after.
+    Right,
+    /// To the tile above.
+    Up,
+    /// To the tile below.
+    Down,
+}
+
+/// The tile that an arrow leads to, with `across` tiles in a row and `count` in all. Nothing at an edge.
+pub fn next(at: usize, arrow: Arrow, across: usize, count: usize) -> Option<usize> {
+    let to = match arrow {
+        Arrow::Left => at.checked_sub(1),
+        Arrow::Right => at.checked_add(1),
+        Arrow::Up => at.checked_sub(across),
+        Arrow::Down => at.checked_add(across),
+    };
+    to.filter(|to| *to < count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arrows_go_from_tile_to_tile_and_stop_at_the_edges() {
+        // Five tiles: three above, two below.
+        let to = |at, arrow| next(at, arrow, 3, 5);
+        assert_eq!(to(0, Arrow::Right), Some(1));
+        assert_eq!(to(2, Arrow::Right), Some(3));
+        assert_eq!(to(4, Arrow::Right), None);
+        assert_eq!(to(3, Arrow::Left), Some(2));
+        assert_eq!(to(0, Arrow::Left), None);
+        assert_eq!(to(1, Arrow::Down), Some(4));
+        assert_eq!(to(2, Arrow::Down), None);
+        assert_eq!(to(4, Arrow::Up), Some(1));
+        assert_eq!(to(2, Arrow::Up), None);
+    }
 
     #[test]
     fn a_picture_of_ours_is_known_in_both_looks() {

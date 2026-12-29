@@ -8,8 +8,8 @@ use gtk::gdk;
 use crate::backend::Backend;
 use crate::widgets::{icon_of, Body};
 use crate::{
-    assistant, battery, connections, displays, general, input, people, place, printers, quiet,
-    shell, shortcuts, sound, wallpaper, windows,
+    assistant, battery, connections, displays, general, input, passkeys, people, place, printers,
+    quiet, shell, shortcuts, sound, wallpaper, windows,
 };
 
 /// The b of Beonux.
@@ -36,6 +36,7 @@ pub fn build(page: &Page, backend: &Rc<Backend>, body: &Body) {
         "network" => connections::network(backend, body),
         "general" => general::build(backend, body),
         "users" => people::users(backend, body),
+        "passkeys" => passkeys::build(backend, body),
         "ai" => assistant::build(backend, body),
         "plugins" => people::plugins(backend, body),
         "printers" => printers::build(backend, body),

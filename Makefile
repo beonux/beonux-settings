@@ -1,44 +1,25 @@
-.PHONY: check test install verify-install app app-check app-install test-page
+.PHONY: check test install app app-check app-install test-page
 
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
 DESTDIR ?=
+# The settings files of the image are in beonux-core. Two tests hold the pages and those files together.
+export BEONUX_CORE ?= $(CURDIR)/../beonux-core
 
 check:
 	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-name.py
-	@python3 scripts/check-settings.py
 	@python3 scripts/check-deps.py
-	@bash -n usr/libexec/beonux-first-login
-	@bash -n etc/profile.d/90-beonux-rust-userland.sh
-	@bash -n PKGBUILD
-	@python3 -m py_compile scripts/check-readme.py scripts/check-settings.py
+	@bash -n scripts/bench.sh scripts/make-previews.sh
+	@python3 -m py_compile scripts/check-readme.py
 	@echo "[check] beonux-settings checks passed."
 
 test: check
 	@python3 -m unittest discover -s tests -v
-	@$(MAKE) verify-install
 	@echo "[test] beonux-settings tests passed."
 
-install:
-	@mkdir -p "$(DESTDIR)/usr" "$(DESTDIR)/etc"
-	@cp -a usr/. "$(DESTDIR)/usr/"
-	@cp -a etc/. "$(DESTDIR)/etc/"
-	@chmod 0755 "$(DESTDIR)/usr/libexec/beonux-first-login"
-	@chmod 0440 "$(DESTDIR)/etc/sudoers.d/10-wheel"
-
-verify-install:
-	@stage="$$(mktemp -d)" && trap 'rm -rf "$$stage"' EXIT && \
-		$(MAKE) install DESTDIR="$$stage" >/dev/null && \
-		test -x "$$stage/usr/libexec/beonux-first-login" && \
-		test -f "$$stage/usr/lib/sysctl.d/70-beonux-performance.conf" && \
-		test -f "$$stage/usr/lib/sysctl.d/99-beonux-hardening.conf" && \
-		test -f "$$stage/usr/lib/udev/rules.d/60-beonux-ioschedulers.rules" && \
-		test -f "$$stage/usr/lib/systemd/zram-generator.conf" && \
-		test -f "$$stage/etc/ntpd-rs/ntp.toml" && \
-		test "$$(python3 -c 'import os, stat, sys; print(format(stat.S_IMODE(os.stat(sys.argv[1]).st_mode), "o"))' "$$stage/etc/sudoers.d/10-wheel")" = "440" && \
-		echo "[verify-install] Staged FHS install and permissions verified."
+install: app-install
 
 # System Settings needs Linux with the GTK 4 files for developers, version 4.16 or later to run.
 app:
