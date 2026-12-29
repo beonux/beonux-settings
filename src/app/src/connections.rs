@@ -172,7 +172,7 @@ impl Wifi {
             if network.asks() {
                 this.ask_password(&network.name);
             } else {
-                this.join(&network.name, "", false);
+                this.join(&network.name, None, false);
             }
         })
     }
@@ -182,15 +182,15 @@ impl Wifi {
         move || act(&this.backend, method, &[("ssid", Text(&name))])
     }
 
-    fn join(&self, name: &str, password: &str, hidden: bool) {
+    fn join(&self, name: &str, password: Option<&str>, hidden: bool) {
         self.backend.tell(Ok(()));
         self.tried.replace(Some(name.to_owned()));
         let mut details = vec![("ssid", Text(name)), ("hidden", Switch(hidden))];
-        if !password.is_empty() {
+        if let Some(password) = password {
             details.push(("password", Text(password)));
         }
         // A company network asks for an account in a window of the desktop.
-        details.push(("interactive", Switch(password.is_empty())));
+        details.push(("interactive", Switch(password.is_none())));
         act(&self.backend, "network.wifi.connect", &details);
     }
 
@@ -204,7 +204,7 @@ impl Wifi {
         let (this, name) = (self.clone(), name.to_owned());
         ask(&self.backend.over, question, move |filled| {
             check(&filled[0])?;
-            this.join(&name, &filled[0], false);
+            this.join(&name, Some(&filled[0]), false);
             Ok(())
         });
     }
@@ -227,9 +227,8 @@ impl Wifi {
             if name.is_empty() || name.len() > 32 {
                 return Err("Type the name of the network.".to_owned());
             }
-            if !password.is_empty() {
-                check(password)?;
-            }
+            let password = (!password.is_empty()).then_some(password);
+            password.map_or(Ok(()), check)?;
             this.join(name, password, true);
             Ok(())
         });
