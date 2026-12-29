@@ -166,7 +166,7 @@ mod tests {
             ("512 MB", "512 Mo"),
             (
                 "0.0.2 did not start well, so you use 0.0.1. The version after it comes as usual.",
-                "0.0.2 n’a pas bien démarré : vous utilisez 0.0.1. La version suivante arrivera comme d’habitude.",
+                "0.0.2 n’a pas bien démarré\u{a0}: vous utilisez 0.0.1. La version suivante arrivera comme d’habitude.",
             ),
         ] {
             assert_eq!(french.say(english), said);
