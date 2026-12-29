@@ -1,17 +1,18 @@
 //! The window: the list of pages beside the page.
 
-use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use beonux_settings_core::pages::{self as catalogue, Page, PAGES};
 use beonux_settings_core::search::{search, Found};
+use beonux_settings_core::texts::say;
 use gtk::glib::ControlFlow::{Break, Continue};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::backend::Backend;
-use crate::pages::{build, ready, LOGO};
+use crate::pages::{build, ready};
+use crate::people::account;
 use crate::widgets::{tile, two_lines, Body};
 
 /// The golden rectangle of the design.
@@ -27,6 +28,8 @@ struct Window {
     window: gtk::ApplicationWindow,
     backend: Rc<Backend>,
     side: gtk::Box,
+    /// Who is signed in. It opens the page of the people.
+    account: gtk::Button,
     find: gtk::Entry,
     list: gtk::ListBox,
     pages: gtk::ScrolledWindow,
@@ -70,26 +73,6 @@ pub fn present(app: &gtk::Application, page: Option<&str>, setting: Option<&str>
 /// The page a new window opens on.
 fn first() -> &'static Page {
     ready().next().unwrap_or(&PAGES[0])
-}
-
-/// Who is signed in, with the Beonux logo as their picture.
-fn account() -> gtk::Box {
-    let full = glib::real_name().to_string_lossy().into_owned();
-    let short = glib::user_name().to_string_lossy().into_owned();
-    let known = !full.is_empty() && full != "Unknown";
-    let name = if known { &full } else { &short };
-    let logo = gtk::Image::from_icon_name(LOGO);
-    logo.set_css_classes(&["logo"]);
-    logo.set_valign(gtk::Align::Center);
-    // It stands over the middle of the icons below, and the name over their titles.
-    let line = gtk::Box::builder()
-        .spacing(2)
-        .margin_start(14)
-        .margin_end(13)
-        .build();
-    line.append(&logo);
-    line.append(&two_lines(name, &say("Signed in"), "name"));
-    line
 }
 
 /// One line of the list. Its description is at the top of the page and in the tooltip.
@@ -146,6 +129,7 @@ impl Window {
                 .build(),
             list: gtk::ListBox::builder().css_classes(["pages"]).build(),
             side: gtk::Box::new(gtk::Orientation::Vertical, 13),
+            account: account(),
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
             back: gtk::Button::builder()
                 .icon_name("go-previous-symbolic")
@@ -179,7 +163,7 @@ impl Window {
         self.find.set_margin_start(13);
         self.find.set_margin_end(13);
         self.side.append(&self.find);
-        self.side.append(&account());
+        self.side.append(&self.account);
         self.fill_list();
         self.pages.set_child(Some(&self.list));
         self.side.append(&self.pages);
@@ -247,6 +231,10 @@ impl Window {
         let this = self.clone();
         self.find
             .connect_changed(move |entry| this.show_results(&entry.text()));
+        let this = self.clone();
+        let people = catalogue::find("users").unwrap_or(&PAGES[0]);
+        self.account
+            .connect_clicked(move |_| this.show(people, true));
         let this = self.clone();
         self.back.connect_clicked(move |_| {
             this.turn(false);

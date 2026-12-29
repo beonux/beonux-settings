@@ -29,14 +29,15 @@ const FRENCH_FILLER: [&str; 48] = [
 ];
 
 /// A letter without its mark, so that "reseau" finds "réseau".
-fn bare(c: char) -> char {
+pub(crate) fn bare(c: char) -> char {
     match c {
-        'à' | 'â' | 'ä' => 'a',
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
         'ç' => 'c',
         'é' | 'è' | 'ê' | 'ë' => 'e',
-        'î' | 'ï' => 'i',
-        'ô' | 'ö' => 'o',
-        'ù' | 'û' | 'ü' => 'u',
+        'ì' | 'í' | 'î' | 'ï' => 'i',
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => 'o',
+        'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ñ' => 'n',
         _ => c,
     }
 }

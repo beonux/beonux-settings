@@ -4,16 +4,39 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
 
+use beonux_settings_core::texts::say;
 use beonux_settings_core::{apps, people};
 use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
+use crate::pages::LOGO;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{as_administrator, beside, run};
 use crate::shell;
-use crate::widgets::{plain, switch, words_label, Body};
+use crate::widgets::{plain, switch, two_lines, words_label, Body};
+
+/// Who is signed in, with the Beonux logo as their picture.
+pub fn account() -> gtk::Button {
+    let full = glib::real_name().to_string_lossy().into_owned();
+    let short = glib::user_name().to_string_lossy().into_owned();
+    let known = !full.is_empty() && full != "Unknown";
+    let name = if known { &full } else { &short };
+    let logo = gtk::Image::from_icon_name(LOGO);
+    logo.set_css_classes(&["logo"]);
+    logo.set_valign(gtk::Align::Center);
+    // It stands over the middle of the icons below, and the name over their titles.
+    let line = gtk::Box::builder().spacing(2).build();
+    line.append(&logo);
+    line.append(&two_lines(name, &say("Signed in"), "name"));
+    gtk::Button::builder()
+        .child(&line)
+        .css_classes(["account"])
+        .margin_start(5)
+        .margin_end(13)
+        .build()
+}
 
 /// Build the Users page.
 pub fn users(backend: &Rc<Backend>, body: &Body) {

@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- A click or a touch on your name opens Users. A new person needs 8 characters for the first password too, and Zoë signs in as zoe, not zo.
 - Long lists find a name without its accents ("francais" finds Français), mark the first hit and take it with Enter. Their field has our colours and letters.
 - A held key repeats after 400 ms, no longer 250: on a busy computer letters came twice.
 - French names for keyboard layouts, keys and places, and a comma in 1,25× and 74,99 Hz. The sliders of a group stand under each other.

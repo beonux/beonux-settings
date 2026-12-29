@@ -32,7 +32,8 @@ pub fn read(passwd: &str, group: &str) -> Vec<Person> {
 pub fn sign_in_name(full: &str, taken: &[String]) -> Result<String, String> {
     let first = full.split_whitespace().next().unwrap_or_default();
     let letters = first.to_lowercase();
-    let letters = letters.chars().filter(char::is_ascii_alphabetic);
+    let letters = letters.chars().map(crate::search::bare);
+    let letters = letters.filter(char::is_ascii_alphabetic);
     let mut name: String = letters.take(24).collect();
     if name.is_empty() {
         name.push_str("person");
@@ -57,8 +58,8 @@ pub fn newcomer(full: &str, password: &str) -> Result<(), String> {
         "Type their name."
     } else if full.contains([':', ',', '\n', '\r', '\0', '=']) || full.len() > 80 {
         "Use a shorter name, without a colon, a comma or an equals sign."
-    } else if password.chars().count() < 6 {
-        "The first password needs at least 6 characters."
+    } else if password.chars().count() < 8 {
+        "The first password needs at least 8 characters."
     } else if password.contains(['\n', '\r', '\0']) {
         "A password cannot hold a line break."
     } else {
@@ -164,18 +165,19 @@ mod tests {
         };
         assert_eq!(name("Ada Lovelace", &["beonux"]), "ada");
         assert_eq!(name("  Ada", &["ada", "ada2"]), "ada3");
-        assert_eq!(name("Zoë", &[]), "zo");
+        assert_eq!(name("Zoë", &[]), "zoe");
+        assert_eq!(name("Íñigo", &[]), "inigo");
         assert_eq!(name("愛", &[]), "person");
         assert!(is_sign_in_name("ada3"));
         for bad in ["", "3ada", "-r", "ada lovelace", "../x", "Ada", "root:x"] {
             assert!(!is_sign_in_name(bad), "{bad}");
         }
-        assert!(newcomer("Ada Lovelace", "welcome").is_ok());
+        assert!(newcomer("Ada Lovelace", "welcome1").is_ok());
         for (full, password) in [
-            ("", "welcome"),
-            ("a:b", "welcome"),
-            ("Ada", "short"),
-            ("Ada", "wel\ncome"),
+            ("", "welcome1"),
+            ("a:b", "welcome1"),
+            ("Ada", "welcome"),
+            ("Ada", "wel\ncome1"),
         ] {
             assert!(newcomer(full, password).is_err(), "{full:?}");
         }

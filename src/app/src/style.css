@@ -118,3 +118,6 @@ dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-v
 .question { background: var(--bx-raised); border: 1px solid var(--bx-edge); border-radius: 13px; padding: 34px; }
 /* The bare symbol, in the black or white of the brand kit. It never sits on a tile or in a circle. */
 .logo { -gtk-icon-size: 34px; color: var(--bx-symbol); }
+button.account { min-height: 34px; padding: 5px 8px; border: none; border-radius: 8px; background: none; color: var(--bx-text); box-shadow: none; font-weight: normal; }
+button.account:hover, button.account:active { background: var(--bx-raised); }
+button.account:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
