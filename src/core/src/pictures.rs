@@ -11,7 +11,7 @@ pub const OURS: [(&str, &str, &str); 5] = [
     ("Beonux", "beonux-dark.png", "beonux-light.png"),
     ("Balloon", "balloon-dark.jpg", "balloon-light.jpg"),
     ("Peak", "peak-dark.jpg", "peak-light.jpg"),
-    ("Bay", "bay-dark.jpg", "bay-light.jpg"),
+    ("Peacock", "peacock-dark.jpg", "peacock-light.jpg"),
     ("Golden light", "gold-dark.jpg", "gold-light.jpg"),
 ];
 
@@ -99,7 +99,7 @@ mod tests {
         }
         assert_eq!(pair(OURS.len()), None);
         // The same name in another folder is a picture of the person.
-        assert_eq!(ours("/home/zoe/bay-dark.jpg"), None);
+        assert_eq!(ours("/home/zoe/peacock-dark.jpg"), None);
         assert_eq!(ours(""), None);
     }
 

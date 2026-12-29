@@ -168,7 +168,7 @@ const PREVIEWS: [&[u8]; pictures::OURS.len()] = [
     include_bytes!("previews/beonux.jpg"),
     include_bytes!("previews/balloon.jpg"),
     include_bytes!("previews/peak.jpg"),
-    include_bytes!("previews/bay.jpg"),
+    include_bytes!("previews/peacock.jpg"),
     include_bytes!("previews/gold.jpg"),
 ];
 

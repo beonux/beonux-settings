@@ -243,7 +243,7 @@ pub(crate) const SETTINGS: [Setting; 66] = [
         "wallpaper",
         "Beonux pictures",
         "Each has a dark and a light side, and follows your look",
-        "background desktop balloon peak mountain snow bay sea sun gold light default",
+        "background desktop balloon peak mountain snow peacock bird feathers sun gold light default",
     ),
     set(
         "wallpaper",
