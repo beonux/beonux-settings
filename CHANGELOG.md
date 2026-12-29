@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- A version that did not start well is named under **General**, and nobody is offered to go back to a newer version.
+- When the desktop stops several times in a row, a window says so and offers to start it again, to go back to the version before or to restart the computer.
 - The wallpaper Peacock takes the place of Bay, and Boat and Jetty are new.
 - **About**: a page with the Terms and Conditions, the Privacy Policy and the Attributions. The last one lists every package, library, font and picture in Beonux with its maker, and shows the whole text of each licence without a network.
 - Tab reaches every control of every page, and `beonux-system-settings check` looks at that. It skipped a card whose first row has nothing to use, such as the one with the wallpapers.

@@ -165,8 +165,8 @@ mod tests {
             ("1.0 TB", "1,0 To"),
             ("512 MB", "512 Mo"),
             (
-                "0.0.1 is the only version here.",
-                "0.0.1 est la seule version ici.",
+                "0.0.2 did not start well, so you use 0.0.1. The version after it comes as usual.",
+                "0.0.2 n’a pas bien démarré : vous utilisez 0.0.1. La version suivante arrivera comme d’habitude.",
             ),
         ] {
             assert_eq!(french.say(english), said);

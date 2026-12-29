@@ -30,6 +30,7 @@ mod service;
 mod shell;
 mod shortcuts;
 mod sound;
+mod stopped;
 mod style;
 mod vpn;
 mod wallpaper;
@@ -50,6 +51,8 @@ fn main() -> glib::ExitCode {
     match args.first().map(String::as_str) {
         Some("guard") => stand_guard(),
         Some("check") => check(),
+        // Started by a unit of the image when the desktop has stopped too often.
+        Some("desktop-stopped") => stopped::open(),
         Some("pages") => list_pages(),
         Some("size") => {
             println!("{} {}", window::SIZE.0, window::SIZE.1);

@@ -158,7 +158,7 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
 
 /// The version that runs, and the way to keep it or to leave it.
 fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
-    let look = || versions::read(Path::new(versions::FOLDER));
+    let look = || versions::read(Path::new(versions::FOLDER), Path::new(versions::FAILED));
     let Some(found) = look() else {
         body.row(group, "Your version", &missing());
         return;
