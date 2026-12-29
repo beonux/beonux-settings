@@ -17,8 +17,12 @@ pub fn missed(page: &Page, body: &Body) -> Vec<String> {
     let window = gtk::Window::builder().child(&body.all).build();
     // The keyboard goes only to what is visible, and in the order of where it stands.
     window.set_visible(true);
+    let mut wanted = Vec::new();
+    collect(body.all.upcast_ref(), &mut wanted);
+    // Until a control has its place, Tab goes past it.
     let start = Instant::now();
-    while body.all.width() == 0 && start.elapsed() < LONG {
+    let placed = |w: &gtk::Widget| w.is_mapped() && w.width() > 0;
+    while !wanted.iter().all(placed) && start.elapsed() < LONG {
         glib::MainContext::default().iteration(false);
     }
     let mut seen: Vec<gtk::Widget> = Vec::new();
@@ -29,16 +33,28 @@ pub fn missed(page: &Page, body: &Body) -> Vec<String> {
             _ => break,
         }
     }
-    let mut wanted = Vec::new();
-    collect(body.all.upcast_ref(), &mut wanted);
+    let steps = seen.len();
+    let state = |w: &gtk::Widget| {
+        format!(
+            "mapped {}, {} wide, {steps} controls reached",
+            w.is_mapped(),
+            w.width()
+        )
+    };
+    let states: Vec<_> = wanted.iter().map(state).collect();
     window.set_child(gtk::Widget::NONE);
     window.destroy();
     let reached = |w: &gtk::Widget| seen.iter().any(|s| s == w || s.is_ancestor(w));
-    let words = |w: &gtk::Widget| {
+    let words = |(w, state): (&gtk::Widget, &String)| {
         let title = body.title_of(w).unwrap_or("a control");
-        format!("{}: Tab does not reach {title} ({})", page.title, w.type_())
+        let kind = w.type_();
+        format!(
+            "{}: Tab does not reach {title} ({kind}, {state})",
+            page.title
+        )
     };
-    wanted.iter().filter(|w| !reached(w)).map(words).collect()
+    let all = wanted.iter().zip(&states);
+    all.filter(|(w, _)| !reached(w)).map(words).collect()
 }
 
 /// Everything under this widget that takes the keyboard.
