@@ -1,25 +1,11 @@
 /* Sizes are golden steps: 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 29 for text. A line is 1. */
 /* A finger needs 44: what is pressed is 34 high with 5 above and below. */
-/* Every part inherits the font. A rule for "*" would outrank the classes below. */
-window.beonux {
-  font-family: "Beonux Sans";
-  background: var(--bx-page);
-  color: var(--bx-text);
-  font-size: 13px;
-}
+/* The colours, the type and the buttons that all our apps share come from beonux-look, before these rules. */
 .side {
   background: var(--bx-card);
   border-right: 1px solid var(--bx-rim);
 }
 .side.narrow { border-right: none; }
-.quiet {
-  color: var(--bx-quiet);
-  font-family: "Beonux Sans Caption", "Beonux Sans";
-  font-size: 11px;
-}
-.name { font-weight: 500; }
-.heading { font-weight: 600; }
-.title { font-size: 21px; font-weight: 700; }
 /* The brand lettering. Only page names use it: it has all their letters, but not those of every person or network. */
 .page-name { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 
@@ -93,13 +79,12 @@ scale > trough > slider {
 }
 .choice button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
 
-dropdown > button, button.plain, button.main {
+dropdown > button {
   min-height: 34px; padding: 5px 13px; border: 1px solid var(--bx-edge); border-radius: 8px;
   background: var(--bx-raised); color: var(--bx-text); box-shadow: none; font-weight: 500;
 }
 flowboxchild.bare { padding: 0; }
-button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
-button.plain:disabled, button.main:disabled, dropdown > button:disabled { background: none; border-style: dashed; color: var(--bx-quiet); }
+dropdown > button:disabled { background: none; border-style: dashed; color: var(--bx-quiet); }
 popover > contents { font-family: "Beonux Sans"; font-size: 13px; background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
 popover listview { background: none; color: var(--bx-text); }
 popover entry.search { background: var(--bx-card); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none; }
@@ -110,7 +95,7 @@ popover listview > row { min-height: 34px; padding: 5px 13px; }
 popover listview > row:selected, popover listview > row:hover { background: var(--bx-accent); color: var(--bx-ink); }
 popover listview > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 switch:focus-visible, scale:focus-visible > trough > slider, .choice button:focus-visible,
-dropdown > button:focus-visible, button.plain:focus-visible, button.main:focus-visible {
+dropdown > button:focus-visible {
   outline: 2px solid var(--bx-text); outline-offset: 2px;
 }
 

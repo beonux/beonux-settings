@@ -22,6 +22,12 @@ def lock(*others: str, core: list[str] | None = None) -> dict:
 class TestDependencies(unittest.TestCase):
     """More, fewer, or any in the core: each is refused."""
 
+    def test_our_own_libraries_are_not_counted(self):
+        """They come from a repository of Beonux. The same address of somebody else counts."""
+        own = {"name": "look", "source": "git+https://github.com/beonux/beonux-common?rev=1#1"}
+        other = {"name": "look", "source": "git+https://github.com/beonux-fake/beonux-common?rev=1#1"}
+        self.assertEqual(check_deps.third_party({"package": [own, other, {"name": "here"}]}), ["look"])
+
     def test_the_same_number_passes(self):
         """Nothing changed."""
         self.assertEqual(check_deps.faults(lock("a", "b"), 2), [])
