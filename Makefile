@@ -10,6 +10,7 @@ check:
 	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-name.py
+	@python3 scripts/check_names.py
 	@python3 scripts/check-deps.py
 	@bash -n scripts/bench.sh scripts/make-previews.sh
 	@python3 -m py_compile scripts/check-readme.py
