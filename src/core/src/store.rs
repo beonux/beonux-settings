@@ -8,7 +8,13 @@ use std::path::{Path, PathBuf};
 use crate::kdl::{self, Node};
 
 /// The files System Settings owns, in the order niri loads them.
-pub const FILES: [&str; 4] = ["windows.kdl", "input.kdl", "displays.kdl", "shortcuts.kdl"];
+pub const FILES: [&str; 5] = [
+    "windows.kdl",
+    "input.kdl",
+    "displays.kdl",
+    "shortcuts.kdl",
+    "agents.kdl",
+];
 
 /// The first line of every file, for someone who opens one.
 const NOTE: &str =

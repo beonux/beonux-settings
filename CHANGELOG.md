@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- **Privacy & security**: a switch lets agents, such as Claude Code, ask to see the screen. It is off, and Beonux asks each time.
 - A version that did not start well is named under **General**, and nobody is offered to go back to a newer version.
 - When the desktop stops several times in a row, a window says so and offers to start it again, to go back to the version before or to restart the computer.
 - The wallpaper Peacock takes the place of Bay, and Boat and Jetty are new.

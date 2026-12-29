@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 66] = [
+pub(crate) const SETTINGS: [Setting; 67] = [
     set(
         "ai",
         "Read your files",
@@ -262,6 +262,12 @@ pub(crate) const SETTINGS: [Setting; 66] = [
         "Private lookups",
         "Cloudflare finds the addresses of websites, encrypted",
         "dns names router cloudflare hotel",
+    ),
+    set(
+        "privacy",
+        "Agents may ask to see the screen",
+        "You answer each time, and Stop ends it",
+        "ai claude codex assistant picture mcp allow",
     ),
     set(
         "users",

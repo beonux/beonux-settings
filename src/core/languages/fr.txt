@@ -1151,3 +1151,7 @@ Only the person at the screen can do this. = Seule la personne devant l’écran
 It was already gone. = Elle n’était déjà plus là.
 Another question is on the screen. Answer it first. = Une autre question est à l’écran. Répondez-y d’abord.
 The passkey service could not do it. Try again. = Le service des clés d’accès n’a pas pu le faire. Réessayez.
+Agents may ask to see the screen = Les agents peuvent demander à voir l’écran
+You answer each time, and Stop ends it = Vous répondez à chaque fois, et Arrêter y met fin
+Programs that work for you, such as Claude Code = Des programmes qui travaillent pour vous, comme Claude Code
+ai claude codex assistant picture mcp allow = ia claude codex assistant image capture mcp autoriser
