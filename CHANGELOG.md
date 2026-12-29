@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Tab reaches every control of every page, and `beonux-system-settings check` looks at that. It skipped a card whose first row has nothing to use, such as the one with the wallpapers.
+- The texts about sharing the screen say what others see: windows, and no messages, clipboard or passwords.
 - The arrow keys go from picture to picture on the Wallpaper page.
 - A page for passkeys is written: it lists them by website, erases one after a question, and says why when a computer cannot keep any. It stays hidden until the image has the service that keeps them, beonux-passkey. Removing a person also erases theirs.
 - A check on GitHub holds the French texts to the words and the style of [beonux-i18n](https://github.com/beonux/beonux-i18n).

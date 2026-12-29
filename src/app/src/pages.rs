@@ -73,7 +73,8 @@ fn shared(id: &str, backend: &Rc<Backend>, body: &Body) {
 /// These only show with two displays, so `check` cannot ask for them.
 const WITH_TWO: [&str; 2] = ["Use this display", "Place"];
 
-/// Everything `check` finds wrong: settings without a control, icons that are missing.
+/// Everything `check` finds wrong: settings without a control, controls that Tab
+/// does not reach, icons that are missing.
 pub fn faults() -> Vec<String> {
     let mut faults = Vec::new();
     // Without this answer most pages say "Not available", which looks like a computer that lacks everything.
@@ -90,6 +91,7 @@ pub fn faults() -> Vec<String> {
         for setting in here.filter(|s| body.control(s.title).is_none()) {
             faults.push(format!("{}: {} has no control", page.title, setting.title));
         }
+        faults.extend(crate::reach::missed(page, &body));
         body.clear();
     }
     let Some(display) = gdk::Display::default() else {

@@ -70,11 +70,7 @@ where
     let one = choices.iter().filter(|c| c.starts_with(SCREEN)).count() == 1;
     let row = |(at, line): (usize, &&str)| {
         let (name, about, icon) = match line.strip_prefix(SCREEN) {
-            Some(_) if one => (
-                say(WHOLE),
-                say("Everything on it, also alerts"),
-                DISPLAY.to_owned(),
-            ),
+            Some(_) if one => (say(WHOLE), say("Every window on it"), DISPLAY.to_owned()),
             Some(screen) => {
                 let of = screen.split_once(' ').map_or(screen, |(_, more)| more);
                 (say(WHOLE), of.to_owned(), DISPLAY.to_owned())
@@ -233,7 +229,7 @@ mod tests {
             ),
             (
                 "Monitor: eDP-1 Built-in display",
-                "display|THE WHOLE SCREEN\nEVERYTHING ON IT, ALSO ALERTS|icon|video-display",
+                "display|THE WHOLE SCREEN\nEVERY WINDOW ON IT|icon|video-display",
             ),
         ];
         assert_eq!(
