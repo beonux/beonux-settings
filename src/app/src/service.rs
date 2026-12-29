@@ -152,6 +152,17 @@ pub fn as_administrator(
     secret: String,
     then: impl FnOnce() + 'static,
 ) {
+    as_administrator_or(backend, words, secret, then, |reason| reason);
+}
+
+/// The same, where a part of the change is there without permission: `denied` says what is true then.
+pub fn as_administrator_or(
+    backend: &Rc<Backend>,
+    words: Vec<String>,
+    secret: String,
+    then: impl FnOnce() + 'static,
+    denied: impl FnOnce(String) -> String + 'static,
+) {
     let backend = backend.clone();
     beside(
         move || help(&words, &secret),
@@ -159,7 +170,7 @@ pub fn as_administrator(
             if done.is_ok() {
                 then();
             }
-            backend.tell(done);
+            backend.tell(done.map_err(denied));
         },
     );
 }

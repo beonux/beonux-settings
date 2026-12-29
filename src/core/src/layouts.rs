@@ -78,9 +78,31 @@ pub fn for_everyone(layout: &str, list: &str) -> Result<Vec<String>, String> {
     Ok(words)
 }
 
+/// The name of the layout that the sign-in screen has, from the text of [`crate::input::SYSTEM`]. Of two it is
+/// the one it starts with.
+pub fn at_sign_in(text: &str, known: &[(String, String)]) -> String {
+    let mut system = crate::input::Input::default().keyboard;
+    system.system(text);
+    let first = system.layout.split(',').next().unwrap_or_default();
+    let name = known.iter().find(|(id, _)| id == first);
+    name.map_or(first, |(_, name)| name).to_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_layout_of_the_sign_in_screen_has_its_name() {
+        let known = [("us".to_owned(), "Anglais (US)".to_owned())];
+        for (text, name) in [
+            ("XKBLAYOUT=us\n", "Anglais (US)"),
+            ("XKBLAYOUT=\"us,ru\"\n", "Anglais (US)"),
+            ("XKBLAYOUT=xx\n", "xx"),
+        ] {
+            assert_eq!(at_sign_in(text, &known), name);
+        }
+    }
 
     #[test]
     fn reads_only_the_layouts() {

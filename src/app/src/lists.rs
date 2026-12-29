@@ -3,6 +3,8 @@
 use gtk::glib;
 use gtk::prelude::*;
 
+use crate::widgets::words_label;
+
 /// A list that opens. Many choices can be searched by typing.
 pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> gtk::DropDown {
     let list = gtk::DropDown::from_strings(names);
@@ -34,6 +36,9 @@ fn with_search(list: &gtk::DropDown) {
     let (Some(field), Some(hits)) = (field, hits) else {
         return;
     };
+    says_when_empty(&hits);
+    // GTK shows all rows again at Escape, and left the word in the field.
+    field.connect_stop_search(|field| field.set_text(""));
     let first = hits.clone();
     field.connect_search_changed(move |_| {
         let first = first.model();
@@ -57,6 +62,25 @@ fn with_search(list: &gtk::DropDown) {
             list.set_selected(u32::try_from(at.0).unwrap_or(0));
             panel.popdown();
         }
+    });
+}
+
+/// An empty list looks broken, so a line stands there.
+fn says_when_empty(hits: &gtk::ListView) {
+    let below = hits.parent().filter(|p| p.is::<gtk::ScrolledWindow>());
+    let (Some(rows), Some(below)) = (hits.model(), below) else {
+        return;
+    };
+    let line = words_label("No match");
+    line.add_css_class("empty");
+    line.set_visible(false);
+    line.insert_after(
+        &below.parent().unwrap_or_else(|| below.clone()),
+        Some(&below),
+    );
+    rows.connect_items_changed(move |rows, _, _, _| {
+        line.set_visible(rows.n_items() == 0);
+        below.set_visible(rows.n_items() > 0);
     });
 }
 
