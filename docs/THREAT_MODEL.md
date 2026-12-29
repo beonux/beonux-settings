@@ -1,9 +1,9 @@
-# Threat Model: Beonux Hardened System Defaults (`beonux-settings`)
+# Threat Model: System Settings (`beonux-settings`)
 
 ## Scope and Trust Boundaries
 
 This document defines the STRIDE threat model for `beonux/beonux-settings`.
-Primary security risks in scope: Weakened kernel sysctl parameters, unintended open network ports, and shell profile injection.
+Primary security risks in scope: a change to the system without an administrator, a name or value that breaks out of a settings file, and a file of the person that is lost.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%

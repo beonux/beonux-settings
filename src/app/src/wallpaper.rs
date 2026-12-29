@@ -1,6 +1,7 @@
 //! What the shell does not keep as a plain setting of the Wallpaper page.
 
 use beonux_settings_core::texts::say;
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -27,10 +28,9 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     frame.set_margin_bottom(21);
     let row = gtk::ListBoxRow::builder().child(&frame);
     group.append(&row.activatable(false).focusable(false).build());
-    let now = shell::call(&["wallpaper", "get"]);
-    let now = now.trim();
-    show(&picture, now);
-    let (tiles, buttons) = gallery(pictures::ours(now));
+    let (tiles, buttons) = gallery();
+    look_again(&picture, &buttons);
+    follow(&picture, &buttons);
     for (number, button) in buttons.iter().enumerate() {
         let (to, shown) = (backend.clone(), picture.clone());
         button.connect_clicked(move |_| hang_pair(&to, &shown, number));
@@ -42,14 +42,54 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     other.connect_clicked(move |button| {
         let (to, picture, buttons) = (to.clone(), picture.clone(), buttons.clone());
         choose(&to.clone(), button, move |path| {
-            hang(&to, &picture, path);
-            let now = pictures::ours(path);
-            for (number, button) in buttons.iter().enumerate() {
-                button.set_active(now == Some(number));
-            }
+            hang(&to, path);
+            look_again(&picture, &buttons);
         });
     });
     lock_screen(backend, body, &group);
+}
+
+/// Show the picture that hangs now, and mark its tile.
+fn look_again(picture: &gtk::Picture, buttons: &[gtk::ToggleButton]) {
+    let now = shell::call(&["wallpaper", "get"]);
+    let now = now.trim();
+    show(picture, now);
+    let ours = pictures::ours(now);
+    for (number, button) in buttons.iter().enumerate() {
+        button.set_active(ours == Some(number));
+    }
+}
+
+/// The picture also changes with the look, by itself and from other programs.
+/// The shell writes each change to its file, so the page asks again when that
+/// file changes. It watches only while a person can see the page.
+fn follow(picture: &gtk::Picture, buttons: &[gtk::ToggleButton]) {
+    let state = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from);
+    let state = state.filter(|folder| folder.is_absolute());
+    let state = state.unwrap_or_else(|| glib::home_dir().join(".local/state"));
+    let file = state.join("dms/session.json");
+    let watch: Rc<RefCell<Option<gio::FileMonitor>>> = Rc::default();
+    let (held, buttons) = (watch.clone(), buttons.to_vec());
+    picture.connect_map(move |picture| {
+        let none = gio::FileMonitorFlags::WATCH_MOVES;
+        let watching = gio::File::for_path(&file).monitor_file(none, gio::Cancellable::NONE);
+        if let Ok(watching) = &watching {
+            let (shown, buttons) = (picture.downgrade(), buttons.clone());
+            watching.connect_changed(move |_, _, _, event| {
+                if let Some(picture) = shown.upgrade().filter(|_| settled(event)) {
+                    look_again(&picture, &buttons);
+                }
+            });
+        }
+        held.replace(watching.ok());
+    });
+    picture.connect_unmap(move |_| drop(watch.take()));
+}
+
+/// One change is told in several steps. The page asks once it is whole.
+fn settled(event: gio::FileMonitorEvent) -> bool {
+    use gio::FileMonitorEvent::{ChangesDoneHint, MovedIn, Renamed};
+    matches!(event, ChangesDoneHint | MovedIn | Renamed)
 }
 
 /// The golden rectangles that the pictures lie on.
@@ -132,8 +172,8 @@ const PREVIEWS: [&[u8]; pictures::OURS.len()] = [
     include_bytes!("previews/gold.jpg"),
 ];
 
-/// A tile for each of our pictures. The one in use is marked.
-fn gallery(now: Option<usize>) -> (gtk::FlowBox, Vec<gtk::ToggleButton>) {
+/// A tile for each of our pictures.
+fn gallery() -> (gtk::FlowBox, Vec<gtk::ToggleButton>) {
     let tiles = gtk::FlowBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .accessible_role(gtk::AccessibleRole::RadioGroup)
@@ -146,7 +186,6 @@ fn gallery(now: Option<usize>) -> (gtk::FlowBox, Vec<gtk::ToggleButton>) {
     for (number, ((name, ..), small)) in pictures::OURS.iter().zip(PREVIEWS).enumerate() {
         let button = tile(name, small);
         button.set_group(buttons.first());
-        button.set_active(now == Some(number));
         tiles.insert(&button, -1);
         // The button takes the keyboard, not the place that it stands in.
         if let Some(place) = tiles.child_at_index(number as i32) {
@@ -195,12 +234,9 @@ fn hang_pair(backend: &Rc<Backend>, picture: &gtk::Picture, number: usize) {
 
 const REFUSED: &str = "The desktop did not accept this picture.";
 
-fn hang(backend: &Rc<Backend>, picture: &gtk::Picture, path: &str) {
+fn hang(backend: &Rc<Backend>, path: &str) {
     let said = shell::call(&["wallpaper", "set", path]);
     let done = said.starts_with("SUCCESS");
-    if done {
-        show(picture, path);
-    }
     backend.tell(done.then_some(()).ok_or_else(|| REFUSED.to_owned()));
 }
 

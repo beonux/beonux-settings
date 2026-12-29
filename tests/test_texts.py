@@ -1,11 +1,13 @@
 """Every text of System Settings has a French one, and each setting that a page asks for is in the catalogue."""
 
+import os
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLE = ROOT / "src/core/languages/fr.txt"
+CORE = Path(os.environ.get("BEONUX_CORE", ROOT.parent / "beonux-core"))
 # A text for people starts with a capital letter, a mark or a gap, and has a small letter or a space.
 FOR_PEOPLE = re.compile(r"^(?:[A-Z“][^_/]*[a-z ]|\{\}[ ,.])")
 # What programs say to each other, or a person never reads.
@@ -57,7 +59,7 @@ def sources():
 
 def titles():
     """What the shortcuts of a new account are called on their page."""
-    keys = (ROOT / "usr/share/beonux/niri/config.kdl").read_text(encoding="utf-8")
+    keys = (CORE / "mkosi.extra/usr/share/beonux/niri/config.kdl").read_text(encoding="utf-8")
     return set(re.findall(r'hotkey-overlay-title="([^"]+)"', keys))
 
 

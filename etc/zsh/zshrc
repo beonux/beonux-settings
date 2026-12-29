@@ -1,4 +1,0 @@
-# Beonux global Zsh configuration
-# A login shell has read this already, through /etc/zsh/zprofile. A window of Terminal has not.
-[[ -o login ]] || source /etc/profile.d/90-beonux-rust-userland.sh
-[ -f /etc/zsh/beonux-shift-tab.zsh ] && source /etc/zsh/beonux-shift-tab.zsh

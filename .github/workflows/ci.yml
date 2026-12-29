@@ -22,10 +22,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The tests hold the pages to the settings files of the image. The branches of the family have the same names.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: beonux/beonux-core
+          ref: ${{ github.head_ref || github.ref_name }}
+          path: build/beonux-core
+          persist-credentials: false
       - name: Check README structure and links
         run: python3 scripts/check-readme.py
-      - name: Run full settings checks, unit tests, and staged install verification
-        run: make test coverage bench
+      - name: Run every check, test and benchmark
+        run: make test coverage bench BEONUX_CORE="$PWD/build/beonux-core"
 
   app:
     name: System Settings (Rust and GTK 4)
@@ -41,6 +48,18 @@ jobs:
           sudo apt-get install -y --no-install-recommends libgtk-4-dev
       - name: Lint and test
         run: make app-check
+
+  french:
+    name: French
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the check of beonux-i18n
+        run: cargo install --locked --git https://github.com/beonux/beonux-i18n --rev 94cb00fda4decb9b42efc8e5211ca5d1d852262e beonux-i18n
+      - run: beonux-i18n check src/core/languages/fr.txt
 
   python:
     name: Python lint (ruff)
