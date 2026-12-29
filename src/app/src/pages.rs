@@ -8,8 +8,8 @@ use gtk::gdk;
 use crate::backend::Backend;
 use crate::widgets::{icon_of, Body};
 use crate::{
-    assistant, battery, connections, displays, general, input, passkeys, people, place, printers, quiet,
-    shell, shortcuts, sound, wallpaper, windows,
+    assistant, battery, connections, displays, general, input, passkeys, people, place, printers,
+    quiet, shell, shortcuts, sound, wallpaper, windows,
 };
 
 /// The b of Beonux.

@@ -15,11 +15,7 @@ use crate::widgets::Body;
 
 /// Build the page. It looks again every two seconds, as a browser can add a passkey meanwhile.
 pub fn build(backend: &Rc<Backend>, body: &Body) {
-    let rows = Rows::new(
-        body,
-        "Your passkeys",
-        "They stay on this computer",
-    );
+    let rows = Rows::new(body, "Your passkeys", "They stay on this computer");
     rows.show(vec![Line::new("", "Looking for your passkeys…")], "");
     let (to, visit, page) = (backend.clone(), body.visit(), body.clone());
     let first = {
@@ -78,13 +74,7 @@ fn line(backend: &Rc<Backend>, key: &Passkey) -> Line {
 fn remove(backend: &Rc<Backend>, key: &Passkey) {
     let about = "You can no longer sign in with it. Make sure that you know another way into your account first.";
     let title = format!("Erase the passkey for {}?", key.website);
-    sure(
-        backend,
-        title,
-        about,
-        "Erase",
-        format!("remove {}", key.id),
-    );
+    sure(backend, title, about, "Erase", format!("remove {}", key.id));
 }
 
 /// Passkeys of an account that had this number before. An administrator says what happens to them.

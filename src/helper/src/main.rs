@@ -169,7 +169,8 @@ fn remove_person(name: &str, files: &str) -> Done {
 /// The service also sees by itself that an account is gone, and may not be there at all,
 /// so an answer that does not come is no reason to say that the person is still there.
 fn forget_passkeys(number: &str) {
-    if let Err(reason) = passkeys::change(Path::new(passkeys::SOCKET), &format!("forget {number}")) {
+    if let Err(reason) = passkeys::change(Path::new(passkeys::SOCKET), &format!("forget {number}"))
+    {
         eprintln!("beonux-settings-helper: passkeys of {number}: {reason}");
     }
 }
