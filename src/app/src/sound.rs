@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use beonux_settings_core::json::Value;
+use beonux_settings_core::texts::say;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
@@ -33,7 +34,7 @@ fn device(
     let ids: Vec<_> = all.iter().filter_map(|d| text(d, "id")).collect();
     let mut names: Vec<_> = all.iter().filter_map(|d| text(d, "name")).collect();
     if ids.is_empty() || ids.len() != names.len() {
-        return gtk::Label::new(Some(none)).upcast();
+        return gtk::Label::new(Some(&say(none))).upcast();
     }
     let used = |d: &Value| d.get("used") == Some(&Value::Bool(true));
     let place = all.iter().position(used);

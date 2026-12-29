@@ -98,6 +98,7 @@ dropdown > button, button.plain, button.main {
   background: var(--bx-raised); color: var(--bx-text); box-shadow: none; font-weight: 500;
 }
 button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
+button.plain:disabled, button.main:disabled, dropdown > button:disabled { background: none; border-style: dashed; color: var(--bx-quiet); }
 popover > contents { font-family: "Beonux Sans"; font-size: 13px; background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
 popover listview { background: none; color: var(--bx-text); }
 popover entry.search { background: var(--bx-card); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none; }
