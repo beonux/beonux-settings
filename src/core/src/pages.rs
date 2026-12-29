@@ -211,14 +211,13 @@ pub const PAGES: [Page; 26] = [
         "account password picture login",
         true,
     ),
-    // Shown when the image has the service that keeps them, beonux-passkey.
     page(
         "passkeys",
         Group::Safety,
         "Passkeys",
         "Sign in to websites without a password",
         "passkey webauthn fido login website security chip tpm",
-        false,
+        true,
     ),
     page(
         "keyboard",
