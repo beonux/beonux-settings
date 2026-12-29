@@ -16,6 +16,7 @@ mod input;
 mod lists;
 mod names;
 mod pages;
+mod passkeys;
 mod people;
 mod place;
 mod printers;

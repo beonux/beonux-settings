@@ -24,7 +24,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::{computer, layouts, names, versions, vpn};
+use beonux_settings_core::{computer, layouts, names, passkeys, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -147,17 +147,30 @@ fn remove_person(name: &str, files: &str) -> Done {
         line.split(':').nth(2).map(str::to_owned)
     };
     people::can_go(&everyone(), name)?;
-    if std::env::var("PKEXEC_UID").ok() == id(name) {
+    let number = id(name);
+    if std::env::var("PKEXEC_UID").ok() == number {
         return Err("Another person has to remove you.".to_owned());
     }
     // userdel refuses while they are signed in, so nothing is lost that is in use.
     match files {
-        "erase" => run("userdel", &["--remove", name], ""),
+        "erase" => run("userdel", &["--remove", name], "")?,
         "keep" => {
             run("userdel", &[name], "")?;
-            keep_files(name)
+            keep_files(name)?;
         }
-        _ => Err("Say what happens to their files.".to_owned()),
+        _ => return Err("Say what happens to their files.".to_owned()),
+    }
+    forget_passkeys(&number.unwrap_or_default());
+    Ok(())
+}
+
+/// Have the passkeys of a number erased, as a new person could get it.
+///
+/// The service also sees by itself that an account is gone, and may not be there at all,
+/// so an answer that does not come is no reason to say that the person is still there.
+fn forget_passkeys(number: &str) {
+    if let Err(reason) = passkeys::change(Path::new(passkeys::SOCKET), &format!("forget {number}")) {
+        eprintln!("beonux-settings-helper: passkeys of {number}: {reason}");
     }
 }
 

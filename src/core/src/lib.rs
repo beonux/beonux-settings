@@ -35,6 +35,7 @@ pub mod names;
 pub mod network;
 pub mod niri;
 pub mod pages;
+pub mod passkeys;
 pub mod people;
 pub mod pictures;
 pub mod places;
