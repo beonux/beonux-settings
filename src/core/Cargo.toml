@@ -3,7 +3,8 @@ name = "beonux-settings-core"
 description = "What System Settings knows and decides, without a window or a dependency"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# Lower than the app, which needs GTK 4: the installer of beonux-core uses this part too, also in its fuzzing image.
+rust-version = "1.89"
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
