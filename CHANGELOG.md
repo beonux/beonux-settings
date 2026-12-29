@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- The arrow keys go from picture to picture on the Wallpaper page.
 - A page for passkeys is written: it lists them by website, erases one after a question, and says why when a computer cannot keep any. It stays hidden until the image has the service that keeps them, beonux-passkey. Removing a person also erases theirs.
 - A check on GitHub holds the French texts to the words and the style of [beonux-i18n](https://github.com/beonux/beonux-i18n).
 - This repository holds System Settings only. The old copies of the image's settings files are gone, with some that were in no image. The files of the image, and the checks on them, are in beonux-core.

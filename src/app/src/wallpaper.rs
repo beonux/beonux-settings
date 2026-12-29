@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use beonux_settings_core::json::Value;
-use beonux_settings_core::pictures;
+use beonux_settings_core::pictures::{self, Arrow};
 use gtk::prelude::*;
-use gtk::{gdk_pixbuf, gio, glib};
+use gtk::{gdk, gdk_pixbuf, gio, glib};
 
 use crate::backend::Backend;
 use crate::shell;
@@ -193,7 +193,43 @@ fn gallery() -> (gtk::FlowBox, Vec<gtk::ToggleButton>) {
         }
         buttons.push(button);
     }
+    by_arrows(&tiles, &buttons);
     (tiles, buttons)
+}
+
+/// How far down a tile stands in the gallery.
+fn top(tile: &gtk::ToggleButton) -> f32 {
+    let gallery = tile.ancestor(gtk::FlowBox::static_type());
+    let place = gallery.and_then(|gallery| tile.compute_bounds(&gallery));
+    place.map_or(0.0, |place| place.y())
+}
+
+/// Let the arrows go from tile to tile. Space or Enter takes the picture, as the whole desktop changes with it.
+fn by_arrows(tiles: &gtk::FlowBox, buttons: &[gtk::ToggleButton]) {
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let buttons: Vec<_> = buttons.iter().map(|b| b.downgrade()).collect();
+    keys.connect_key_pressed(move |_, key, _, _| {
+        let arrow = match key {
+            gdk::Key::Left => Arrow::Left,
+            gdk::Key::Right => Arrow::Right,
+            gdk::Key::Up => Arrow::Up,
+            gdk::Key::Down => Arrow::Down,
+            _ => return glib::Propagation::Proceed,
+        };
+        let buttons: Vec<_> = buttons.iter().filter_map(|b| b.upgrade()).collect();
+        let Some(at) = buttons.iter().position(|b| b.has_focus()) else {
+            return glib::Propagation::Proceed;
+        };
+        let first = buttons.iter().map(top).next();
+        let across = buttons.iter().filter(|b| Some(top(b)) == first).count();
+        // At an edge the keyboard stays where it is.
+        if let Some(to) = pictures::next(at, arrow, across, buttons.len()) {
+            buttons[to].grab_focus();
+        }
+        glib::Propagation::Stop
+    });
+    tiles.add_controller(keys);
 }
 
 /// A small picture with its name below it.
