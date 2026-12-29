@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=System Settings
+Name[fr]=Paramètres système
 Comment=Change how Beonux looks and works
+Comment[fr]=Changer l’aspect et le fonctionnement de Beonux
 Exec=beonux-system-settings
 Icon=preferences-system
 Categories=Settings;
-Keywords=Settings;Displays;Keyboard;Mouse;Touchpad;Windows;
+Keywords=Settings;
+Keywords[fr]=Réglages;Paramètres;
 StartupNotify=true

@@ -3,11 +3,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use beonux_settings_core::input::{Input, Pointer};
-use beonux_settings_core::layouts;
+use beonux_settings_core::input::{Input, Pointer, SYSTEM};
 use beonux_settings_core::store::FILES;
+use beonux_settings_core::{layouts, texts};
 
 use crate::backend::Backend;
+use crate::service::as_administrator_or;
 use crate::widgets::{list, slider, switch, Body, Span};
 
 /// One page's hold on the input settings.
@@ -19,6 +20,9 @@ struct Editor {
 impl Editor {
     fn new(backend: &Rc<Backend>) -> Self {
         let mut input = Input::default();
+        input
+            .keyboard
+            .system(&std::fs::read_to_string(SYSTEM).unwrap_or_default());
         let loaded = backend.store.load(FILES[1]);
         backend.tell(loaded.map(|nodes| input.apply(&nodes)));
         Self {
@@ -41,14 +45,27 @@ impl Editor {
     }
 }
 
+/// Every layout and its name in the person's language, and the one in use whatever it is.
+fn known_layouts(used: &str) -> Vec<(String, String)> {
+    let mut known = layouts::read(&std::fs::read_to_string(layouts::FILE).unwrap_or_default());
+    if texts::language().is_other() {
+        let locale = texts::chosen(|name| std::env::var(name).ok());
+        known = layouts::renamed(
+            known,
+            &std::fs::read(layouts::names_file(&locale)).unwrap_or_default(),
+        );
+    }
+    if !known.iter().any(|(id, _)| id == used) {
+        known.insert(0, (used.to_owned(), used.to_owned()));
+    }
+    known
+}
+
 /// Build the Keyboard page.
 pub fn keyboard(backend: &Rc<Backend>, body: &Body) {
     let editor = Editor::new(backend);
     let now = editor.state.borrow().keyboard.clone();
-    let mut known = layouts::read(&std::fs::read_to_string(layouts::FILE).unwrap_or_default());
-    if !known.iter().any(|(id, _)| *id == now.layout) {
-        known.insert(0, (now.layout.clone(), now.layout.clone()));
-    }
+    let known = known_layouts(&now.layout);
     let names: Vec<_> = known.iter().map(|(_, name)| name.as_str()).collect();
     let chosen = known
         .iter()
@@ -57,10 +74,25 @@ pub fn keyboard(backend: &Rc<Backend>, body: &Body) {
 
     let keys = body.group("Keys", "Match the letters printed on your keyboard");
     let ids: Vec<_> = known.iter().map(|(id, _)| id.clone()).collect();
-    let to = editor.change(move |input, i: usize| {
+    let for_everyone = ids.clone();
+    let here = editor.change(move |input, i: usize| {
         input.keyboard.layout.clone_from(&ids[i]);
         input.keyboard.variant.clear();
     });
+    // The sign-in screen has the layout of the system. With another one a password could not be typed there.
+    let asks = backend.clone();
+    let known = Rc::new(known.clone());
+    let to = move |i: usize| {
+        here(i);
+        let words = ["keyboard", &for_everyone[i]].map(str::to_owned).to_vec();
+        let known = known.clone();
+        let kept = move |_| {
+            let system = std::fs::read_to_string(SYSTEM).unwrap_or_default();
+            let old = layouts::at_sign_in(&system, &known);
+            format!("This keyboard is used in your session. The sign-in screen keeps the old one: {old}.")
+        };
+        as_administrator_or(&asks, words, String::new(), || (), kept);
+    };
     body.row(&keys, "Layout", &list(&names, chosen as u32, to));
     let to = editor.change(|input, on| input.keyboard.numlock = on);
     body.row(&keys, "Num Lock", &switch(now.numlock, to));

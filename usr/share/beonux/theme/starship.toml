@@ -6,7 +6,7 @@ success_symbol = "[❯](bold #5ad08f)"
 error_symbol = "[❯](bold #ff8d80)"
 
 [directory]
-style = "bold #9ca2ff"
+style = "bold #acb2ff"
 truncation_length = 3
 truncate_to_repo = true
 

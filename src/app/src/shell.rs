@@ -10,7 +10,7 @@ use beonux_settings_core::shell::{self, Card, Entry, Kind};
 use gtk::prelude::*;
 
 use crate::backend::Backend;
-use crate::widgets::{list, missing, slider, switch, Body, Span};
+use crate::widgets::{list_said, missing, slider, switch, Body, Span};
 
 /// How many seconds the shell has to answer. A shell that hangs must not hang this window.
 const PATIENCE: &str = "3";
@@ -86,7 +86,7 @@ fn control(entry: &Entry, value: &Value, to: impl Fn(String) + 'static) -> gtk::
                     to((*value).to_owned());
                 }
             };
-            list(&names, place, chosen).upcast()
+            list_said(&names, place, chosen).upcast()
         }
     }
 }

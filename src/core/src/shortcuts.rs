@@ -5,12 +5,13 @@
 //! nothing. niri has no way to forget a key, so those run a program that ends.
 
 use crate::kdl::Node;
+use crate::texts::say;
 
 /// What keys do that no longer do anything.
 const NOTHING: [&str; 2] = ["spawn", "/usr/bin/true"];
 
 /// The names of what niri does itself, for shortcuts without a title of their own.
-const NAMES: [(&str, &str); 16] = [
+const NAMES: [(&str, &str); 41] = [
     ("close-window", "Close the window"),
     ("focus-column-left", "Go to the window on the left"),
     ("focus-column-right", "Go to the window on the right"),
@@ -21,6 +22,14 @@ const NAMES: [(&str, &str); 16] = [
     ("move-window-down", "Move the window down"),
     ("move-window-up", "Move the window up"),
     (
+        "move-column-to-monitor-left",
+        "Move the window to the screen on the left",
+    ),
+    (
+        "move-column-to-monitor-right",
+        "Move the window to the screen on the right",
+    ),
+    (
         "switch-preset-column-width",
         "Change the width of the window",
     ),
@@ -29,6 +38,74 @@ const NAMES: [(&str, &str); 16] = [
     ("screenshot", "Take a picture of a part of the screen"),
     ("screenshot-screen", "Take a picture of the screen"),
     ("screenshot-window", "Take a picture of the window"),
+    ("minimize-window", "Put the window into the dock"),
+    (
+        "focus-column-or-monitor-left",
+        "Go to the window on the left",
+    ),
+    (
+        "focus-column-or-monitor-right",
+        "Go to the window on the right",
+    ),
+    (
+        "move-column-left-or-to-monitor-left",
+        "Move the window left",
+    ),
+    (
+        "move-column-right-or-to-monitor-right",
+        "Move the window right",
+    ),
+    ("focus-column-first", "Go to the first window"),
+    ("focus-column-last", "Go to the last window"),
+    (
+        "move-column-to-first",
+        "Move the window to the start of the row",
+    ),
+    (
+        "move-column-to-last",
+        "Move the window to the end of the row",
+    ),
+    ("focus-monitor-left", "Go to the screen on the left"),
+    ("focus-monitor-right", "Go to the screen on the right"),
+    (
+        "switch-preset-column-width-back",
+        "Go back to the width before",
+    ),
+    (
+        "expand-column-to-available-width",
+        "Widen the window into the free space",
+    ),
+    ("center-column", "Put the window in the middle"),
+    (
+        "consume-or-expel-window-left",
+        "Stack the window on the left, or take it out",
+    ),
+    (
+        "consume-or-expel-window-right",
+        "Stack the window on the right, or take it out",
+    ),
+    (
+        "toggle-column-tabbed-display",
+        "Show stacked windows as tabs",
+    ),
+    (
+        "toggle-window-floating",
+        "Let the window float, or put it back",
+    ),
+    ("focus-workspace-up", "Go to the workspace above"),
+    ("focus-workspace-down", "Go to the workspace below"),
+    (
+        "move-column-to-workspace-up",
+        "Take the window to the workspace above",
+    ),
+    (
+        "move-column-to-workspace-down",
+        "Take the window to the workspace below",
+    ),
+    (
+        "focus-workspace-previous",
+        "Go back to the workspace before",
+    ),
     ("quit", "Sign out"),
 ];
 
@@ -180,11 +257,24 @@ pub fn shown(keys: &str) -> String {
     let word = |part: &str| match part.to_lowercase().as_str() {
         "mod" | "super" => "Super".to_owned(),
         "return" => "Enter".to_owned(),
+        "escape" => "Escape".to_owned(),
+        "backspace" => "Backspace".to_owned(),
+        "delete" => "Delete".to_owned(),
         "print" => "Print Screen".to_owned(),
+        "bracketleft" => "[".to_owned(),
+        "bracketright" => "]".to_owned(),
+        "backslash" => "\\".to_owned(),
+        "minus" => "-".to_owned(),
+        "equal" => "=".to_owned(),
+        "page_up" => "Page Up".to_owned(),
+        "page_down" => "Page Down".to_owned(),
         one if one.chars().count() == 1 => one.to_uppercase(),
         _ => part.to_owned(),
     };
-    keys.split('+').map(word).collect::<Vec<_>>().join(" + ")
+    keys.split('+')
+        .map(|part| say(&word(part)))
+        .collect::<Vec<_>>()
+        .join(" + ")
 }
 
 #[cfg(test)]
@@ -221,6 +311,8 @@ mod tests {
         assert_eq!(names, wanted);
         assert_eq!(shown("Mod+Shift+h"), "Super + Shift + H");
         assert_eq!(shown("Mod+Return"), "Super + Enter");
+        assert_eq!(shown("Mod+Alt+BracketLeft"), "Super + Alt + [");
+        assert_eq!(shown("Page_Up+Minus"), "Page Up + -");
     }
 
     #[test]

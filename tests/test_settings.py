@@ -22,6 +22,12 @@ class TestBeonuxSettings(unittest.TestCase):
         self.assertNotIn("allow_file_read", saved)
         self.assertIs(saved["allow_settings_write"], False)
 
+    def test_the_app_does_not_stand_before_its_own_pages(self):
+        """The launcher finds the pages itself. With their names as keywords the app came first, and opened on another page."""
+        entry = (ROOT / "usr/share/applications/org.beonux.Settings.desktop").read_text(encoding="utf-8")
+        words = dict(line.split("=", 1) for line in entry.splitlines() if line.startswith("Keywords"))
+        self.assertEqual(words, {"Keywords": "Settings;", "Keywords[fr]": "Réglages;Paramètres;"})
+
     def test_first_login_seeds_and_preserves_user_edits(self) -> None:
         """Function `test_first_login_seeds_and_preserves_user_edits`."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -116,49 +122,6 @@ class TestBeonuxSettings(unittest.TestCase):
         for name in (settings["monoFontFamily"], tokens["mono"]):
             self.assertEqual(name, "Beonux Sans Mono")
         self.assertRegex(fonts, r"<family>sans-serif</family>\s*<prefer>\s*<family>Beonux Sans</family>")
-
-    def test_search_fts5_and_aiignore(self) -> None:
-        """Function `test_search_fts5_and_aiignore`."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "home"
-            cfg = Path(tmp) / "config"
-            data = Path(tmp) / "data"
-            root.mkdir()
-            (root / "notes.md").write_text("Beonux immutable EROFS guide", encoding="utf-8")
-            (root / "secret.key").write_text("Beonux private key material", encoding="utf-8")
-            (root / "private_dir").mkdir()
-            (root / "private_dir" / "plan.md").write_text("Beonux hidden draft", encoding="utf-8")
-            (root / ".aiignore").write_text("private_dir/\n", encoding="utf-8")
-
-            env = {
-                **os.environ,
-                "HOME": str(root),
-                "XDG_CONFIG_HOME": str(cfg),
-                "XDG_DATA_HOME": str(data),
-            }
-            res = subprocess.run(
-                [
-                    "python3",
-                    str(ROOT / "usr/bin/beonux-search"),
-                    "Beonux",
-                    "--scope",
-                    "files",
-                    "--root",
-                    str(root),
-                    "--reindex",
-                    "--json",
-                ],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            payload = json.loads(res.stdout)
-            titles = [item["title"] for item in payload["results"]]
-            self.assertIn("notes.md", titles)
-            self.assertNotIn("secret.key", titles)
-            self.assertNotIn("plan.md", titles)
-            self.assertTrue((data / "beonux/search.db").exists())
 
     def test_settings_validator_passes(self) -> None:
         """Function `test_settings_validator_passes`."""

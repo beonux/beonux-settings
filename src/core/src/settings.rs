@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 55] = [
+pub(crate) const SETTINGS: [Setting; 62] = [
     set(
         "ai",
         "Read your files",
@@ -163,6 +163,12 @@ pub(crate) const SETTINGS: [Setting; 55] = [
     ),
     set(
         "general",
+        "Your version",
+        "Keep an update, or go back to the version before",
+        "rollback previous undo trial restore",
+    ),
+    set(
+        "general",
         "Time zone",
         "The place your clock follows",
         "date time region city",
@@ -228,6 +234,12 @@ pub(crate) const SETTINGS: [Setting; 55] = [
         "security ports block",
     ),
     set(
+        "privacy",
+        "Private lookups",
+        "Cloudflare finds the addresses of websites, encrypted",
+        "dns names router cloudflare hotel",
+    ),
+    set(
         "users",
         "Your password",
         "Unlocks this computer and approves changes",
@@ -256,6 +268,36 @@ pub(crate) const SETTINGS: [Setting; 55] = [
         "Centre a single window",
         "When it is the only one on the screen",
         "center middle alone",
+    ),
+    set(
+        "windows",
+        "Top left corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Top right corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Bottom left corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Bottom right corner",
+        "What happens when the pointer rests there",
+        "hot corners mission control overview expose desktop",
+    ),
+    set(
+        "windows",
+        "Agent",
+        "What Spawn Agent starts beside a window",
+        "ai assistant program terminal command claude codex",
     ),
     set(
         "keyboard",

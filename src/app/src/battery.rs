@@ -8,7 +8,7 @@ use beonux_settings_core::battery::{address, health};
 
 use crate::backend::Backend;
 use crate::service::{beside, run};
-use crate::widgets::{switch, Body};
+use crate::widgets::{switch, words_label, Body};
 
 const DEVICE: &str = "org.freedesktop.UPower.Device";
 
@@ -28,7 +28,7 @@ fn battery() -> Option<PathBuf> {
 /// Build the end of the Battery page.
 pub fn build(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Battery", "How well it is, and how to keep it so");
-    let none = || gtk::Label::new(Some("No battery"));
+    let none = || words_label("No battery");
     let Some(folder) = battery() else {
         body.row(&group, "Battery health", &none());
         body.row(&group, "Charge less to last longer", &none());
@@ -42,7 +42,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         )
     });
     let said = said.unwrap_or_else(|| "Not known".to_owned());
-    body.row(&group, "Battery health", &gtk::Label::new(Some(&said)));
+    body.row(&group, "Battery health", &words_label(&said));
     let name = folder.file_name().unwrap_or_default().to_string_lossy();
     protect(backend, body, &group, address(&name));
 }
@@ -60,7 +60,7 @@ fn protect(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox, device: Str
         run("busctl", &words).is_ok_and(|said| said == "b true")
     };
     if !ask("ChargeThresholdSupported") {
-        let label = gtk::Label::new(Some("Not on this computer"));
+        let label = words_label("Not on this computer");
         return body.row(group, "Charge less to last longer", &label);
     }
     let on = ask("ChargeThresholdEnabled");

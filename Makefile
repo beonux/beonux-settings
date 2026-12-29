@@ -7,12 +7,13 @@ DESTDIR ?=
 check:
 	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
+	@python3 scripts/check-name.py
 	@python3 scripts/check-settings.py
 	@python3 scripts/check-deps.py
 	@bash -n usr/libexec/beonux-first-login
 	@bash -n etc/profile.d/90-beonux-rust-userland.sh
 	@bash -n PKGBUILD
-	@python3 -m py_compile usr/bin/beonux-search scripts/check-readme.py scripts/check-settings.py
+	@python3 -m py_compile scripts/check-readme.py scripts/check-settings.py
 	@echo "[check] beonux-settings checks passed."
 
 test: check
@@ -24,14 +25,12 @@ install:
 	@mkdir -p "$(DESTDIR)/usr" "$(DESTDIR)/etc"
 	@cp -a usr/. "$(DESTDIR)/usr/"
 	@cp -a etc/. "$(DESTDIR)/etc/"
-	@chmod 0755 "$(DESTDIR)/usr/bin/beonux-search" \
-		"$(DESTDIR)/usr/libexec/beonux-first-login"
+	@chmod 0755 "$(DESTDIR)/usr/libexec/beonux-first-login"
 	@chmod 0440 "$(DESTDIR)/etc/sudoers.d/10-wheel"
 
 verify-install:
 	@stage="$$(mktemp -d)" && trap 'rm -rf "$$stage"' EXIT && \
 		$(MAKE) install DESTDIR="$$stage" >/dev/null && \
-		test -x "$$stage/usr/bin/beonux-search" && \
 		test -x "$$stage/usr/libexec/beonux-first-login" && \
 		test -f "$$stage/usr/lib/sysctl.d/70-beonux-performance.conf" && \
 		test -f "$$stage/usr/lib/sysctl.d/99-beonux-hardening.conf" && \
@@ -59,6 +58,7 @@ app-check: core-check
 app-install: app
 	@install -Dm0755 target/release/beonux-system-settings "$(DESTDIR)/usr/bin/beonux-system-settings"
 	@install -Dm0755 target/release/beonux-settings-helper "$(DESTDIR)/usr/libexec/beonux-settings-helper"
+	@install -Dm0755 target/release/beonux-share-choice "$(DESTDIR)/usr/libexec/beonux-share-choice"
 	@install -Dm0644 usr/share/applications/org.beonux.Settings.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Settings.desktop"
 	@install -Dm0644 usr/share/polkit-1/actions/org.beonux.settings.policy "$(DESTDIR)/usr/share/polkit-1/actions/org.beonux.settings.policy"
 

@@ -3,6 +3,9 @@
 use crate::kdl::Node;
 use crate::windows::number;
 
+/// Where the system keeps the layout that a person chose at the installation.
+pub const SYSTEM: &str = "/etc/vconsole.conf";
+
 /// Keyboard settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Keyboard {
@@ -62,7 +65,7 @@ impl Default for Input {
                 layout: "us".into(),
                 variant: String::new(),
                 options: String::new(),
-                delay: 250.0,
+                delay: 400.0,
                 rate: 40.0,
                 numlock: false,
             },
@@ -78,6 +81,21 @@ impl Default for Input {
 }
 
 impl Keyboard {
+    /// Take over the layout of the system, from the text of [`SYSTEM`]. A
+    /// person who chose none here types with that one.
+    pub fn system(&mut self, text: &str) {
+        for line in text.lines() {
+            let (name, value) = line.split_once('=').unwrap_or_default();
+            let value = value.trim_matches('"').to_owned();
+            match name {
+                "XKBLAYOUT" => self.layout = value,
+                "XKBVARIANT" => self.variant = value,
+                "XKBOPTIONS" => self.options = value,
+                _ => {}
+            }
+        }
+    }
+
     /// niri takes the xkb block as a whole and the other values one by one.
     fn apply(&mut self, node: &Node) {
         if let Some(xkb) = node.child("xkb") {
@@ -183,11 +201,25 @@ mod tests {
 
     #[test]
     fn reads_the_file_beonux_ships() {
-        let shipped = "input { keyboard { xkb { layout \"us\"; }; repeat-delay 250; repeat-rate 40; }\n\
+        let shipped = "input { keyboard { repeat-delay 400; repeat-rate 40; }\n\
             touchpad { tap; natural-scroll; dwt; }\n focus-follows-mouse max-scroll-amount=\"0%\"\n}";
         let mut input = Input::default();
         input.apply(&kdl::parse(shipped).unwrap());
         assert_eq!(input, Input::default());
+    }
+
+    #[test]
+    fn the_system_names_the_layout_until_a_person_does() {
+        let mut keyboard = Input::default().keyboard;
+        keyboard.system(
+            "nothing\nKEYMAP=x\nXKBLAYOUT=\"us,ru\"\nXKBVARIANT=,phonetic\nXKBOPTIONS=a:b\n",
+        );
+        assert_eq!(
+            (&*keyboard.layout, &*keyboard.variant, &*keyboard.options),
+            ("us,ru", ",phonetic", "a:b")
+        );
+        keyboard.apply(&kdl::parse("keyboard { xkb { layout \"de\"; }; }").unwrap()[0]);
+        assert_eq!((&*keyboard.layout, &*keyboard.options), ("de", ""));
     }
 
     #[test]

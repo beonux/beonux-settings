@@ -10,6 +10,11 @@
 //! beonux-settings-helper vpn add "NAME"                                      the WireGuard file on stdin
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
+//! beonux-settings-helper names private|network
+//! beonux-settings-helper computer-name NAME
+//! beonux-settings-helper language CODE
+//! beonux-settings-helper keyboard LAYOUT
+//! beonux-settings-helper version try|keep|back
 //! ```
 
 use std::fs;
@@ -19,7 +24,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::vpn;
+use beonux_settings_core::{computer, layouts, names, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -45,6 +50,27 @@ fn act(words: &[&str]) -> Done {
         ["vpn", "add", name] => add_vpn(name),
         ["vpn", "remove", device] => remove_vpn(device),
         ["vpn-switch", device, way] => switch_vpn(device, way),
+        ["names", who] => look_up(names::wanted(who)?),
+        ["computer-name", name] => {
+            let name = computer::host_name(name)?;
+            run("hostnamectl", &["set-hostname", &name], "")
+        }
+        ["language", code] => {
+            let code = format!("LANG={}", computer::language_code(code)?);
+            run("localectl", &["set-locale", &code], "")
+        }
+        ["keyboard", layout] => {
+            let known = fs::read_to_string(layouts::FILE).unwrap_or_default();
+            let words = layouts::for_everyone(layout, &known)?;
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            run("localectl", &words, "")
+        }
+        ["version", way] => run(
+            "/usr/local/bin/beonux-update",
+            &[versions::wanted(way)?],
+            "",
+        )
+        .map_err(|said| versions::reason(&said)),
         _ => Err("This is not something the helper does.".to_owned()),
     }
 }
@@ -94,11 +120,7 @@ fn add_person(name: &str, full: &str, role: &str) -> Done {
     if !people::is_sign_in_name(name) {
         return Err("This cannot be a name to sign in with.".to_owned());
     }
-    let groups = match role {
-        "administrator" => "wheel,video",
-        "person" => "video",
-        _ => return Err("Say what they may do.".to_owned()),
-    };
+    let groups = people::groups(role)?;
     let words = ["--create-home", "--comment", full, "--groups", groups];
     run(
         "useradd",
@@ -226,6 +248,30 @@ fn switch_vpn(device: &str, way: &str) -> Done {
     }
 }
 
+/// Choose who looks up names. Private lookups go off again on a network that
+/// blocks them, or no website would open and nothing would say why.
+fn look_up(private: bool) -> Done {
+    let found = || run("timeout", &names::TRIAL, "").is_ok();
+    let before = private && found();
+    who_looks_up(private)?;
+    names::stays(before, !before || found()).or_else(|why| who_looks_up(false).and(Err(why)))
+}
+
+/// Say it to the system. Nothing else restarts.
+fn who_looks_up(private: bool) -> Done {
+    let done = if private {
+        write(names::FILE, names::TEXT, 0o644, Some(0))
+    } else {
+        fs::remove_file(names::FILE)
+    };
+    match done {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("It was not changed: {e}."))
+        }
+        _ => run("systemctl", &["reload", "systemd-resolved.service"], ""),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,6 +287,11 @@ mod tests {
             &["vpn", "remove", "../../passwd"],
             &["vpn-switch", "eth0", "down"],
             &["vpn-switch", "vpn-nothere", "up"],
+            &["names", "everyone"],
+            &["computer-name", "--static"],
+            &["computer-name", "my pc"],
+            &["language", "C.UTF-8"],
+            &["version", "--efi"],
         ] {
             assert!(act(words).is_err(), "{words:?}");
         }

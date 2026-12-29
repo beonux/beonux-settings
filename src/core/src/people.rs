@@ -32,7 +32,8 @@ pub fn read(passwd: &str, group: &str) -> Vec<Person> {
 pub fn sign_in_name(full: &str, taken: &[String]) -> Result<String, String> {
     let first = full.split_whitespace().next().unwrap_or_default();
     let letters = first.to_lowercase();
-    let letters = letters.chars().filter(char::is_ascii_alphabetic);
+    let letters = letters.chars().map(crate::search::bare);
+    let letters = letters.filter(char::is_ascii_alphabetic);
     let mut name: String = letters.take(24).collect();
     if name.is_empty() {
         name.push_str("person");
@@ -57,8 +58,8 @@ pub fn newcomer(full: &str, password: &str) -> Result<(), String> {
         "Type their name."
     } else if full.contains([':', ',', '\n', '\r', '\0', '=']) || full.len() > 80 {
         "Use a shorter name, without a colon, a comma or an equals sign."
-    } else if password.chars().count() < 6 {
-        "The first password needs at least 6 characters."
+    } else if password.chars().count() < 8 {
+        "The first password needs at least 8 characters."
     } else if password.contains(['\n', '\r', '\0']) {
         "A password cannot hold a line break."
     } else {
@@ -101,8 +102,9 @@ pub fn refusal(said: &str) -> String {
     let lower = said.to_lowercase();
     let reasons = [
         ("too short", "The new password is too short."),
+        ("shorter than", "The new password is too short."),
         (
-            "too simple",
+            "too simpl",
             "The new password is too simple. Use several words.",
         ),
         (
@@ -123,6 +125,20 @@ pub fn refusal(said: &str) -> String {
     let found = reasons.iter().find(|(word, _)| lower.contains(word));
     let said = found.map_or("The password was not changed. Try again.", |(_, s)| s);
     said.to_owned()
+}
+
+/// The groups of a new account. The Wi-Fi service listens to `wheel` and to `network` only, and everybody has to
+/// be able to join a network.
+///
+/// # Errors
+///
+/// When the role is another word.
+pub fn groups(role: &str) -> Result<&'static str, String> {
+    match role {
+        "administrator" => Ok("wheel,video"),
+        "person" => Ok("video,network"),
+        _ => Err("Say what they may do.".to_owned()),
+    }
 }
 
 #[cfg(test)]
@@ -149,18 +165,19 @@ mod tests {
         };
         assert_eq!(name("Ada Lovelace", &["beonux"]), "ada");
         assert_eq!(name("  Ada", &["ada", "ada2"]), "ada3");
-        assert_eq!(name("Zoë", &[]), "zo");
+        assert_eq!(name("Zoë", &[]), "zoe");
+        assert_eq!(name("Íñigo", &[]), "inigo");
         assert_eq!(name("愛", &[]), "person");
         assert!(is_sign_in_name("ada3"));
         for bad in ["", "3ada", "-r", "ada lovelace", "../x", "Ada", "root:x"] {
             assert!(!is_sign_in_name(bad), "{bad}");
         }
-        assert!(newcomer("Ada Lovelace", "welcome").is_ok());
+        assert!(newcomer("Ada Lovelace", "welcome1").is_ok());
         for (full, password) in [
-            ("", "welcome"),
-            ("a:b", "welcome"),
-            ("Ada", "short"),
-            ("Ada", "wel\ncome"),
+            ("", "welcome1"),
+            ("a:b", "welcome1"),
+            ("Ada", "welcome"),
+            ("Ada", "wel\ncome1"),
         ] {
             assert!(newcomer(full, password).is_err(), "{full:?}");
         }
@@ -196,6 +213,30 @@ mod tests {
         assert!(refusal(said).contains("not right"));
         let said = "BAD PASSWORD: The password is too short\npasswd: Authentication token manipulation error\npasswd: password unchanged";
         assert!(refusal(said).contains("too short"));
+        let bad = |why: &str| {
+            refusal(&format!(
+                "BAD PASSWORD: The password {why}\npasswd: password unchanged"
+            ))
+        };
+        assert!(bad("is shorter than 8 characters").contains("too short"));
+        assert!(
+            bad("fails the dictionary check - it is too simplistic/systematic")
+                .contains("too simple")
+        );
+        assert!(
+            bad("fails the dictionary check - it is based on a dictionary word")
+                .contains("easy to guess")
+        );
         assert!(refusal("").contains("not changed"));
+    }
+
+    #[test]
+    fn everybody_can_join_a_network() {
+        for role in ["administrator", "person"] {
+            let groups: Vec<_> = groups(role).unwrap().split(',').collect();
+            assert!(groups.contains(&"wheel") || groups.contains(&"network"));
+            assert_eq!(groups.contains(&"wheel"), role == "administrator");
+        }
+        assert!(groups("root").is_err());
     }
 }

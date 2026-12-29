@@ -3,11 +3,12 @@
 
 input {
     keyboard {
-        xkb {
-            layout "us"
-        }
+        // No layout here: it is the one of the system, which the installation asks for.
         repeat-delay 250
         repeat-rate 40
+        // Super and a letter goes to the app as Control and that letter: Super+C copies.
+        // What is listed under binds never reaches an app.
+        super-for-apps
     }
     touchpad {
         tap
@@ -115,48 +116,100 @@ environment {
 
 // Nothing is started here: dms.service comes with graphical-session.target and draws the wallpaper.
 
+// The pointer resting in a corner: all windows, those of the app in use, or the desktop.
+gestures {
+    hot-corners {
+        bottom-left "windows"
+        bottom-right "app"
+        top-right "desktop"
+    }
+}
+
 binds {
-    Mod+Return repeat=false { spawn "kitty"; }
-    Mod+T repeat=false { spawn "kitty"; }
+    // Super alone is for apps, as Command is on a Mac. These few are the desktop's.
     Mod+Space repeat=false hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
-    Mod+D repeat=false hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    Mod+Return repeat=false hotkey-overlay-title="Terminal" { spawn "kitty"; }
     Mod+Tab repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
-    Mod+A repeat=false hotkey-overlay-title="Control centre" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
-    Mod+N repeat=false hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
-    Mod+V repeat=false hotkey-overlay-title="Clipboard" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
-    Mod+E repeat=false hotkey-overlay-title="Files" { spawn "nautilus" "--new-window"; }
-    Mod+Q { close-window; }
+    Mod+Q repeat=false hotkey-overlay-title="Close the window" { close-window; }
+    Mod+M repeat=false hotkey-overlay-title="Put the window into the dock" { minimize-window; }
+    Mod+H repeat=false hotkey-overlay-title="Put the window into the dock" { minimize-window; }
 
-    Mod+H { focus-column-left; }
-    Mod+L { focus-column-right; }
-    Mod+J { focus-window-down; }
-    Mod+K { focus-window-up; }
+    // Super and Alt is for windows and the desktop, with the letters of the Mac app.
+    // The arrows go on to the next screen at the end of a row. Control takes the window along.
+    Mod+Alt+Left hotkey-overlay-title="Go to the window on the left" { focus-column-or-monitor-left; }
+    Mod+Alt+Right hotkey-overlay-title="Go to the window on the right" { focus-column-or-monitor-right; }
+    Mod+Alt+Up hotkey-overlay-title="Go to the window above" { focus-window-up; }
+    Mod+Alt+Down hotkey-overlay-title="Go to the window below" { focus-window-down; }
+    Mod+Alt+Ctrl+Left hotkey-overlay-title="Move the window left" { move-column-left-or-to-monitor-left; }
+    Mod+Alt+Ctrl+Right hotkey-overlay-title="Move the window right" { move-column-right-or-to-monitor-right; }
+    Mod+Alt+Ctrl+Up hotkey-overlay-title="Move the window up" { move-window-up; }
+    Mod+Alt+Ctrl+Down hotkey-overlay-title="Move the window down" { move-window-down; }
+    Mod+Alt+Home repeat=false hotkey-overlay-title="Go to the first window" { focus-column-first; }
+    Mod+Alt+End repeat=false hotkey-overlay-title="Go to the last window" { focus-column-last; }
+    Mod+Alt+Ctrl+Home repeat=false hotkey-overlay-title="Move the window to the start of the row" { move-column-to-first; }
+    Mod+Alt+Ctrl+End repeat=false hotkey-overlay-title="Move the window to the end of the row" { move-column-to-last; }
 
-    Mod+Shift+H { move-column-left; }
-    Mod+Shift+L { move-column-right; }
-    Mod+Shift+J { move-window-down; }
-    Mod+Shift+K { move-window-up; }
+    // Another screen, wherever the window is in its row.
+    Mod+Alt+Shift+Left repeat=false hotkey-overlay-title="Go to the screen on the left" { focus-monitor-left; }
+    Mod+Alt+Shift+Right repeat=false hotkey-overlay-title="Go to the screen on the right" { focus-monitor-right; }
+    Mod+Alt+Ctrl+Shift+Left repeat=false hotkey-overlay-title="Move the window to the screen on the left" { move-column-to-monitor-left; }
+    Mod+Alt+Ctrl+Shift+Right repeat=false hotkey-overlay-title="Move the window to the screen on the right" { move-column-to-monitor-right; }
 
-    Mod+R repeat=false { switch-preset-column-width; }
-    Mod+F repeat=false { maximize-column; }
-    Mod+Shift+F { fullscreen-window; }
+    // How wide, and in which form.
+    Mod+Alt+R repeat=false hotkey-overlay-title="Change the width of the window" { switch-preset-column-width; }
+    Mod+Alt+Shift+R repeat=false hotkey-overlay-title="Go back to the width before" { switch-preset-column-width-back; }
+    Mod+Alt+F repeat=false hotkey-overlay-title="Make the window as wide as the screen" { maximize-column; }
+    Mod+Alt+Ctrl+F repeat=false hotkey-overlay-title="Widen the window into the free space" { expand-column-to-available-width; }
+    Mod+Alt+Minus hotkey-overlay-title="Make the window narrower" { set-column-width "-10%"; }
+    Mod+Alt+Equal hotkey-overlay-title="Make the window wider" { set-column-width "+10%"; }
+    Mod+Alt+C repeat=false hotkey-overlay-title="Put the window in the middle" { center-column; }
+    Mod+Alt+BracketLeft repeat=false hotkey-overlay-title="Stack the window on the left, or take it out" { consume-or-expel-window-left; }
+    Mod+Alt+BracketRight repeat=false hotkey-overlay-title="Stack the window on the right, or take it out" { consume-or-expel-window-right; }
+    Mod+Alt+Backslash repeat=false hotkey-overlay-title="Show stacked windows as tabs" { toggle-column-tabbed-display; }
+    Mod+Alt+Return repeat=false hotkey-overlay-title="Let the window float, or put it back" { toggle-window-floating; }
+    Mod+Alt+O repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
+    Mod+Alt+A repeat=false hotkey-overlay-title="Windows of this app" { show-app-windows; }
+    Mod+Alt+D repeat=false hotkey-overlay-title="Show the desktop" { show-desktop; }
+    Mod+Ctrl+F repeat=false hotkey-overlay-title="Fill the screen with the window" { fullscreen-window; }
 
-    Mod+1 { focus-workspace 1; }
-    Mod+2 { focus-workspace 2; }
-    Mod+3 { focus-workspace 3; }
-    Mod+4 { focus-workspace 4; }
-    Mod+5 { focus-workspace 5; }
+    Mod+Alt+Page_Up repeat=false hotkey-overlay-title="Go to the workspace above" { focus-workspace-up; }
+    Mod+Alt+Page_Down repeat=false hotkey-overlay-title="Go to the workspace below" { focus-workspace-down; }
+    Mod+Alt+Ctrl+Page_Up repeat=false hotkey-overlay-title="Take the window to the workspace above" { move-column-to-workspace-up; }
+    Mod+Alt+Ctrl+Page_Down repeat=false hotkey-overlay-title="Take the window to the workspace below" { move-column-to-workspace-down; }
+    Mod+Alt+0 repeat=false hotkey-overlay-title="Go back to the workspace before" { focus-workspace-previous; }
+    Mod+Alt+1 hotkey-overlay-title="Go to workspace 1" { focus-workspace 1; }
+    Mod+Alt+2 hotkey-overlay-title="Go to workspace 2" { focus-workspace 2; }
+    Mod+Alt+3 hotkey-overlay-title="Go to workspace 3" { focus-workspace 3; }
+    Mod+Alt+4 hotkey-overlay-title="Go to workspace 4" { focus-workspace 4; }
+    Mod+Alt+5 hotkey-overlay-title="Go to workspace 5" { focus-workspace 5; }
+    Mod+Alt+6 hotkey-overlay-title="Go to workspace 6" { focus-workspace 6; }
+    Mod+Alt+7 hotkey-overlay-title="Go to workspace 7" { focus-workspace 7; }
+    Mod+Alt+8 hotkey-overlay-title="Go to workspace 8" { focus-workspace 8; }
+    Mod+Alt+9 hotkey-overlay-title="Go to workspace 9" { focus-workspace 9; }
+    Mod+Alt+Ctrl+1 hotkey-overlay-title="Take the window to workspace 1" { move-column-to-workspace 1; }
+    Mod+Alt+Ctrl+2 hotkey-overlay-title="Take the window to workspace 2" { move-column-to-workspace 2; }
+    Mod+Alt+Ctrl+3 hotkey-overlay-title="Take the window to workspace 3" { move-column-to-workspace 3; }
+    Mod+Alt+Ctrl+4 hotkey-overlay-title="Take the window to workspace 4" { move-column-to-workspace 4; }
+    Mod+Alt+Ctrl+5 hotkey-overlay-title="Take the window to workspace 5" { move-column-to-workspace 5; }
+    Mod+Alt+Ctrl+6 hotkey-overlay-title="Take the window to workspace 6" { move-column-to-workspace 6; }
+    Mod+Alt+Ctrl+7 hotkey-overlay-title="Take the window to workspace 7" { move-column-to-workspace 7; }
+    Mod+Alt+Ctrl+8 hotkey-overlay-title="Take the window to workspace 8" { move-column-to-workspace 8; }
+    Mod+Alt+Ctrl+9 hotkey-overlay-title="Take the window to workspace 9" { move-column-to-workspace 9; }
 
-    Mod+Shift+1 { move-column-to-workspace 1; }
-    Mod+Shift+2 { move-column-to-workspace 2; }
-    Mod+Shift+3 { move-column-to-workspace 3; }
-    Mod+Shift+4 { move-column-to-workspace 4; }
-    Mod+Shift+5 { move-column-to-workspace 5; }
+    // The desktop's own places.
+    Mod+Alt+T repeat=false hotkey-overlay-title="Terminal" { spawn "kitty"; }
+    Mod+Alt+E repeat=false hotkey-overlay-title="Files" { spawn "nautilus" "--new-window"; }
+    Mod+Alt+V repeat=false hotkey-overlay-title="Clipboard" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Alt+I repeat=false hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
+    Mod+Alt+Space repeat=false hotkey-overlay-title="Control centre" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
 
-    // The shell takes the pictures, and keeps them in Pictures/Screenshots.
+    // The shell takes the pictures, and keeps them in Pictures/Screenshots. The numbers are a Mac's.
     Print repeat=false hotkey-overlay-title="Take a picture of a part of the screen" { spawn "dms" "screenshot" "region"; }
+    Mod+Shift+4 repeat=false hotkey-overlay-title="Take a picture of a part of the screen" { spawn "dms" "screenshot" "region"; }
     Ctrl+Print repeat=false hotkey-overlay-title="Take a picture of the screen" { spawn "dms" "screenshot" "full"; }
+    Mod+Shift+3 repeat=false hotkey-overlay-title="Take a picture of the screen" { spawn "dms" "screenshot" "full"; }
     Alt+Print repeat=false hotkey-overlay-title="Take a picture of the window" { spawn "dms" "screenshot" "window"; }
+    Mod+Shift+5 repeat=false hotkey-overlay-title="Take a picture of the window" { spawn "dms" "screenshot" "window"; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "increment" "5"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "decrement" "5"; }
@@ -170,8 +223,9 @@ binds {
 
     Ctrl+Alt+Delete repeat=false hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
     // Signing out ends every app, so a key only opens the menu that asks.
-    Mod+Shift+E repeat=false hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
+    Mod+Shift+Q repeat=false hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
     Mod+Escape repeat=false hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
+    Mod+Ctrl+Q repeat=false hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
 }
 
 // What you choose in Settings. A missing file is fine.

@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Two windows with the same title are told apart when a screen is shared: the question says the workspace and the place from the left, and each has the picture of its own app.
+- A WebP picture, and any other kind that the desktop cannot draw, can be the wallpaper: System Settings keeps a copy of it as PNG.
+- A button that cannot be used looks so. Without a sound card or a microphone the Sound page says it in French too.
+- A click or a touch on your name opens Users. A new person needs 8 characters for the first password too, and Zoë signs in as zoe, not zo.
+- Long lists find a name without its accents ("francais" finds Français), mark the first hit and take it with Enter. Their field has our colours and letters.
+- A held key repeats after 400 ms, no longer 250: on a busy computer letters came twice.
+- French names for keyboard layouts, keys and places, and a comma in 1,25× and 74,99 Hz. The sliders of a group stand under each other.
+- Every control is at least 44 high for a finger, and a switch is reached anywhere on its line.
+- A new place of a display is seen while the question to keep it is open, and the keyboard stays on the same setting after it.
 - Initial `v0.0.1` release.
 - Make Beonux Sans the default font for the shell and GTK apps, and Beonux Sans Mono for the terminal.
 - Let the shell blur its own panels, so the bar and dock no longer cover window edges.
@@ -21,6 +30,8 @@ All notable changes to this project will be documented in this file.
 - Add what the old Settings could do and the app could not: speakers, headphones and microphone, the night light, keyboard shortcuts, people, the place for the weather, the arrangement of several displays, silenced apps, the health, charge limit and power mode of a battery, a larger pointer, a VPN from a WireGuard file, wallpapers that change by themselves and a picture for the lock screen.
 - Let the page follow the arrow keys in the sidebar. It stayed on the old page until Return.
 - Call the screen of a laptop Built-in display, not by the name of its socket.
+- Add private lookups of names under Privacy & security, off at first. When on, Cloudflare is asked over an encrypted connection and the router is not.
+- Name the keys that take a window to another screen.
 - Let Terminal follow light and dark. It stayed dark.
 - Leave all files out of search when the permissions file cannot be read. It may have said no.
 - Add a page for Beonux AI: what the assistant may do, and the folders it never reads.
@@ -36,3 +47,7 @@ All notable changes to this project will be documented in this file.
 - Make the search list again when the permissions change. A folder that a person closed stayed in the results, and the text of its files stayed on the disk.
 - Cover every line of every Python script with a test.
 - Take the red, yellow and green buttons out of the window. Hold Super, or rest the pointer on its top edge, for what a window offers.
+- Speak French, and find settings by French words, with or without accents.
+- Show the switch for private lookups. It was missing from the list of settings, so no page showed it.
+- Let `beonux-settings-helper` install a new version, so that the desktop needs no terminal for it.
+- Add `beonux-share-choice`, which asks which screen or window a call may show.

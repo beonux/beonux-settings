@@ -1,6 +1,7 @@
 //! How windows are placed: spacing and column widths. The ring around a window
 //! says how the work in it stands, so nobody switches it off here.
 
+use crate::corners::Corners;
 use crate::kdl::Node;
 
 /// The column widths offered, in the order shown: the two golden parts of the screen
@@ -46,7 +47,14 @@ pub struct Windows {
     pub centre: Centre,
     /// Whether a window alone on the screen sits in the middle.
     pub centre_single: bool,
+    /// What a person types in a terminal to start an agent, or nothing.
+    pub agent: String,
+    /// What the corners of the screen do.
+    pub corners: Corners,
 }
+
+/// An agent runs in a terminal of its own.
+const TERMINAL: [&str; 2] = ["kitty", "-e"];
 
 impl Default for Windows {
     /// What Beonux ships in `config.kdl`.
@@ -56,6 +64,8 @@ impl Default for Windows {
             width: 0.61803,
             centre: Centre::WhenNeeded,
             centre_single: false,
+            agent: String::new(),
+            corners: Corners::default(),
         }
     }
 }
@@ -63,8 +73,13 @@ impl Default for Windows {
 impl Windows {
     /// Take over what `nodes` set and leave the rest, as niri does.
     pub fn apply(&mut self, nodes: &[Node]) {
-        for layout in nodes.iter().filter(|n| n.name == "layout") {
-            self.apply_layout(layout);
+        for node in nodes {
+            match node.name.as_str() {
+                "layout" => self.apply_layout(node),
+                "gestures" => self.corners.apply(node),
+                "spawn-agent" => self.agent = agent(&node.args),
+                _ => {}
+            }
         }
     }
 
@@ -88,7 +103,7 @@ impl Windows {
     /// Write every setting.
     pub fn nodes(&self) -> Vec<Node> {
         let width = vec![Node::new("proportion", &[&number(self.width)])];
-        vec![Node::with(
+        let layout = Node::with(
             "layout",
             &[],
             vec![
@@ -100,8 +115,25 @@ impl Windows {
                     &[if self.centre_single { "true" } else { "false" }],
                 ),
             ],
-        )]
+        );
+        let words: Vec<_> = self.agent.split_whitespace().collect();
+        if words.is_empty() {
+            return vec![layout, self.corners.node()];
+        }
+        let words = [&TERMINAL[..], &words].concat();
+        vec![
+            layout,
+            self.corners.node(),
+            Node::new("spawn-agent", &words),
+        ]
     }
+}
+
+/// The words after the terminal.
+fn agent(args: &[String]) -> String {
+    let in_terminal =
+        args.iter().zip(TERMINAL).all(|(a, t)| a.as_str() == t) && args.len() > TERMINAL.len();
+    args[if in_terminal { TERMINAL.len() } else { 0 }..].join(" ")
 }
 
 /// Write a number with no more than five decimals.
@@ -118,12 +150,15 @@ mod tests {
     #[test]
     fn reads_the_file_beonux_ships() {
         let shipped = "layout {\n gaps 13\n center-focused-column \"on-overflow\"\n \
-            default-column-width { proportion 0.61803; }\n focus-ring {\n width 1.5\n }\n}";
+            default-column-width { proportion 0.61803; }\n focus-ring {\n width 1.5\n }\n}\n\
+            gestures { hot-corners { bottom-left \"windows\"; bottom-right \"app\"; top-right \"desktop\"; }; }";
         let mut windows = Windows {
             gaps: 1.0,
             width: 1.0,
             centre: Centre::Never,
             centre_single: false,
+            agent: String::new(),
+            corners: Corners([0; 4]),
         };
         windows.apply(&kdl::parse(shipped).unwrap());
         assert_eq!(windows, Windows::default());
@@ -138,11 +173,37 @@ mod tests {
                     width,
                     centre,
                     centre_single: on,
+                    agent: if on { "claude --resume" } else { "" }.to_owned(),
+                    corners: Corners([1, 0, 2, 0]),
                 };
                 let mut read = Windows::default();
                 read.apply(&kdl::parse(&kdl::render(&windows.nodes())).unwrap());
                 assert_eq!(read, windows);
             }
+        }
+    }
+
+    #[test]
+    fn an_agent_starts_in_a_terminal_of_its_own() {
+        let windows = Windows {
+            agent: "  claude  --resume ".to_owned(),
+            ..Windows::default()
+        };
+        let text = kdl::render(&windows.nodes());
+        assert!(
+            text.contains("spawn-agent \"kitty\" \"-e\" \"claude\" \"--resume\""),
+            "{text}"
+        );
+        assert_eq!(windows.nodes().len(), 3);
+        assert_eq!(Windows::default().nodes().len(), 2, "nothing to start");
+        for (text, agent) in [
+            ("spawn-agent \"my-agent\" \"-x\"", "my-agent -x"),
+            ("spawn-agent \"kitty\" \"-e\"", "kitty -e"),
+            ("spawn-agent", ""),
+        ] {
+            let mut read = Windows::default();
+            read.apply(&kdl::parse(text).unwrap());
+            assert_eq!(read.agent, agent);
         }
     }
 

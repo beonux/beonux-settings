@@ -1,20 +1,22 @@
 //! The General page: this computer, its updates, its place and the apps it opens.
 
+use beonux_settings_core::texts::say;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use beonux_settings_core::computer;
 use beonux_settings_core::json::Value;
+use beonux_settings_core::versions::{self, Versions};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
-use crate::service::{act, change, run, state, watch};
+use crate::service::{act, as_administrator, change, repeat, run, state, watch};
 use crate::shell;
-use crate::widgets::{list, missing, Body};
+use crate::widgets::{list, missing, plain, words_label, Body};
 
 /// The settings for apps, each with a kind of file or link the app opens.
 const OPENS: [(&str, &[&str]); 6] = [
@@ -57,7 +59,7 @@ fn about(backend: &Rc<Backend>, body: &Body) {
     let name = glib::host_name().to_string();
     let label = gtk::Label::new(Some(&name));
     let edit = gtk::Button::builder()
-        .label("Change")
+        .label(say("Change"))
         .css_classes(["plain"])
         .build();
     let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
@@ -91,7 +93,9 @@ fn about(backend: &Rc<Backend>, body: &Body) {
         ),
         ("Storage", storage),
     ];
-    let facts = facts.into_iter().map(|(name, what)| Line::new(name, what));
+    let facts = facts
+        .into_iter()
+        .map(|(name, what)| Line::new(say(name), what));
     Rows::new(body, "Details", "Useful when you ask for help").show(facts.collect(), "");
 }
 
@@ -105,8 +109,11 @@ fn rename(backend: &Rc<Backend>, label: &gtk::Label) {
     let (to, label) = (backend.clone(), label.clone());
     ask(&backend.over, question, move |filled| {
         let name = computer::host_name(&filled[0])?;
-        let (words, label) = (vec!["set-hostname".to_owned(), name.clone()], label.clone());
-        change(&to, "hostnamectl", words, move || label.set_label(&name));
+        let (words, label) = (
+            vec!["computer-name".to_owned(), name.clone()],
+            label.clone(),
+        );
+        as_administrator(&to, words, String::new(), move || label.set_label(&name));
         Ok(())
     });
 }
@@ -123,8 +130,8 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
     let (known, look) = (ready.clone(), button.clone());
     let show = move |value: &Value| {
         let (text, is_ready) = computer::updates(value);
-        said.set_label(&text);
-        look.set_label(if is_ready { "Install" } else { "Look now" });
+        said.set_label(&say(&text));
+        look.set_label(&say(if is_ready { "Install" } else { "Look now" }));
         look.set_sensitive(!text.ends_with('…'));
         known.set(is_ready);
     };
@@ -146,6 +153,45 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
         }
     });
     watch(body, "sysupdate.getState", show);
+    version(backend, body, &group);
+}
+
+/// The version that runs, and the way to keep it or to leave it.
+fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
+    let look = || versions::read(Path::new(versions::FOLDER));
+    let Some(found) = look() else {
+        body.row(group, "Your version", &missing());
+        return;
+    };
+    // A text that may wrap takes the least width it can, unless it is told how much it needs.
+    let said = gtk::Label::builder()
+        .xalign(1.0)
+        .wrap(true)
+        .width_chars(21)
+        .max_width_chars(34)
+        .build();
+    let button = plain("");
+    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    both.append(&said);
+    both.append(&button);
+    body.row(group, "Your version", &both);
+    let way = Rc::new(std::cell::Cell::new(""));
+    let (to, asked) = (backend.clone(), way.clone());
+    button.connect_clicked(move |_| {
+        let words = ["version", asked.get()].map(str::to_owned).to_vec();
+        as_administrator(&to, words, String::new(), || ());
+    });
+    let show = move |found: Option<Versions>| {
+        let (text, offer) = found.unwrap_or_default().offer();
+        said.set_label(&say(&text));
+        button.set_visible(offer.is_some());
+        if let Some((word, asks)) = offer {
+            button.set_label(&say(word));
+            way.set(asks);
+        }
+    };
+    show(Some(found));
+    repeat(body, look, show);
 }
 
 /// A list of names whose choice changes the system.
@@ -153,7 +199,7 @@ fn choose(
     backend: &Rc<Backend>,
     all: Vec<(String, String)>,
     now: &str,
-    words: fn(&str) -> (&'static str, Vec<String>),
+    change: fn(&Rc<Backend>, &str),
 ) -> gtk::Widget {
     if all.is_empty() {
         return missing().upcast();
@@ -168,8 +214,7 @@ fn choose(
     let ids: Vec<_> = ids.collect();
     let chosen = move |i: usize| {
         if let Some(id) = ids.get(i) {
-            let (program, words) = words(id);
-            change(&to, program, words, || ());
+            change(&to, id);
         }
     };
     list(&names, place, chosen).upcast()
@@ -184,11 +229,9 @@ fn place(backend: &Rc<Backend>, body: &Body) {
     let link = fs::canonicalize("/etc/localtime").unwrap_or_default();
     let link = link.to_string_lossy().into_owned();
     let zone = link.split_once("zoneinfo/").map_or("UTC", |(_, zone)| zone);
-    let control = choose(backend, zones, zone, |id| {
-        (
-            "timedatectl",
-            vec!["set-timezone".to_owned(), id.to_owned()],
-        )
+    let control = choose(backend, zones, zone, |to, id| {
+        let words = ["set-timezone", id].map(str::to_owned).to_vec();
+        change(to, "timedatectl", words, || ());
     });
     body.row(&group, "Time zone", &control);
 
@@ -196,11 +239,9 @@ fn place(backend: &Rc<Backend>, body: &Body) {
     let all = computer::languages(&installed);
     let all = all.into_iter().map(|(code, name)| (code, name.to_owned()));
     let now = computer::value(&read("/etc/locale.conf"), "LANG").unwrap_or_default();
-    let control = choose(backend, all.collect(), &now, |id| {
-        (
-            "localectl",
-            vec!["set-locale".to_owned(), format!("LANG={id}")],
-        )
+    let control = choose(backend, all.collect(), &now, |to, id| {
+        let words = ["language", id].map(str::to_owned).to_vec();
+        as_administrator(to, words, String::new(), || ());
     });
     body.row(&group, "Language", &control);
 }
@@ -218,7 +259,7 @@ fn defaults(backend: &Rc<Backend>, body: &Body) {
 fn opener(backend: &Rc<Backend>, kinds: &'static [&'static str]) -> gtk::Widget {
     let apps = gio::AppInfo::all_for_type(kinds[0]);
     if apps.is_empty() {
-        return gtk::Label::new(Some("No app is installed")).upcast();
+        return words_label("No app is installed").upcast();
     }
     let names: Vec<_> = apps.iter().map(|app| app.display_name()).collect();
     let mut names: Vec<_> = names.iter().map(|name| name.as_str()).collect();
@@ -262,7 +303,7 @@ fn opened() -> Vec<(PathBuf, String)> {
 fn sign_in(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Open at sign-in", "Apps that start with the desktop");
     let add = gtk::Button::builder()
-        .label("Add")
+        .label(say("Add"))
         .css_classes(["plain"])
         .build();
     body.row(&group, "Add an app", &add);

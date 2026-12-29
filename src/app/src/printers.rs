@@ -1,5 +1,6 @@
 //! The Printers page.
 
+use beonux_settings_core::texts;
 use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
@@ -15,7 +16,7 @@ use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{beside, repeat};
-use crate::widgets::Body;
+use crate::widgets::{words_label, Body};
 
 /// The service of the image that listens for printers. It runs only while this page is open.
 const FINDER: &str = "beonux-find-printers.service";
@@ -114,11 +115,11 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     );
     let group = body.group("More ways", "When there is no printer in the list");
     let add = gtk::Button::builder()
-        .label("Add")
+        .label(texts::say("Add"))
         .css_classes(["plain"])
         .build();
     body.row(&group, "Add by address", &add);
-    let pdf = gtk::Label::new(Some("Ready"));
+    let pdf = words_label("Ready");
     body.row(&group, "Save as PDF", &pdf);
     let jobs = Rows::new(body, "Waiting", "Your documents that are not printed yet");
     let page = Rc::new(Page {
@@ -223,7 +224,11 @@ impl Page {
         let name = printer.map_or(job.queue.as_str(), |p| p.name.as_str());
         let number = job.id.rsplit('-').next().unwrap_or_default();
         let (this, id) = (self.clone(), job.id.clone());
-        Line::new(format!("Document {number}"), format!("For {name}")).button("Cancel", move || {
+        Line::new(
+            texts::say(&format!("Document {number}")),
+            format!("For {name}"),
+        )
+        .button("Cancel", move || {
             let id = id.clone();
             this.run(move || {
                 let done = say("cancel", &[&id], &[]).map(drop);

@@ -41,7 +41,7 @@ pub(super) const CARDS: &[Card] = &[
             text: set(
                 "appearance",
                 "Text size",
-                "The size of text in the bar, the launcher and the panels",
+                "The size of text on the desktop, and in apps such as Files",
                 "font bigger larger smaller",
             ),
             key: "fontScale",

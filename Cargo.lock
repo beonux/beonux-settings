@@ -20,6 +20,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "beonux-share-choice"
+version = "0.0.1"
+dependencies = [
+ "beonux-settings-core",
+]
+
+[[package]]
 name = "beonux-system-settings"
 version = "0.0.1"
 dependencies = [

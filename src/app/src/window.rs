@@ -5,11 +5,14 @@ use std::rc::Rc;
 
 use beonux_settings_core::pages::{self as catalogue, Page, PAGES};
 use beonux_settings_core::search::{search, Found};
+use beonux_settings_core::texts::say;
+use gtk::glib::ControlFlow::{Break, Continue};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::backend::Backend;
-use crate::pages::{build, ready, LOGO};
+use crate::pages::{build, ready};
+use crate::people::account;
 use crate::widgets::{tile, two_lines, Body};
 
 /// The golden rectangle of the design.
@@ -25,6 +28,8 @@ struct Window {
     window: gtk::ApplicationWindow,
     backend: Rc<Backend>,
     side: gtk::Box,
+    /// Who is signed in. It opens the page of the people.
+    account: gtk::Button,
     find: gtk::Entry,
     list: gtk::ListBox,
     pages: gtk::ScrolledWindow,
@@ -48,12 +53,19 @@ thread_local! {
     static OPEN: RefCell<Option<Rc<Window>>> = const { RefCell::new(None) };
 }
 
-/// Show the window, at a page if one is given.
-pub fn present(app: &gtk::Application, page: Option<&str>) {
+/// Show the window, at a page and a setting of it if they are given.
+pub fn present(app: &gtk::Application, page: Option<&str>, setting: Option<&str>) {
     let open = OPEN.with_borrow_mut(|open| open.get_or_insert_with(|| Window::new(app)).clone());
     let page = page.and_then(catalogue::find);
     if page.is_some() || open.page.get().is_none() {
         open.show(page.unwrap_or_else(first), page.is_some());
+    }
+    if page.is_some() {
+        // Page Down and End move the page at once, and Return changes nothing yet.
+        open.scroll.grab_focus();
+    }
+    if let Some(title) = setting {
+        open.go_to(title);
     }
     open.window.present();
 }
@@ -63,30 +75,10 @@ fn first() -> &'static Page {
     ready().next().unwrap_or(&PAGES[0])
 }
 
-/// Who is signed in, with the Beonux logo as their picture.
-fn account() -> gtk::Box {
-    let full = glib::real_name().to_string_lossy().into_owned();
-    let short = glib::user_name().to_string_lossy().into_owned();
-    let known = !full.is_empty() && full != "Unknown";
-    let name = if known { &full } else { &short };
-    let logo = gtk::Image::from_icon_name(LOGO);
-    logo.set_css_classes(&["logo"]);
-    logo.set_valign(gtk::Align::Center);
-    // It stands over the middle of the icons below, and the name over their titles.
-    let line = gtk::Box::builder()
-        .spacing(2)
-        .margin_start(14)
-        .margin_end(13)
-        .build();
-    line.append(&logo);
-    line.append(&two_lines(name, "Signed in", "name"));
-    line
-}
-
 /// One line of the list. Its description is at the top of the page and in the tooltip.
 fn list_row(page: &Page) -> gtk::ListBoxRow {
     let name = gtk::Label::builder()
-        .label(page.title)
+        .label(say(page.title))
         .xalign(0.0)
         .ellipsize(gtk::pango::EllipsizeMode::End)
         .css_classes(["name"])
@@ -96,11 +88,11 @@ fn list_row(page: &Page) -> gtk::ListBoxRow {
     line.append(&name);
     let row = gtk::ListBoxRow::builder()
         .child(&line)
-        .tooltip_text(page.about)
+        .tooltip_text(say(page.about))
         .build();
     row.update_property(&[
-        gtk::accessible::Property::Label(page.title),
-        gtk::accessible::Property::Description(page.about),
+        gtk::accessible::Property::Label(&say(page.title)),
+        gtk::accessible::Property::Description(&say(page.about)),
     ]);
     row
 }
@@ -117,7 +109,7 @@ impl Window {
         let backend = Backend::new();
         let window = gtk::ApplicationWindow::builder()
             .application(app)
-            .title("System Settings")
+            .title(say("System Settings"))
             .default_width(SIZE.0)
             .default_height(SIZE.1)
             .decorated(false)
@@ -131,12 +123,13 @@ impl Window {
         };
         let this = Rc::new(Self {
             find: gtk::Entry::builder()
-                .placeholder_text("Search settings")
+                .placeholder_text(say("Search settings"))
                 .css_classes(["find"])
                 .primary_icon_name("edit-find-symbolic")
                 .build(),
             list: gtk::ListBox::builder().css_classes(["pages"]).build(),
             side: gtk::Box::new(gtk::Orientation::Vertical, 13),
+            account: account(),
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
             back: gtk::Button::builder()
                 .icon_name("go-previous-symbolic")
@@ -170,7 +163,7 @@ impl Window {
         self.find.set_margin_start(13);
         self.find.set_margin_end(13);
         self.side.append(&self.find);
-        self.side.append(&account());
+        self.side.append(&self.account);
         self.fill_list();
         self.pages.set_child(Some(&self.list));
         self.side.append(&self.pages);
@@ -192,9 +185,10 @@ impl Window {
         head.append(&self.back);
         head.append(&names);
         self.back
-            .update_property(&[gtk::accessible::Property::Label("Back to the list")]);
+            .update_property(&[gtk::accessible::Property::Label(&say("Back to the list"))]);
         self.main
             .append(&gtk::WindowHandle::builder().child(&head).build());
+        self.scroll.set_focusable(true);
         self.scroll.set_child(Some(&self.body.all));
         self.main.append(&self.scroll);
         self.main.append(&self.backend.message);
@@ -238,7 +232,17 @@ impl Window {
         self.find
             .connect_changed(move |entry| this.show_results(&entry.text()));
         let this = self.clone();
-        self.back.connect_clicked(move |_| this.turn(false));
+        let people = catalogue::find("users").unwrap_or(&PAGES[0]);
+        self.account
+            .connect_clicked(move |_| this.show(people, true));
+        let this = self.clone();
+        self.back.connect_clicked(move |_| {
+            this.turn(false);
+            // The search would take the focus, and open the keyboard of the screen for a finger.
+            if let Some(row) = this.list.selected_row() {
+                row.grab_focus();
+            }
+        });
         let this = self.clone();
         self.window.connect_realize(move |window| {
             let this = this.clone();
@@ -270,10 +274,37 @@ impl Window {
         });
     }
 
+    /// Page Up, Page Down, Home and End move the page, whatever on it has the focus.
+    /// In a list and on a slider they keep their own meaning.
+    fn turn_page(&self, key: gdk::Key, typing: bool) -> bool {
+        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
+        let own = focus.is_some_and(|w| {
+            let in_menu = w.ancestor(gtk::Popover::static_type()).is_some();
+            in_menu || w.is::<gtk::Range>() || w.is_ancestor(&self.list)
+        });
+        let bar = self.scroll.vadjustment();
+        let to = match key {
+            gdk::Key::Page_Up | gdk::Key::KP_Page_Up => bar.value() - bar.page_increment(),
+            gdk::Key::Page_Down | gdk::Key::KP_Page_Down => bar.value() + bar.page_increment(),
+            // In a field these go to its first and last letter.
+            gdk::Key::Home | gdk::Key::End | gdk::Key::KP_Home | gdk::Key::KP_End if typing => {
+                return false
+            }
+            gdk::Key::Home | gdk::Key::KP_Home => bar.lower(),
+            gdk::Key::End | gdk::Key::KP_End => bar.upper(),
+            _ => return false,
+        };
+        if !own {
+            bar.set_value(to);
+        }
+        !own
+    }
+
     /// `/` or Ctrl+F searches and Escape clears the search.
     fn connect_keys(self: &Rc<Self>) {
         let this = self.clone();
         let keys = gtk::EventControllerKey::new();
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
         keys.connect_key_pressed(move |_, key, _, held| {
             let find = key == gdk::Key::f && held.contains(gdk::ModifierType::CONTROL_MASK);
             let typing = gtk::prelude::GtkWindowExt::focus(&this.window)
@@ -283,7 +314,7 @@ impl Window {
                 this.find.grab_focus();
             } else if key == gdk::Key::Escape && !this.find.text().is_empty() {
                 this.find.set_text("");
-            } else {
+            } else if !held.is_empty() || !this.turn_page(key, typing) {
                 return glib::Propagation::Proceed;
             }
             glib::Propagation::Stop
@@ -321,8 +352,8 @@ impl Window {
     }
 
     fn head(&self, title: &str, about: &str) {
-        self.title.set_label(title);
-        self.about.set_label(about);
+        self.title.set_label(&say(title));
+        self.about.set_label(&say(about));
     }
 
     /// Open a page. It is read from disk each time, and only one exists.
@@ -352,6 +383,39 @@ impl Window {
         });
     }
 
+    /// Show a setting of the open page, and put the focus on it. A new page knows its
+    /// sizes a moment later, and a window that opens for the first time later still: this
+    /// waits until they hold still.
+    fn go_to(&self, title: &str) {
+        let Some(control) = self.body.control(title) else {
+            return;
+        };
+        let (window, page) = (self.window.clone(), self.body.all.clone());
+        let bar = self.scroll.vadjustment();
+        let (before, tries) = (Cell::new(None), Cell::new(0));
+        glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+            let place = control
+                .compute_bounds(&page)
+                .filter(|place| control.is_mapped() && place.height() > 0.0);
+            let now = place.map(|p| (f64::from(p.y()), f64::from(p.y() + p.height()), bar.upper()));
+            tries.set(tries.get() + 1);
+            if now.is_none() || before.replace(now) != now {
+                // Ten seconds, for a computer that is busy with its start.
+                return if tries.get() < 100 { Continue } else { Break };
+            }
+            control.child_focus(gtk::DirectionType::TabForward);
+            gtk::prelude::GtkWindowExt::set_focus_visible(&window, true);
+            // GTK scrolls to the focus by itself, only just far enough. This comes after it.
+            if let Some((top, end, _)) = now {
+                let bar = bar.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(250), move || {
+                    bar.clamp_page(top - 89.0, end + 89.0);
+                });
+            }
+            Break
+        });
+    }
+
     /// Show what a search finds, or the page again when the field is empty.
     fn show_results(self: &Rc<Self>, text: &str) {
         let searching = !text.trim().is_empty();
@@ -378,7 +442,7 @@ impl Window {
             let all = gtk::Box::new(gtk::Orientation::Vertical, 13);
             all.set_margin_start(21);
             all.set_margin_end(21);
-            all.append(&two_lines("Search", &about, "heading"));
+            all.append(&two_lines(&say("Search"), &say(&about), "heading"));
             all.append(&results);
             self.results.set_child(Some(&all));
         } else {
@@ -404,10 +468,14 @@ impl Window {
             let Some(page) = catalogue::find(id) else {
                 continue;
             };
-            let place = setting.map_or(String::new(), |_| format!("{}. ", page.title));
+            let place = setting.map_or(String::new(), |_| format!("{}. ", say(page.title)));
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 13);
             line.append(&tile(page));
-            line.append(&two_lines(title, &format!("{place}{about}"), "name"));
+            line.append(&two_lines(
+                &say(title),
+                &format!("{place}{}", say(about)),
+                "name",
+            ));
             line.append(&gtk::Image::from_icon_name("pan-end-symbolic"));
             let row = gtk::ListBoxRow::builder()
                 .child(&line)
@@ -422,8 +490,8 @@ impl Window {
             this.searched.set(false);
             this.find.set_text("");
             this.show(page, true);
-            if let Some(control) = setting.and_then(|title| this.body.control(title)) {
-                control.child_focus(gtk::DirectionType::TabForward);
+            if let Some(title) = setting {
+                this.go_to(title);
             }
         });
         list

@@ -13,6 +13,8 @@ mod connections;
 mod displays;
 mod general;
 mod input;
+mod lists;
+mod names;
 mod pages;
 mod people;
 mod place;
@@ -53,7 +55,7 @@ fn main() -> glib::ExitCode {
             println!("{}", search::catalogue());
             glib::ExitCode::SUCCESS
         }
-        page => open(page.map(str::to_owned)),
+        page => open(page.map(str::to_owned), args.get(1).map(String::as_str)),
     }
 }
 
@@ -99,10 +101,17 @@ fn check() -> glib::ExitCode {
     }
 }
 
-/// Open the window, or show the one that is already open.
-fn open(page: Option<String>) -> glib::ExitCode {
+/// Open the window, or show the one that is already open: at a page, and at a setting of it.
+fn open(page: Option<String>, setting: Option<&str>) -> glib::ExitCode {
     if let Some(name) = page.as_deref().filter(|p| catalogue::find(p).is_none()) {
         eprintln!("beonux-system-settings: there is no page called {name}");
+        return glib::ExitCode::FAILURE;
+    }
+    let on_page = |title: &str| {
+        catalogue::settings().any(|s| s.title == title && Some(s.page) == page.as_deref())
+    };
+    if let Some(title) = setting.filter(|title| !on_page(title)) {
+        eprintln!("beonux-system-settings: this page has no setting called {title}");
         return glib::ExitCode::FAILURE;
     }
     let app = gtk::Application::builder()
@@ -112,8 +121,8 @@ fn open(page: Option<String>) -> glib::ExitCode {
     app.connect_startup(|_| style::install());
     app.connect_command_line(|app, line| {
         let args = line.arguments();
-        let page = args.get(1).and_then(|a| a.to_str()).map(str::to_owned);
-        window::present(app, page.as_deref());
+        let word = |at: usize| args.get(at).and_then(|a| a.to_str());
+        window::present(app, word(1), word(2));
         glib::ExitCode::SUCCESS
     });
     app.run()

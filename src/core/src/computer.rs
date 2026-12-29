@@ -110,6 +110,20 @@ pub fn languages(installed: &str) -> Vec<(String, &'static str)> {
     utf8.filter_map(named).collect()
 }
 
+/// Whether this is the code of a language, such as `fr_FR.UTF-8`, and nothing else.
+///
+/// # Errors
+///
+/// When it is another word.
+pub fn language_code(text: &str) -> Result<&str, String> {
+    let (name, set) = text.split_once('.').unwrap_or((text, "UTF-8"));
+    let known = !languages(&[name, set].join(".")).is_empty() && name.len() == 5;
+    if known && matches!(set, "UTF-8" | "utf8") {
+        return Ok(text);
+    }
+    Err("This language is not on this computer.".to_owned())
+}
+
 /// The size of a disk and what is free, from `df -B1 --output=size,avail`.
 pub fn space(text: &str) -> Option<(u64, u64)> {
     let mut numbers = text.lines().last()?.split_whitespace();
@@ -137,6 +151,8 @@ pub fn updates(state: &Value) -> (String, bool) {
         _ if failed.is_some() => "Updates could not be checked. Try again later.",
         _ if count == 1.0 => return ("1 update is ready.".to_owned(), true),
         _ if count > 1.0 => return (format!("{count} updates are ready."), true),
+        // Before the first release there is nothing that this computer could be behind.
+        _ if state.get("noRelease") == Some(&Value::Bool(true)) => "No updates yet",
         _ if state
             .get("lastSuccessUnix")
             .and_then(Value::number)
@@ -152,6 +168,7 @@ pub fn updates(state: &Value) -> (String, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::texts::Language;
 
     #[test]
     fn the_version_has_its_number_and_its_band() {
@@ -188,18 +205,35 @@ mod tests {
             "Argentina, Buenos Aires, America"
         );
         assert_eq!(zone("UTC"), "UTC");
+        let french = Language::new("fr_FR.UTF-8");
+        assert_eq!(french.say(&zone("Europe/London")), "Londres, Europe");
+        assert_eq!(french.say(&zone("Asia/Tokyo")), "Tokyo, Asie");
         let installed = "C.UTF-8\nen_GB.UTF-8\nfr_FR.utf8\nxx_XX.UTF-8\nde_DE\n";
         let codes: Vec<_> = languages(installed)
             .into_iter()
             .map(|(code, _)| code)
             .collect();
         assert_eq!(codes, ["en_GB.UTF-8", "fr_FR.utf8"]);
+        for code in ["fr_FR.utf8", "en_GB.UTF-8", "de_DE"] {
+            assert_eq!(language_code(code), Ok(code));
+        }
+        for code in [
+            "",
+            "xx_XX.UTF-8",
+            "fr_FRA.UTF-8",
+            "fr_FR.x.UTF-8",
+            "fr_FR\nLC_ALL=x.utf8",
+        ] {
+            assert!(language_code(code).is_err(), "{code}");
+        }
     }
 
     #[test]
     fn an_update_is_said_as_it_is() {
         let said = |text: &str| updates(&crate::json::parse(text).unwrap());
         assert_eq!(said("{}").0, "Not checked yet");
+        let none = r#"{"phase":"idle","count":0,"lastSuccessUnix":5,"noRelease":true}"#;
+        assert_eq!(said(none), ("No updates yet".to_owned(), false));
         assert_eq!(
             said(r#"{"phase":"idle","count":0,"lastSuccessUnix":5}"#).0,
             "This computer is up to date."

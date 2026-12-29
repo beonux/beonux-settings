@@ -1,0 +1,118 @@
+"""Every text of System Settings has a French one, and each setting that a page asks for is in the catalogue."""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TABLE = ROOT / "src/core/languages/fr.txt"
+# A text for people starts with a capital letter, a mark or a gap, and has a small letter or a space.
+FOR_PEOPLE = re.compile(r"^(?:[A-Z“][^_/]*[a-z ]|\{\}[ ,.])")
+# What programs say to each other, or a person never reads.
+NOT_FOR_PEOPLE = re.compile(
+    r"""^(?:(?:GET|HWResolution|Description|Alerts|Loader|Mod\+|Ctrl\+|Alt\+|Shift|Flipped|IPv4|Print$|
+    Enable|Charge\w+Supported|Charge\w+Enabled|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
+    Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|
+    \w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
+    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
+    re.VERBOSE,
+)
+
+# The program puts these together from two texts.
+AREAS = ("Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic", "Australia", "Europe", "Indian", "Pacific")
+COMPOSED = {
+    "{} TB": "TB",
+    "{} MB": "MB",
+    "{}, not connected": "not connected",
+    "{}, ready to pair": "ready to pair",
+    "{}, connected": "connected",
+    "Left of {}": "Left of",
+    "Right of {}": "Right of",
+    "Above {}": "Above",
+    "Below {}": "Below",
+    "On a USB cable, {}": "On a USB cable",
+    "On your network, {}": "On your network",
+    # The parts of the world in the names of time zones.
+    **{f"{{}}, {area}": "list-timezones" for area in AREAS},
+    # The place that the weather of the desktop starts with, which gives its name.
+    "London": "weatherPlace",
+}
+
+
+def texts(path):
+    """The texts between quotes in a Rust file, without its tests and comments, and with {} for each gap."""
+    source = path.read_text(encoding="utf-8").split("#[cfg(test)]", maxsplit=1)[0]
+    source = re.sub(r"^\s*//.*$", "", source, flags=re.MULTILINE).replace("'\"'", "' '")
+    source = re.sub(r'\.get\("\w+"\)', "", source)  # the name of a field in an answer
+    for found in re.finditer(r'"((?:[^"\\]|\\.)*)"', source, re.DOTALL):
+        text = re.sub(r"\\\n\s*", "", found[1])
+        yield re.sub(r"\{[^{}]*\}", "{}", text)
+
+
+def sources():
+    """The files that hold texts. The readers and writers of files speak to programs."""
+    files = [*(ROOT / "src/app/src").glob("*.rs"), *(ROOT / "src/core/src").glob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
+    return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs"})
+
+
+def titles():
+    """What the shortcuts of a new account are called on their page."""
+    keys = (ROOT / "usr/share/beonux/niri/config.kdl").read_text(encoding="utf-8")
+    return set(re.findall(r'hotkey-overlay-title="([^"]+)"', keys))
+
+
+def table():
+    """English and French."""
+    lines = TABLE.read_text(encoding="utf-8").splitlines()
+    return dict(line.split(" = ", 1) for line in lines if line and not line.startswith("#"))
+
+
+def has_gap_for(text, known):
+    """Whether the table has the form of this one, as "{} minutes" is of "5 minutes", or its first half."""
+    if text in COMPOSED.values() or text.removesuffix(". ") in known:
+        return True
+    forms = (re.escape(english).replace(r"\{\}", ".+") for english in known if "{}" in english)
+    return any(re.fullmatch(form, text) for form in forms)
+
+
+class TextTests(unittest.TestCase):
+    """What a person reads."""
+
+    def test_every_text_has_a_french_one(self):
+        """A new English text without one fails here."""
+        known = table()
+        missing = {
+            text
+            for file in sources()
+            for text in texts(file)
+            if FOR_PEOPLE.match(text) and not NOT_FOR_PEOPLE.match(text) and text not in known and not has_gap_for(text, known)
+        }
+        nameless = {title for title in titles() if title not in known and not has_gap_for(title, known)}
+        self.assertEqual(sorted(missing | nameless), [])
+
+    def test_the_table_holds_nothing_that_is_gone(self):
+        """A text that the program no longer has."""
+        files = [*sources(), *(ROOT / "src/core/src/cards").glob("*.rs")]
+        said = "\n".join([*(text for file in files for text in texts(file)), *titles()])
+        gone = [
+            english
+            for english in table()
+            if COMPOSED.get(english, english) not in said and not re.search(re.escape(english).replace(r"\{\}", ".+"), said)
+        ]
+        self.assertEqual(gone, [])
+
+    def test_a_row_of_a_page_is_in_the_catalogue(self):
+        """The page leaves out a row that is not, and nobody would see that it is missing."""
+        files = [ROOT / "src/core/src/settings.rs", *(ROOT / "src/core/src/cards").glob("*.rs")]
+        known = {text for file in files for text in texts(file)}
+        rows = {
+            title
+            for file in (ROOT / "src/app/src").glob("*.rs")
+            for title in re.findall(r'\.row\(\s*&?\w+,\s*"([^"]+)"', file.read_text(encoding="utf-8"))
+        }
+        self.assertGreater(len(rows), 30)
+        self.assertEqual(sorted(rows - known), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -200,7 +200,7 @@ pub const PAGES: [Page; 25] = [
         Group::Safety,
         "Privacy & security",
         "App permissions and protection",
-        "camera microphone location",
+        "camera microphone location dns lookups cloudflare",
         true,
     ),
     page(

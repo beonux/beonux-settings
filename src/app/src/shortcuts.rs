@@ -1,5 +1,6 @@
 //! The shortcuts on the Keyboard page.
 
+use beonux_settings_core::texts::say;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -41,7 +42,7 @@ fn show(backend: &Rc<Backend>, rows: &Rows) {
             shortcut.keys.clone(),
             name.clone(),
         );
-        let line = Line::new(name, shortcuts::shown(&shortcut.keys));
+        let line = Line::new(say(&name), shortcuts::shown(&shortcut.keys));
         line.button("Change", move || listen(&to, &rows, &keys, &title))
     };
     let lines = shortcuts::listed(&all).into_iter().map(line).collect();
@@ -102,7 +103,7 @@ fn hold_back(over: &gtk::Overlay, hold: bool) {
 /// Cover the page and wait for the new keys.
 fn listen(backend: &Rc<Backend>, rows: &Rows, old: &str, name: &str) {
     let text = |words: &str, class: &str| {
-        let label = gtk::Label::builder().label(words).css_classes([class]);
+        let label = gtk::Label::builder().label(say(words)).css_classes([class]);
         label.wrap(true).max_width_chars(34).build()
     };
     let title = text(&format!("New keys for “{name}”"), "title");
@@ -138,7 +139,7 @@ fn listen(backend: &Rc<Backend>, rows: &Rows, old: &str, name: &str) {
             return false;
         };
         let done = change(&to, &old, &new);
-        wrong.set_label(done.as_ref().err().map_or("", String::as_str));
+        wrong.set_label(&say(done.as_ref().err().map_or("", String::as_str)));
         if done.is_ok() {
             to.tell(Ok(()));
             show(&to, &rows);

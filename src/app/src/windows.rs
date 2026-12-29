@@ -1,13 +1,19 @@
 //! The Windows page.
 
+use beonux_settings_core::texts::say;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use beonux_settings_core::corners::DEEDS;
 use beonux_settings_core::store::FILES;
 use beonux_settings_core::windows::{Centre, Windows, WIDTHS};
 
+use gtk::glib;
+use gtk::prelude::*;
+
 use crate::backend::Backend;
-use crate::widgets::{choice, slider, switch, Body, Span};
+use crate::question::{ask, Field, Question};
+use crate::widgets::{choice, list_said, plain, slider, switch, Body, Span};
 
 /// Change one value and save the file.
 fn change<T>(
@@ -68,4 +74,68 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     );
     let single = switch(windows.centre_single, set(|w, on| w.centre_single = on));
     body.row(&middle, "Centre a single window", &single);
+
+    corners(backend, body, &state);
+
+    let helpers = body.group("Agents", "Programs that work beside a window");
+    let button = plain(said(&windows.agent));
+    body.row(&helpers, "Agent", &button);
+    let (to, set) = (
+        backend.clone(),
+        Rc::new(change(backend, &state, |w, v| w.agent = v)),
+    );
+    button.connect_clicked(move |button| name_agent(&to, &state, button, set.clone()));
+}
+
+/// What happens in each corner.
+fn corners(backend: &Rc<Backend>, body: &Body, state: &Rc<RefCell<Windows>>) {
+    let group = body.group("Corners", "Rest the pointer in a corner of the screen");
+    let titles = [
+        "Top left corner",
+        "Top right corner",
+        "Bottom left corner",
+        "Bottom right corner",
+    ];
+    let now = state.borrow().corners.0;
+    for (at, title) in titles.into_iter().enumerate() {
+        let to = change(backend, state, move |w, deed: usize| w.corners.0[at] = deed);
+        let list = list_said(&DEEDS.map(|(_, name)| name), now[at] as u32, to);
+        body.row(&group, title, &list);
+    }
+}
+
+/// The button says what starts, or that nothing does.
+fn said(agent: &str) -> &str {
+    if agent.is_empty() {
+        "Choose"
+    } else {
+        agent
+    }
+}
+
+/// Ask for the command. An empty one takes Spawn Agent away again.
+fn name_agent(
+    backend: &Rc<Backend>,
+    state: &Rc<RefCell<Windows>>,
+    button: &gtk::Button,
+    set: Rc<impl Fn(String) + 'static>,
+) {
+    let question = Question {
+        title: "Which agent should start?".to_owned(),
+        about: "Type what you would type in a terminal. Leave it empty for none.".to_owned(),
+        fields: vec![Field::Text("Command", state.borrow().agent.clone())],
+        go: "Save",
+    };
+    let button = button.clone();
+    ask(&backend.over, question, move |filled| {
+        let agent = filled[0].trim();
+        if let Some(program) = agent.split_whitespace().next() {
+            if glib::find_program_in_path(program).is_none() {
+                return Err(format!("This computer has no program called {program}."));
+            }
+        }
+        set(agent.to_owned());
+        button.set_label(&say(said(agent)));
+        Ok(())
+    });
 }

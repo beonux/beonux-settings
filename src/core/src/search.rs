@@ -2,6 +2,7 @@
 
 use crate::json::quote;
 use crate::pages::{self, Page, Setting, PAGES};
+use crate::texts::{self, Language};
 
 /// What a search found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,10 +20,42 @@ const FILLER: [&str; 36] = [
     "the", "this", "to", "too", "turn", "want", "what", "when", "with", "you",
 ];
 
+/// French words that carry no meaning in such a question.
+const FRENCH_FILLER: [&str; 48] = [
+    "ai", "au", "aux", "avec", "ce", "ces", "comment", "dans", "de", "des", "du", "elle", "en",
+    "est", "et", "faire", "il", "je", "la", "le", "les", "ma", "mes", "mettre", "mon", "ne", "ou",
+    "par", "pas", "peut", "peux", "plus", "pour", "que", "qui", "reglage", "sa", "ses", "son",
+    "sont", "sur", "un", "une", "veux", "votre", "vos", "vous", "y",
+];
+
+/// A letter without its mark, so that "reseau" finds "réseau".
+pub(crate) fn bare(c: char) -> char {
+    match c {
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+        'ç' => 'c',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'ì' | 'í' | 'î' | 'ï' => 'i',
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => 'o',
+        'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ñ' => 'n',
+        _ => c,
+    }
+}
+
+/// The words of a text. "can't" is one word, and "l'écran" is "ecran".
 fn split(text: &str) -> Vec<String> {
-    let text = text.to_lowercase().replace(['\'', '’'], "");
-    let words = text.split(|c: char| !c.is_alphanumeric());
-    words.filter(|w| !w.is_empty()).map(str::to_owned).collect()
+    let text: String = text.to_lowercase().chars().map(bare).collect();
+    let words = text.split(|c: char| !c.is_alphanumeric() && !matches!(c, '\'' | '’'));
+    let word = |word: &str| match word.split_once(['\'', '’']) {
+        Some((short, rest)) if short.chars().count() == 1 || short == "qu" => rest.to_owned(),
+        _ => word.replace(['\'', '’'], ""),
+    };
+    words.map(word).filter(|w| !w.is_empty()).collect()
+}
+
+/// Whether a word says nothing. "Son" is a filler in French, and also the page about sound.
+fn says_nothing(word: &str, language: &Language) -> bool {
+    FILLER.contains(&word) || language.is_other() && FRENCH_FILLER.contains(&word)
 }
 
 /// The words of a text without the s of a plural, so that "breaks" finds "break".
@@ -49,10 +82,21 @@ fn weight(word: &str, title: &[String], about: &[String], words: &[String]) -> u
     }
 }
 
+/// The title, the description and the other words. Someone who reads another
+/// language may still know the English word, so it counts among the others.
+fn both(language: &Language, title: &str, about: &str, words: &str) -> [String; 3] {
+    let said = [title, about, words].map(|text| language.say(text));
+    if !language.is_other() {
+        return said;
+    }
+    let [own, about, others] = said;
+    [own, about, format!("{others} {title} {words}")]
+}
+
 /// How well a page or a setting fits: how many of the words, then how well.
 ///
 /// Nothing fits if a third of the question or less does.
-fn score(question: &[String], title: &str, about: &str, words: &str) -> (usize, u32) {
+fn score(question: &[String], [title, about, words]: &[String; 3]) -> (usize, u32) {
     let (title, about, words) = (
         stems(&split(title)),
         stems(&split(about)),
@@ -71,44 +115,56 @@ fn score(question: &[String], title: &str, about: &str, words: &str) -> (usize, 
 ///
 /// This works without the assistant and answers at once.
 pub fn search(text: &str) -> Vec<Found> {
+    search_in(texts::language(), text)
+}
+
+fn search_in(language: &Language, text: &str) -> Vec<Found> {
     let all = split(text);
     let kept: Vec<_> = all
         .iter()
-        .filter(|w| !FILLER.contains(&w.as_str()))
+        .filter(|w| !says_nothing(w, language))
         .cloned()
         .collect();
     let question = stems(if kept.is_empty() { &all } else { &kept });
+    let fits = |title, about, words| score(&question, &both(language, title, about, words));
     let pages = PAGES.iter().filter(|p| p.ready);
-    let pages = pages.map(|p| (score(&question, p.title, p.about, p.words), Found::Page(p)));
-    let settings = pages::settings().map(|s| {
-        (
-            score(&question, s.title, s.about, s.words),
-            Found::Setting(s),
-        )
-    });
+    let pages = pages.map(|p| (fits(p.title, p.about, p.words), Found::Page(p)));
+    let settings = pages::settings().map(|s| (fits(s.title, s.about, s.words), Found::Setting(s)));
     let mut found: Vec<_> = pages
         .chain(settings)
         .filter(|((hits, _), _)| *hits > 0)
         .collect();
-    found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    // Of two that fit as well, the shorter title says more of what was asked.
+    let length = |found: &Found| match found {
+        Found::Page(p) => split(&language.say(p.title)).len(),
+        Found::Setting(s) => split(&language.say(s.title)).len(),
+    };
+    found.sort_by_key(|(score, what)| (std::cmp::Reverse(*score), length(what)));
     found.into_iter().map(|(_, found)| found).collect()
 }
 
 /// Everything that can be found, as JSON for the search of the desktop. It keeps no list of its own.
 pub fn catalogue() -> String {
-    let line = |title: &str, about: &str, words: &str, page: &str| {
+    catalogue_in(texts::language())
+}
+
+fn catalogue_in(language: &Language) -> String {
+    // The name of a setting stays English, so that it opens in every language.
+    let line = |title: &str, about: &str, words: &str, page: &str, setting: &str| {
         let part = |(key, value): (&str, &str)| format!("{}:{}", quote(key), quote(value));
+        let [title, about, words] = both(language, title, about, words);
         let parts = [
-            ("title", title),
-            ("about", about),
-            ("words", words),
+            ("title", title.as_str()),
+            ("about", &about),
+            ("words", &words),
             ("page", page),
+            ("setting", setting),
         ];
         format!("{{{}}}", parts.map(part).join(","))
     };
     let pages = PAGES.iter().filter(|p| p.ready);
-    let pages = pages.map(|p| line(p.title, p.about, p.words, p.id));
-    let settings = pages::settings().map(|s| line(s.title, s.about, s.words, s.page));
+    let pages = pages.map(|p| line(p.title, p.about, p.words, p.id, ""));
+    let settings = pages::settings().map(|s| line(s.title, s.about, s.words, s.page, s.title));
     format!(
         "[{}]",
         pages.chain(settings).collect::<Vec<_>>().join(",\n")
@@ -136,6 +192,10 @@ mod tests {
         for item in all.items() {
             let page = item.get("page").and_then(|p| p.text()).unwrap();
             assert!(find(page).is_some(), "{page}");
+            // The desktop opens the app with these two words.
+            let setting = item.get("setting").and_then(|s| s.text()).unwrap();
+            let there = pages::settings().any(|s| s.title == setting && s.page == page);
+            assert!(setting.is_empty() || there, "{setting}");
             assert!(!item.get("title").and_then(|t| t.text()).unwrap().is_empty());
         }
     }
@@ -146,6 +206,7 @@ mod tests {
             ("shortcuts", "First shortcuts"),
             ("night light", "Night light"),
             ("vpn", "Add a VPN"),
+            ("dns", "Privacy & security"),
             ("charge limit", "Charge less to last longer"),
             ("mute an app", "Silence an app"),
             ("wireguard", "Add a VPN"),
@@ -204,5 +265,36 @@ mod tests {
             assert_eq!(offered, page.ready, "{}", page.id);
             assert_eq!(find(page.id).is_some(), page.ready, "{}", page.id);
         }
+    }
+
+    #[test]
+    fn a_french_word_finds_its_setting_and_so_does_the_english_one() {
+        let french = Language::new("fr_FR.UTF-8");
+        let first = |text: &str| match search_in(&french, text).first() {
+            Some(Found::Page(page)) => page.title,
+            Some(Found::Setting(setting)) => setting.title,
+            None => "",
+        };
+        for (text, title) in [
+            ("reseau", "Network"),
+            ("Réseau", "Network"),
+            ("son", "Sound"),
+            ("comment agrandir le texte", "Text size"),
+            (
+                "je veux changer l'image de l’écran de verrouillage",
+                "Lock screen picture",
+            ),
+            ("imprimante", "Printers"),
+            ("mise à jour", "Software update"),
+            ("ne pas déranger", "Do Not Disturb"),
+            ("firewall", "Firewall"),
+            ("langue", "Language"),
+        ] {
+            assert_eq!(first(text), title, "{text}");
+        }
+        let all = catalogue_in(&french);
+        assert!(all.contains("\"title\":\"Pare-feu\""));
+        assert!(all.contains("Firewall security ports block"));
+        assert!(!catalogue_in(&Language::default()).contains("Pare-feu"));
     }
 }

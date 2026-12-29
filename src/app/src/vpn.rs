@@ -1,5 +1,6 @@
 //! VPNs, from a WireGuard file.
 
+use beonux_settings_core::texts::say;
 use std::fs;
 use std::rc::Rc;
 
@@ -78,7 +79,7 @@ fn show(backend: &Rc<Backend>, rows: &Rows, all: Vec<Vpn>) {
 }
 
 fn pick(backend: &Rc<Backend>, rows: &Rows, button: &gtk::Button) {
-    let dialog = gtk::FileDialog::builder().title("Choose a WireGuard file");
+    let dialog = gtk::FileDialog::builder().title(say("Choose a WireGuard file"));
     let window = button.root().and_downcast::<gtk::Window>();
     let (to, rows) = (backend.clone(), rows.clone());
     let dialog = dialog.modal(true).build();
