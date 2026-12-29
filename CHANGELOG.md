@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- **About**: a page with the Terms and Conditions, the Privacy Policy and the Attributions. The last one lists every package, library, font and picture in Beonux with its maker, and shows the whole text of each licence without a network.
 - Tab reaches every control of every page, and `beonux-system-settings check` looks at that. It skipped a card whose first row has nothing to use, such as the one with the wallpapers.
 - The texts about sharing the screen say what others see: windows, and no messages, clipboard or passwords.
 - The arrow keys go from picture to picture on the Wallpaper page.

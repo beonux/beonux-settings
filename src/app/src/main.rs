@@ -6,6 +6,7 @@
 //! the shell for the values and tell it of each change, or ask the service of the
 //! desktop, which knows networks, Bluetooth and updates.
 
+mod about;
 mod assistant;
 mod backend;
 mod battery;

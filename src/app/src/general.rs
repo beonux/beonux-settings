@@ -55,7 +55,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
 }
 
 fn about(backend: &Rc<Backend>, body: &Body) {
-    let group = body.group("About", "This computer and what runs on it");
+    let group = body.group("This computer", "Its name, and what is in it");
     let name = glib::host_name().to_string();
     let label = gtk::Label::new(Some(&name));
     let edit = gtk::Button::builder()

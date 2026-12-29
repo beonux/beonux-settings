@@ -19,6 +19,7 @@
 //! lines that load its files, once.
 
 pub mod apps;
+pub mod attributions;
 pub mod battery;
 pub mod bluetooth;
 pub mod cards;

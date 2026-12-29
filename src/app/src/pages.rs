@@ -8,8 +8,8 @@ use gtk::gdk;
 use crate::backend::Backend;
 use crate::widgets::{icon_of, Body};
 use crate::{
-    assistant, battery, connections, displays, general, input, passkeys, people, place, printers,
-    quiet, shell, shortcuts, sound, wallpaper, windows,
+    about, assistant, battery, connections, displays, general, input, passkeys, people, place,
+    printers, quiet, shell, shortcuts, sound, wallpaper, windows,
 };
 
 /// The b of Beonux.
@@ -35,6 +35,7 @@ pub fn build(page: &Page, backend: &Rc<Backend>, body: &Body) {
         "bluetooth" => connections::bluetooth(backend, body),
         "network" => connections::network(backend, body),
         "general" => general::build(backend, body),
+        "about" => about::build(backend, body),
         "users" => people::users(backend, body),
         "passkeys" => passkeys::build(backend, body),
         "ai" => assistant::build(backend, body),
@@ -94,6 +95,7 @@ pub fn faults() -> Vec<String> {
         faults.extend(crate::reach::missed(page, &body));
         body.clear();
     }
+    faults.extend(about::faults());
     let Some(display) = gdk::Display::default() else {
         return faults;
     };

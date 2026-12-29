@@ -9,12 +9,13 @@ use beonux_settings_core::pages::{self, Group, Page, Setting};
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
-const ICONS: [(&str, &str); 26] = [
+const ICONS: [(&str, &str); 27] = [
     ("printers", "printer-symbolic"),
     ("wifi", "network-wireless-symbolic"),
     ("bluetooth", "bluetooth-symbolic"),
     ("network", "network-wired-symbolic"),
     ("general", "preferences-system-symbolic"),
+    ("about", "help-about-symbolic"),
     ("dock", "dock-symbolic"),
     ("wallpaper", "preferences-desktop-wallpaper-symbolic"),
     ("privacy", "preferences-system-privacy-symbolic"),
