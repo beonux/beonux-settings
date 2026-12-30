@@ -33,6 +33,7 @@ pub mod input;
 pub mod json;
 pub mod kdl;
 pub mod layouts;
+pub mod more;
 pub mod names;
 pub mod network;
 pub mod niri;

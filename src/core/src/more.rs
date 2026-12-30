@@ -1,0 +1,275 @@
+//! Programs that a person can add with one press. None of them is in Beonux.
+
+/// Where a program comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// The app store, under this name.
+    Store(&'static str),
+    /// A file of its maker: the name of the app, the address up to the processor, and the SHA-256 for
+    /// Intel and AMD, and for ARM. Another file under the same address is refused.
+    File(&'static str, &'static str, [&'static str; 2]),
+    /// A command for the terminal, which mise keeps in the person's own folder.
+    Command(&'static str),
+}
+
+/// One program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Program {
+    /// Its name.
+    pub name: &'static str,
+    /// What a person does with it.
+    pub about: &'static str,
+    /// What it loads, in megabytes.
+    pub megabytes: u32,
+    /// Where it comes from.
+    pub source: Source,
+}
+
+/// What a program is doing now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    /// Not on this computer.
+    Missing,
+    /// On its way.
+    Loading,
+    /// The last try did not work.
+    Failed,
+    /// Ready to use.
+    There,
+}
+
+const fn program(
+    name: &'static str,
+    megabytes: u32,
+    about: &'static str,
+    source: Source,
+) -> Program {
+    Program {
+        name,
+        about,
+        megabytes,
+        source,
+    }
+}
+
+/// Every program, in the order shown: apps with a window first.
+pub const PROGRAMS: [Program; 10] = [
+    program(
+        "WordCraft",
+        115,
+        "Letters and long texts. An early version.",
+        Source::File(
+            "ai.storyteller.wordcraft",
+            "https://github.com/storytold/wordcraft/releases/download/v0.22.0/wordcraft-0.22.0-linux-",
+            [
+                "4e072f5bf6b2c6400d768fd5d518ecf50b4479cb5ce1de77d3283d0014cbde89",
+                "5399d59bfc628b45c12a948353c0a915b4710e8d2f714c3c6745f84c6aa04f47",
+            ],
+        ),
+    ),
+    program(
+        "GridCraft",
+        45,
+        "Tables and sums. An early version.",
+        Source::File(
+            "ai.storyteller.gridcraft",
+            "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-linux-",
+            [
+                "6228f93d8452f2d52fa341d05c85747ae16d5997c8328a1dd1d05dbdf028ff8c",
+                "b17a12bc82a1f0d0d208ac40f4bc3d4f00c2982e429d58f954347eacda055e2e",
+            ],
+        ),
+    ),
+    program(
+        "DeckCraft",
+        90,
+        "Slides. An early version.",
+        Source::File(
+            "ai.storyteller.deckcraft",
+            "https://github.com/storytold/deckcraft/releases/download/v0.21.0/deckcraft-0.21.0-linux-",
+            [
+                "12c277b36a5a900fb13dcbdd4b6c2c4f5dc1388a53c429261e4876d61076e7b3",
+                "1261cecd7f5afe3a085ae953d203bc4a52d31ebeb9e4687dbfc1314cdd907d0e",
+            ],
+        ),
+    ),
+    program(
+        "PdfCraft",
+        112,
+        "Change PDF files. An early version.",
+        Source::File(
+            "ai.storyteller.pdfcraft",
+            "https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-0.23.2-linux-",
+            [
+                "ca9def9327b0ea24760aec2af06dab297b278bc245cad43026eb4b2a476a6475",
+                "88d4e8b44480738f242aeeaecc47e0235159599704b7d346697bba7171cf3906",
+            ],
+        ),
+    ),
+    program(
+        "RustDesk",
+        38,
+        "Use another computer from here, or let somebody use this one. Its maker’s servers connect the two.",
+        Source::Store("com.rustdesk.RustDesk"),
+    ),
+    program("Zed", 106, "Write code.", Source::Store("dev.zed.Zed")),
+    program(
+        "Helix",
+        30,
+        "Write code in the terminal.",
+        Source::Store("com.helix_editor.Helix"),
+    ),
+    program(
+        "Nushell",
+        100,
+        "A shell that answers in tables. In a new terminal, type nu.",
+        Source::Command("nushell"),
+    ),
+    program(
+        "Zellij",
+        37,
+        "Several terminals in one window. In a new terminal, type zellij.",
+        Source::Command("zellij"),
+    ),
+    program(
+        "Atuin",
+        21,
+        "Find a command that you typed before. In a new terminal, press Ctrl+R.",
+        Source::Command("atuin"),
+    ),
+];
+
+/// Load a file, compare it, and only then install it. Nothing of it stays behind.
+pub const FETCH: &str = r#"set -eu
+mkdir -p "$HOME/.cache"
+file=$(mktemp "$HOME/.cache/beonux-more.XXXXXX")
+trap 'rm -f "$file"' EXIT
+curl --fail --silent --show-error --location --proto =https --output "$file" "$1"
+echo "$2  $file" | sha256sum --check --quiet -
+flatpak install --noninteractive -y "$file""#;
+
+fn words(all: &[&str]) -> Vec<String> {
+    all.iter().map(|&word| word.to_owned()).collect()
+}
+
+impl Program {
+    /// Its name for commands.
+    pub fn id(&self) -> &'static str {
+        match self.source {
+            Source::Store(id) | Source::File(id, _, _) | Source::Command(id) => id,
+        }
+    }
+
+    /// The job that loads it. It goes on when the window closes.
+    pub fn job(&self) -> String {
+        format!("beonux-more-{}.service", self.name.to_lowercase())
+    }
+
+    /// The words for `systemd-run` that install it on a computer with this processor.
+    pub fn install(&self, processor: &str) -> Vec<String> {
+        let mut all = words(&["--user", "--quiet", "--unit", &self.job()]);
+        all.extend(match self.source {
+            Source::Store(id) => words(&[
+                "flatpak",
+                "install",
+                "--noninteractive",
+                "-y",
+                "flathub",
+                id,
+            ]),
+            Source::File(_, address, sums) => {
+                let sum = sums[usize::from(processor == "aarch64")];
+                let address = format!("{address}{processor}.flatpak");
+                words(&["sh", "-c", FETCH, "sh", &address, sum])
+            }
+            Source::Command(name) => words(&["mise", "use", "--global", "--yes", name]),
+        });
+        all
+    }
+
+    /// The program and its words that take it away again.
+    pub fn remove(&self) -> (&'static str, Vec<String>) {
+        match self.source {
+            Source::Command(name) => ("mise", words(&["unuse", "--global", name])),
+            Source::Store(id) | Source::File(id, _, _) => (
+                "flatpak",
+                words(&["uninstall", "--noninteractive", "-y", id]),
+            ),
+        }
+    }
+}
+
+/// What each program is doing: from `flatpak list`, `mise ls --global --installed`, and what `systemctl show`
+/// says of every job, in the order of the programs.
+pub fn states(apps: &str, commands: &str, jobs: &str) -> [State; 10] {
+    let mut jobs = jobs.lines().filter(|line| !line.is_empty());
+    PROGRAMS.map(|program| {
+        let list = match program.source {
+            Source::Command(_) => commands,
+            _ => apps,
+        };
+        let there = |line: &str| line.split_whitespace().next() == Some(program.id());
+        // While a job runs, a part of the program may be there already.
+        match jobs.next() {
+            Some("active" | "activating" | "deactivating") => State::Loading,
+            _ if list.lines().any(there) => State::There,
+            Some("failed") => State::Failed,
+            _ => State::Missing,
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find(name: &str) -> (usize, Program) {
+        let mut all = PROGRAMS.into_iter().enumerate();
+        all.find(|(_, program)| program.name == name).unwrap()
+    }
+
+    #[test]
+    fn a_file_is_the_one_for_the_processor() {
+        let (_, grid) = find("GridCraft");
+        for (processor, sum) in [("x86_64", "6228f93d"), ("aarch64", "b17a12bc")] {
+            let words = grid.install(processor);
+            let [.., address, given] = &words[..] else {
+                panic!("no address")
+            };
+            assert!(address.ends_with(&format!("linux-{processor}.flatpak")));
+            assert!(given.starts_with(sum) && given.len() == 64);
+        }
+    }
+
+    #[test]
+    fn every_program_can_come_and_go() {
+        for program in PROGRAMS {
+            let words = program.install("x86_64");
+            assert_eq!(words[3], program.job());
+            assert!(words.iter().any(|w| w.contains(program.id())) || words[4] == "sh");
+            let (_, words) = program.remove();
+            assert_eq!(words.last().unwrap(), program.id());
+            assert!(program.megabytes > 0);
+        }
+    }
+
+    #[test]
+    fn a_program_shows_what_it_does_now() {
+        let none = states("", "", "");
+        assert_eq!(none, [State::Missing; 10]);
+        let words = PROGRAMS.map(|program| match program.name {
+            "Zed" => "active",
+            "Helix" => "failed",
+            _ => "inactive",
+        });
+        let jobs = words.join("\n\n");
+        let now = states("dev.zed.Zed\tZed\n", "nushell  0.118.0\n", &jobs);
+        let state = |name| now[find(name).0];
+        assert_eq!(state("Zed"), State::Loading);
+        assert_eq!(state("Helix"), State::Failed);
+        assert_eq!(state("Nushell"), State::There);
+        assert_eq!(state("Atuin"), State::Missing);
+        let there = states("com.helix_editor.Helix\tHelix", "", &jobs);
+        assert_eq!(there[find("Helix").0], State::There);
+    }
+}

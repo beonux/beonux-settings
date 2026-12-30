@@ -58,7 +58,7 @@ const fn page(
 }
 
 /// Every page of the approved design, in the order shown.
-pub const PAGES: [Page; 27] = [
+pub const PAGES: [Page; 28] = [
     page(
         "wifi",
         Group::Connections,
@@ -257,6 +257,14 @@ pub const PAGES: [Page; 27] = [
         "Beonux AI",
         "What the assistant on this computer may do",
         "assistant offline ask artificial intelligence hey",
+        true,
+    ),
+    page(
+        "apps",
+        Group::Extras,
+        "Apps",
+        "Add more programs with one press",
+        "install remove software store zed helix rustdesk wordcraft gridcraft deckcraft pdfcraft nushell zellij atuin",
         true,
     ),
     page(
