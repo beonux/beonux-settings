@@ -30,6 +30,11 @@ class NameTests(unittest.TestCase):
             subprocess.run(["git", "add", "."], cwd=folder, check=True)
             self.assertEqual(self.answer(folder), "Write the name Beonux:\nREADME.md:4: beonux\n")
 
+    def test_no_window_asks_the_desktop_for_our_symbol(self):
+        """Outside of Beonux the icon of this name is the mark of another desktop."""
+        code = (CHECK.parents[1] / "src").rglob("*.rs")
+        self.assertEqual([file.name for file in code if "start-here" in file.read_text(encoding="utf-8")], [])
+
 
 if __name__ == "__main__":
     unittest.main()

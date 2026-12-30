@@ -12,12 +12,8 @@ use crate::{
     place, printers, quiet, shell, shortcuts, sound, wallpaper, windows,
 };
 
-/// The b of Beonux.
-pub const LOGO: &str = "start-here-symbolic";
-
 /// The icons beside those of the pages.
-const OTHERS: [&str; 4] = [
-    LOGO,
+const OTHERS: [&str; 3] = [
     "edit-find-symbolic",
     "go-previous-symbolic",
     "pan-end-symbolic",

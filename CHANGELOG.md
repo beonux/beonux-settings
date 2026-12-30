@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- The Beonux symbol beside your name is drawn by the app. It came from the icons of the desktop, where GNOME has its foot.
 - ClusterFuzzLite sends random bytes to the Rust code too: the files of the window manager, the answers of the desktop, what printers call themselves, the French texts, and every word that the part that runs as root accepts. The inputs that were kept run with every test.
 - Fail when a region of the core never runs in a test. All of them do.
 - A computer that claims more memory than a number can hold no longer stops the program.

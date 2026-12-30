@@ -10,12 +10,14 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
-use crate::pages::LOGO;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{as_administrator, beside, run};
 use crate::shell;
 use crate::widgets::{plain, switch, two_lines, words_label, Body};
+
+/// The width and the height of the logo beside the name.
+const LOGO_SIZE: i32 = 34;
 
 /// Who is signed in, with the Beonux logo as their picture.
 pub fn account() -> gtk::Button {
@@ -23,9 +25,8 @@ pub fn account() -> gtk::Button {
     let short = glib::user_name().to_string_lossy().into_owned();
     let known = !full.is_empty() && full != "Unknown";
     let name = if known { &full } else { &short };
-    let logo = gtk::Image::from_icon_name(LOGO);
-    logo.set_css_classes(&["logo"]);
-    logo.set_valign(gtk::Align::Center);
+    let logo = beonux_look::button::logo(LOGO_SIZE);
+    logo.add_css_class("logo");
     // It stands over the middle of the icons below, and the name over their titles.
     let line = gtk::Box::builder().spacing(2).build();
     line.append(&logo);
