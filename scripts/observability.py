@@ -32,7 +32,7 @@ def count_lean_theorems(root: Path) -> tuple[int, bool]:
 
 def count_fuzz_targets(root: Path) -> int:
     """Count ClusterFuzzLite fuzz target source files under `fuzz/`."""
-    rs = glob.glob(str(root / "fuzz/fuzz_targets/fuzz_*.rs"))
+    rs = glob.glob(str(root / "fuzz/fuzz_targets/*.rs"))
     py = glob.glob(str(root / "fuzz/fuzz_*.py"))
     return len(rs) + len(py)
 
