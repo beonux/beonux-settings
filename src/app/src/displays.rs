@@ -9,8 +9,8 @@ use std::time::Duration;
 use beonux_settings_core::displays::{self, Display, Mode, SCALES, TURNS};
 use beonux_settings_core::store::FILES;
 use beonux_settings_core::{guard, niri};
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gdk, glib};
 
 use crate::backend::{self, Backend};
 use crate::widgets::{list, list_said, switch, Body};
@@ -24,8 +24,15 @@ struct Page {
     now: Vec<Display>,
 }
 
+/// A setting that had the keyboard: its title, and its number among those of the same title.
+type Used = Option<(&'static str, usize)>;
+
+/// How long the window manager may take to answer for a screen that an app has heard of.
+const SETTLED: Duration = Duration::from_millis(250);
+
 /// Build the page.
 pub fn build(backend: &Rc<Backend>, body: &Body) {
+    notice(backend, body);
     match current() {
         Ok(now) if !now.is_empty() => {
             let page = Rc::new(Page {
@@ -41,6 +48,26 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         Err(reason) => backend.tell(Err(reason)),
     }
     shell::build("displays", backend, body);
+}
+
+/// Show the page again when a display is plugged in or out.
+fn notice(backend: &Rc<Backend>, body: &Body) {
+    let Some(display) = gdk::Display::default() else {
+        return;
+    };
+    let (backend, page) = (backend.clone(), body.clone());
+    let screens = display.monitors();
+    let seen = screens.connect_items_changed(move |_, _, _, _| {
+        let (backend, body, visit) = (backend.clone(), page.clone(), page.visit());
+        glib::timeout_add_local_once(SETTLED, move || {
+            // The page shows itself again when a question over it is answered.
+            let covered = backend.over.child().is_some_and(|page| !page.can_focus());
+            if body.visit() == visit && !covered {
+                again(&backend, &body, None);
+            }
+        });
+    });
+    body.on_leave(move || screens.disconnect(seen));
 }
 
 fn current() -> Result<Vec<Display>, String> {
@@ -197,7 +224,7 @@ fn attempt(page: &Rc<Page>, place: usize, new: Vec<Display>) {
         Ok(()) => ask(page, new, guard),
         Err(reason) => {
             drop(guard.1);
-            go_back(page, guard.0);
+            go_back(page, guard.0, None);
             page.backend
                 .tell(Err(format!("The display was not changed: {reason}")));
         }
@@ -221,24 +248,29 @@ fn send(new: Vec<String>) -> Result<(), String> {
 }
 
 /// Wait until the guard has gone back, then show the displays as they are.
-fn go_back(page: &Rc<Page>, mut child: Child) {
+fn go_back(page: &Rc<Page>, mut child: Child, used: Used) {
     let page = page.clone();
     glib::timeout_add_local(Duration::from_millis(50), move || match child.try_wait() {
         Ok(None) => glib::ControlFlow::Continue,
         _ => {
-            refresh(&page);
+            again(&page.backend, &page.body, used);
             glib::ControlFlow::Break
         }
     });
 }
 
-/// Show the page again from what niri reports. The keyboard stays on the same
-/// setting, or Enter would change another one.
+/// Show the page again from what niri reports.
 fn refresh(page: &Rc<Page>) {
-    let (backend, body) = (page.backend.clone(), page.body.clone());
+    again(&page.backend, &page.body, None);
+}
+
+/// Build the page again. The keyboard goes to the setting that was used, or stays
+/// on the same one, or Enter would change another one.
+fn again(backend: &Rc<Backend>, body: &Body, used: Used) {
+    let (backend, body) = (backend.clone(), body.clone());
     // The control that asked is still at work, so wait until it is done.
     glib::idle_add_local_once(move || {
-        let used = body.in_use();
+        let used = used.or_else(|| body.in_use());
         body.clear();
         build(&backend, &body);
         if let Some(control) = used.and_then(|(title, at)| body.nth_control(title, at)) {
@@ -253,6 +285,7 @@ struct Question {
     new: Vec<Display>,
     guard: RefCell<Option<(Child, ChildStdin)>>,
     veil: gtk::Box,
+    used: Used,
 }
 
 impl Question {
@@ -264,7 +297,7 @@ impl Question {
         question::uncover(&self.page.backend.over, &self.veil);
         let kept = if keep { self.save(&mut pipe) } else { Ok(()) };
         drop(pipe);
-        go_back(&self.page, child);
+        go_back(&self.page, child, self.used);
         self.page.backend.tell(kept);
     }
 
@@ -294,7 +327,10 @@ fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
         .build();
     let (buttons, back, keep) = question::buttons("Go back", "Keep");
     let parts: [&gtk::Widget; 3] = [title.upcast_ref(), time.upcast_ref(), buttons.upcast_ref()];
+    let used = page.body.in_use();
     let veil = question::cover(&page.backend.over, &parts);
+    // A change of one display can say something about another, such as its place.
+    refresh(page);
     // Enter goes back: someone who cannot see the screen must not keep it by accident.
     back.grab_focus();
     let question = Rc::new(Question {
@@ -302,6 +338,7 @@ fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
         new,
         guard: RefCell::new(Some(guard)),
         veil,
+        used,
     });
     let asked = question.clone();
     keep.connect_clicked(move |_| asked.answer(true));
