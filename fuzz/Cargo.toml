@@ -1,0 +1,52 @@
+[package]
+name = "beonux-settings-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.beonux-settings-core]
+path = "../src/core"
+
+[[bin]]
+name = "helper"
+path = "fuzz_targets/helper.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "json"
+path = "fuzz_targets/json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kdl"
+path = "fuzz_targets/kdl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "said"
+path = "fuzz_targets/said.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "texts"
+path = "fuzz_targets/texts.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

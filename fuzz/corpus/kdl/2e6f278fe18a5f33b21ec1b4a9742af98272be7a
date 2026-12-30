@@ -1,0 +1,6 @@
+input {
+ keyboard {t-delay$150
+ repeat-rate 40
+ }
+ touchpad { tap; naturb-scroll; aral-scroll;0.2; }
+}

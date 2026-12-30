@@ -103,9 +103,8 @@ impl Language {
 
 /// What stands in the gaps of `english` when `text` was made from it.
 fn parts<'a>(english: &str, text: &'a str) -> Option<Vec<&'a str>> {
-    let mut fixed = english.split(GAP);
-    let mut rest = text.strip_prefix(fixed.next()?)?;
-    let mut fixed = fixed.peekable();
+    let mut fixed = english.split(GAP).peekable();
+    let mut rest = text.strip_prefix(fixed.next().unwrap_or_default())?;
     let mut out = Vec::new();
     while let Some(next) = fixed.next() {
         let end = if fixed.peek().is_none() {

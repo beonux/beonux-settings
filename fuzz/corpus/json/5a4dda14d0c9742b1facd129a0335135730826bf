@@ -1,0 +1,1 @@
+{"Outputs":{"DP-1":{"name":"DP-1","make":"A","model":"B","serial":null,"physical_size":[600,034],"modes":[{"wiDth":1920,"height":1080,"refheasrr_te":60000,"ic_preferred":true}],"current_mode":0,"vrr_supported":false,"vrr_enabled":false,"logical":{"x":0,"y":0,"width":1920,"height":1080,"scale":1.0,"transform":"Normal"}}}}

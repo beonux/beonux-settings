@@ -85,11 +85,12 @@ fn send(
     request: &str,
     patience: Duration,
 ) -> std::io::Result<BufReader<UnixStream>> {
-    let mut stream = UnixStream::connect(socket)?;
-    stream.set_read_timeout(Some(patience))?;
-    stream.set_write_timeout(Some(SOON))?;
-    stream.write_all(format!("{request}\n").as_bytes())?;
-    Ok(BufReader::new(stream))
+    let stream = UnixStream::connect(socket)?;
+    let limits = stream.set_read_timeout(Some(patience));
+    let sent = limits
+        .and_then(|()| stream.set_write_timeout(Some(SOON)))
+        .and_then(|()| (&stream).write_all(format!("{request}\n").as_bytes()));
+    sent.map(|()| BufReader::new(stream))
 }
 
 /// Read the first answer to `list`. Nothing comes back if it is not one.
@@ -164,15 +165,19 @@ mod tests {
             &line("0", "5\tshop.example\t\tAda"),
         ];
         let (path, asked) = service("list", text.concat().into());
-        let State::Kept(kept) = look(&path, Path::new("/")) else {
-            panic!("no list");
-        };
+        let seen = look(&path, Path::new("/"));
+        let kept = [
+            ("a", 1_798_545_812, "example.org", "ada"),
+            ("0", 5, "shop.example", "Ada"),
+        ];
+        let kept = kept.map(|(id, made, website, account)| Passkey {
+            id: id.repeat(64),
+            made,
+            website: website.to_owned(),
+            account: account.to_owned(),
+        });
+        assert_eq!(seen, State::Kept(kept.to_vec()));
         assert_eq!(asked.join().unwrap(), "list\n");
-        assert_eq!(kept[0].id, "a".repeat(64));
-        assert_eq!(kept[0].made, 1_798_545_812);
-        let said = |at: usize| (kept[at].website.as_str(), kept[at].account.as_str());
-        assert_eq!(said(0), ("example.org", "ada"));
-        assert_eq!(said(1), ("shop.example", "Ada"));
         std::fs::remove_file(path).unwrap();
     }
 

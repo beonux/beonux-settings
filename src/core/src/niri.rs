@@ -24,13 +24,14 @@ pub fn ask(socket: &Path, request: &str) -> Result<Value, String> {
 }
 
 fn exchange(socket: &Path, request: &str) -> std::io::Result<String> {
-    let mut stream = UnixStream::connect(socket)?;
-    stream.set_read_timeout(Some(TIME))?;
-    stream.set_write_timeout(Some(TIME))?;
-    writeln!(stream, "{request}")?;
+    let stream = UnixStream::connect(socket)?;
     let mut line = String::new();
-    BufReader::new(stream.take(LIMIT)).read_line(&mut line)?;
-    Ok(line)
+    let limits = stream.set_read_timeout(Some(TIME));
+    limits
+        .and_then(|()| stream.set_write_timeout(Some(TIME)))
+        .and_then(|()| writeln!(&stream, "{request}"))
+        .and_then(|()| BufReader::new((&stream).take(LIMIT)).read_line(&mut line))
+        .map(|_| line)
 }
 
 /// Take the answer out of `{"Ok": …}`, or the reason out of `{"Err": …}`.

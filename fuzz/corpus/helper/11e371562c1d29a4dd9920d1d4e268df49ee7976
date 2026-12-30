@@ -1,0 +1,7 @@
+hoeer]
+PubA=5
+[Peer]
+PubA/0
+Endpoint = [::1]:5
+PersistentKeepalive = /0
+End

@@ -1,0 +1,5 @@
+input {yboard {
+ }
+ touchpad { tap; naturat-delya 066
+ repeat-…ate ; }
+}

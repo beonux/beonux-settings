@@ -4,6 +4,9 @@
 //! panic, and what they accept must read back the same after it is written.
 //! The numbers come from a fixed start, so a failure repeats.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_settings_core::{displays, input::Input, json, kdl, windows::Windows};
 
 const ROUNDS: usize = 40_000;

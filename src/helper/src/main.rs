@@ -17,6 +17,9 @@
 //! beonux-settings-helper version try|keep|back
 //! ```
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::fs::{chown, OpenOptionsExt, PermissionsExt};

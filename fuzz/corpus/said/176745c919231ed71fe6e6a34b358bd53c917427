@@ -1,0 +1,2 @@
+*cupsPrintQuality Normal: "<</HWResolution[300 300]>>setpagedevice"
+*cupsPrintQuality High: "<</HWResolution[600 600]>>setpagedevice"

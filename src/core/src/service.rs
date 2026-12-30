@@ -75,15 +75,16 @@ pub fn socket(named: Option<PathBuf>, folder: &Path) -> Option<PathBuf> {
 /// Ask the service, and wait for its answer no longer than this for each step.
 pub fn ask(socket: &Path, request: &str, patience: Duration) -> Result<Value, String> {
     let silent = |_| "The desktop did not answer.".to_owned();
-    let mut stream = UnixStream::connect(socket).map_err(silent)?;
-    stream.set_read_timeout(Some(patience)).map_err(silent)?;
-    stream.set_write_timeout(Some(patience)).map_err(silent)?;
-    let mut lines = BufReader::new(stream.try_clone().map_err(silent)?).take(MOST);
-    let mut line = String::new();
-    lines.read_line(&mut line).map_err(silent)?;
-    writeln!(stream, "{request}").map_err(silent)?;
-    line.clear();
-    lines.read_line(&mut line).map_err(silent)?;
+    let stream = UnixStream::connect(socket).map_err(silent)?;
+    let mut lines = BufReader::new(&stream).take(MOST);
+    let (mut greeting, mut line) = (String::new(), String::new());
+    let limits = stream.set_read_timeout(Some(patience));
+    limits
+        .and_then(|()| stream.set_write_timeout(Some(patience)))
+        .and_then(|()| lines.read_line(&mut greeting))
+        .and_then(|_| writeln!(&stream, "{request}"))
+        .and_then(|()| lines.read_line(&mut line))
+        .map_err(silent)?;
     if line.is_empty() {
         return Err("The desktop did not answer.".to_owned());
     }
@@ -154,5 +155,32 @@ mod tests {
         assert_eq!(server.join().unwrap().trim(), words);
         std::fs::remove_dir_all(&folder).unwrap();
         assert!(ask(&path, &words, Duration::from_secs(1)).is_err());
+    }
+
+    #[test]
+    fn a_desktop_that_says_nothing_is_not_waited_for() {
+        let folder = std::env::temp_dir().join(format!("beonux-silent-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("dms.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        assert_eq!(
+            socket(Some(path.clone()), Path::new("/none")),
+            Some(path.clone())
+        );
+        assert_eq!(socket(None, &folder.join("none")), None);
+        let silent = Err("The desktop did not answer.".to_owned());
+        // Nobody takes the call.
+        assert_eq!(ask(&path, "{}", Duration::from_millis(50)), silent);
+        // Somebody does, and hangs up after the greeting.
+        let server = std::thread::spawn(move || {
+            let _unanswered = listener.accept().unwrap();
+            let (mut stream, _) = listener.accept().unwrap();
+            stream.write_all(b"{}\n").unwrap();
+            let mut asked = String::new();
+            BufReader::new(&stream).read_line(&mut asked).unwrap();
+        });
+        assert_eq!(ask(&path, "{}", Duration::from_secs(5)), silent);
+        server.join().unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

@@ -1,4 +1,7 @@
 //! What happens to a file that is not the one we know.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(unix)]
 
 use std::fs;

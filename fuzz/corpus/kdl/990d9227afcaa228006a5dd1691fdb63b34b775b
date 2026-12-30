@@ -1,0 +1,4 @@
+binds {
+ Mod+T hotkey-overlay-title="Open" { spawn "kitty"; }
+ Mod+H { focus-column-left; }}
+ÿÿÿq+J

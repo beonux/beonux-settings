@@ -3,6 +3,9 @@
 //! `xdg-desktop-portal-wlr` starts this, gives it the list and reads the chosen
 //! line. Nothing on the way out means that the person does not want to share.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};

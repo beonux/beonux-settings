@@ -264,6 +264,7 @@ mod tests {
             _ => "",
         };
         assert_eq!((first("agents"), first("agent")), ("privacy", "windows"));
+        assert_eq!(first("xyzzy"), "");
     }
 
     #[test]
@@ -290,6 +291,7 @@ mod tests {
             None => "",
         };
         for (text, title) in [
+            ("xyzzy", ""),
             ("reseau", "Network"),
             ("Réseau", "Network"),
             ("son", "Sound"),

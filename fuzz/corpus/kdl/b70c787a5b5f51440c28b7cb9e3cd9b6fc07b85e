@@ -1,0 +1,9 @@
+input {
+ keÿÿÿÿyboard {
+  xkb { layou""; }
+ repeatld ay-e300 }
+ touchpad { 
+ }
+ |ouchpadyo { tap;0natolumn-left; }
+v+H {el-speed 0.2; }
+}

@@ -98,4 +98,31 @@ mod tests {
     fn does_nothing_when_the_old_settings_did_not_arrive_whole() {
         assert!(wait("one\ntw".as_bytes(), LONG).is_empty());
     }
+
+    /// Somebody who listens to so many pieces and then hangs up.
+    struct Ear(usize);
+
+    impl Write for Ear {
+        fn write(&mut self, piece: &[u8]) -> std::io::Result<usize> {
+            let left = self
+                .0
+                .checked_sub(1)
+                .ok_or(std::io::ErrorKind::BrokenPipe)?;
+            self.0 = left;
+            Ok(piece.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_guard_that_hangs_up_is_noticed_at_every_word() {
+        let back = ["old".to_owned()];
+        for pieces in 0..4 {
+            assert!(arm(&mut Ear(pieces), &back).is_err(), "{pieces}");
+        }
+        assert!(arm(&mut Ear(4), &back).is_ok());
+        assert!(keep(&mut Ear(0)).is_err() && keep(&mut Ear(2)).is_ok());
+    }
 }

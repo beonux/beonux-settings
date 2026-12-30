@@ -28,13 +28,13 @@ pub fn names_file(locale: &str) -> String {
 /// a mark, a version, the number of texts, and the places of two tables with a length and a place for each text.
 pub fn renamed(layouts: Vec<(String, String)>, file: &[u8]) -> Vec<(String, String)> {
     let number = |at: usize| {
-        let four = file.get(at..at + 4)?;
-        Some(u32::from_le_bytes(four.try_into().ok()?) as usize)
+        let four = file.get(at..)?.first_chunk()?;
+        Some(u32::from_le_bytes(*four) as usize)
     };
     let text = |table: usize, row: usize| {
-        let start = number(number(table)? + row * 8 + 4)?;
-        let end = start + number(number(table)? + row * 8)?;
-        std::str::from_utf8(file.get(start..end)?).ok()
+        let place = number(table)? + row * 8;
+        let (length, start) = (number(place)?, number(place + 4)?);
+        std::str::from_utf8(file.get(start..start + length)?).ok()
     };
     let rows = 0..number(8).unwrap_or(0).min(file.len() / 16);
     let known: HashMap<_, _> = rows

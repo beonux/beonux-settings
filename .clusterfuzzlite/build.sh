@@ -7,3 +7,5 @@ for fuzzer in fuzz/fuzz_*.py; do
     zip -q -j "$OUT/${name}_seed_corpus.zip" "$corpus"/*
   fi
 done
+
+cp /rust-targets/* "$OUT/"

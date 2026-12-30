@@ -313,4 +313,22 @@ mod tests {
             assert!(settings().take(i).all(|s| s.title != setting.title));
         }
     }
+
+    #[test]
+    fn a_page_and_a_setting_are_what_their_lines_say() {
+        let sound = find("sound").unwrap();
+        let (group, ready) = (sound.group, sound.ready);
+        let same = page(
+            sound.id,
+            group,
+            sound.title,
+            sound.about,
+            sound.words,
+            ready,
+        );
+        assert_eq!((same.id, same.title), ("sound", sound.title));
+        let first = settings().next().unwrap();
+        let same = crate::settings::set(first.page, first.title, first.about, first.words);
+        assert_eq!(same.title, first.title);
+    }
 }

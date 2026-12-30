@@ -1,0 +1,6 @@
+input {
+ keyboard {
+  xkb { layout ""r,#; fvriant ""; }
+
+ repeat-tl-scroll;0.3;}
+}

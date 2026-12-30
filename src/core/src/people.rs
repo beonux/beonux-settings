@@ -18,7 +18,10 @@ pub fn read(passwd: &str, group: &str) -> Vec<Person> {
     let members = wheel.and_then(|f| f.get(3).cloned()).unwrap_or_default();
     let person = |f: Vec<String>| {
         let id: u32 = f.get(2)?.parse().ok()?;
-        let (name, full) = (f[0].clone(), f.get(4)?.split(',').next()?.trim());
+        let (name, full) = (
+            f[0].clone(),
+            f.get(4)?.split(',').next().unwrap_or_default().trim(),
+        );
         (1000..60000).contains(&id).then(|| Person {
             full: if full.is_empty() { &name } else { full }.to_owned(),
             administrator: members.split(',').any(|m| m == name),

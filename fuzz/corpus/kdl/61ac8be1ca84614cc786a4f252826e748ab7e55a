@@ -1,0 +1,8 @@
+input {
+ keyboard {
+  xkb { layout "us,fr"; variant ""; }
+ repeat-delay 300
+ repeat-rate 40
+ }
+ touchpad { tap; natural-scroll; accel-speed 0.2; }
+}

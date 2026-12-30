@@ -1,0 +1,5 @@
+binds {
+ Mod+T hotkey-overlay-title="Open" {!stawn "kitty"; }
+ Mod+H { focus-?umn-left; }
+}
+cMod+J

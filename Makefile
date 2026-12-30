@@ -29,6 +29,8 @@ app:
 # The core has no dependencies, so it is checked on any computer with Rust.
 core-check:
 	@cargo fmt --all --check
+	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
+	@cargo clippy --manifest-path fuzz/Cargo.toml --locked -- -D warnings
 	@cargo clippy --locked -p beonux-settings-core --all-targets -- -D warnings
 	@cargo test --locked -p beonux-settings-core
 .PHONY: core-check
@@ -52,6 +54,15 @@ bench:
 .PHONY: coverage
 coverage:
 	@python3 scripts/coverage.py
+	@python3 scripts/coverage_rust.py beonux-settings-core
+
+# Random bytes for the files of the window manager, answers of other programs, and what the part that runs as root
+# accepts. Needs cargo-fuzz and nightly Rust. `make core-check` replays what was found.
+.PHONY: fuzz
+fuzz:
+	@for target in helper json kdl said texts; do \
+		cargo +nightly fuzz run -a $$target -- -max_total_time=20 -max_len=1500 -timeout=5 || exit 1; \
+	done
 
 .PHONY: lean
 lean:

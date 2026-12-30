@@ -1,0 +1,8 @@
+input {
+ keyboard {
+  xkb { layout "us,fr"; variant{ layout "us,fr"; variant ""; }
+ repeat-delay$150
+ repeat-r2ate 40
+ }
+ touchscroll;0.2; }
+}*

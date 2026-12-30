@@ -244,9 +244,7 @@ mod tests {
         let (_, grid) = find("GridCraft");
         for (processor, sum) in [("x86_64", "6228f93d"), ("aarch64", "b17a12bc")] {
             let words = grid.install(processor);
-            let [.., address, given] = &words[..] else {
-                panic!("no address")
-            };
+            let (address, given) = (&words[words.len() - 2], &words[words.len() - 1]);
             assert!(address.ends_with(&format!("linux-{processor}.flatpak")));
             assert!(given.starts_with(sum) && given.len() == 64);
         }
@@ -290,5 +288,12 @@ mod tests {
         assert_eq!(state("Atuin"), State::Missing);
         let there = states("", "helix  25.07.1\n", &jobs);
         assert_eq!(there[find("Helix").0], State::There);
+    }
+
+    #[test]
+    fn a_program_is_what_its_line_says() {
+        let zed = find("Zed").1;
+        let same = program(zed.name, zed.megabytes, zed.about, zed.source);
+        assert_eq!((same.name, same.megabytes), ("Zed", zed.megabytes));
     }
 }

@@ -322,4 +322,21 @@ mod tests {
             "display|abiconx\nTHIS WINDOW AND NOTHING ELSE|icon|"
         );
     }
+
+    #[test]
+    fn a_window_without_a_known_workspace_has_no_place() {
+        let window = json::parse(r#"{"workspace_id": 7}"#).unwrap();
+        for (spaces, place) in [
+            ("{}", None),
+            (r#"{"Workspaces": [{"id": 8, "idx": 1}]}"#, None),
+            (r#"{"Workspaces": [{"id": 7}]}"#, None),
+            (
+                r#"{"Workspaces": [{"id": 7, "idx": 1}]}"#,
+                Some("On workspace 1"),
+            ),
+        ] {
+            let found = place_of(&window, &json::parse(spaces).unwrap());
+            assert_eq!(found.as_deref(), place, "{spaces}");
+        }
+    }
 }

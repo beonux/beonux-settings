@@ -38,7 +38,7 @@ fn texts(bytes: &[u8]) -> Vec<String> {
 /// `beonux-v3_0.0.2+2-1.efi` is the system `beonux-v3` in version `0.0.2`.
 fn entry(name: &str) -> Option<(&str, &str)> {
     let whole = name.strip_suffix(".efi")?;
-    let whole = whole.split('+').next()?;
+    let whole = whole.split_once('+').map_or(whole, |(name, _)| name);
     let (system, version) = whole.split_once('_')?;
     (system.starts_with("beonux") && !version.is_empty()).then_some((system, version))
 }
@@ -272,5 +272,18 @@ mod tests {
         assert_eq!(wanted("keep"), Ok("--keep"));
         assert_eq!(wanted("back"), Ok("--return-previous"));
         assert!(wanted("--efi").is_err());
+    }
+
+    #[test]
+    fn a_start_with_another_menu_has_no_versions() {
+        let folder = std::env::temp_dir().join(format!("bx-menu-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        assert!(read(&folder, &folder).is_none());
+        let selected = folder.join(format!("LoaderEntrySelected-{VENDOR}"));
+        std::fs::write(&selected, variable(&["arch.efi"])).unwrap();
+        assert!(read(&folder, &folder).is_none());
+        std::fs::write(&selected, variable(&[NEW])).unwrap();
+        assert_eq!(read(&folder, &folder).unwrap().now, "0.0.2");
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

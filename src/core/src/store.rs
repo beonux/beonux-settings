@@ -158,7 +158,7 @@ fn write_beside(target: &Path, text: &str) -> std::io::Result<()> {
         let _ = fs::remove_file(&new);
         return written;
     }
-    File::open(folder)?.sync_all()
+    File::open(folder).and_then(|folder| folder.sync_all())
 }
 
 fn write_new(path: &Path, text: &str) -> std::io::Result<()> {
@@ -167,8 +167,8 @@ fn write_new(path: &Path, text: &str) -> std::io::Result<()> {
         .create_new(true)
         .mode(0o644)
         .open(path)?;
-    file.write_all(text.as_bytes())?;
-    file.sync_all()
+    file.write_all(text.as_bytes())
+        .and_then(|()| file.sync_all())
 }
 
 #[cfg(test)]
@@ -277,5 +277,69 @@ mod tests {
         assert!(home.store().save(FILES[0], &[], &accept).is_err());
         fs::create_dir(home.0.join("config.kdl")).unwrap();
         assert!(home.store().load(FILES[0]).is_err());
+    }
+
+    #[test]
+    fn a_damaged_file_of_ours_is_named() {
+        let home = Home::new("ours");
+        fs::create_dir(home.0.join("beonux")).unwrap();
+        fs::write(home.0.join("config.kdl"), "layout\n").unwrap();
+        fs::write(home.0.join("beonux/input.kdl"), "a {\n").unwrap();
+        assert_eq!(home.store().load_main().unwrap().len(), 1);
+        let error = home.store().load("input.kdl").unwrap_err();
+        assert!(error.contains("beonux/input.kdl, line 2"), "{error}");
+    }
+
+    #[test]
+    fn nothing_is_written_when_the_file_of_the_person_cannot_be_read() {
+        let home = Home::new("unread");
+        fs::create_dir(home.0.join("config.kdl")).unwrap();
+        let error = home.store().save(FILES[0], &[], &accept).unwrap_err();
+        assert!(error.contains("config.kdl could not be read"), "{error}");
+        assert!(!home.0.join("beonux").exists());
+    }
+
+    #[test]
+    fn a_place_that_cannot_be_written_is_named() {
+        let home = Home::new("nowhere");
+        std::os::unix::fs::symlink("gone", home.0.join("beonux")).unwrap();
+        let error = home.store().save(FILES[0], &[], &accept).unwrap_err();
+        assert!(error.contains("windows.kdl could not be saved"), "{error}");
+        // Something else stands where the new file would.
+        let home = Home::new("taken");
+        let new = format!("beonux/.windows.kdl.{}.new", std::process::id());
+        fs::create_dir_all(home.0.join(new)).unwrap();
+        assert!(home.store().save(FILES[0], &[], &accept).is_err());
+        assert!(!home.0.join("beonux/windows.kdl").exists());
+    }
+
+    #[test]
+    fn a_change_that_cannot_be_taken_back_is_said() {
+        for (name, blocked, said) in [
+            ("stays", "beonux/windows.kdl", "could not be removed"),
+            ("mine", "config.kdl", "could not be saved"),
+        ] {
+            let home = Home::new(name);
+            fs::write(home.0.join("config.kdl"), "layout\n").unwrap();
+            let path = home.0.join(blocked);
+            let refuse = |_: &Path| {
+                fs::remove_file(&path).unwrap();
+                fs::create_dir(&path).unwrap();
+                Err("no".to_owned())
+            };
+            let error = home.store().save(FILES[0], &[], &refuse).unwrap_err();
+            assert!(error.contains(blocked) && error.contains(said), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_person_without_a_file_gets_one() {
+        let home = Home::new("empty");
+        home.store().save(FILES[0], &[], &accept).unwrap();
+        let main = home.read("config.kdl");
+        assert!(
+            main.starts_with("// What you choose in System Settings.\n"),
+            "{main}"
+        );
     }
 }

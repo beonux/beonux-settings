@@ -1,0 +1,5 @@
+input {
+ keyboard {
+  xkb { lÿÿÿqt "us,fr"; variant " "} 
+;vepeat-delay.4; }
+}

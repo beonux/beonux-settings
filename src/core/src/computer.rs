@@ -48,7 +48,7 @@ pub fn processor(info: &str) -> String {
 pub fn memory(info: &str) -> u64 {
     let line = info.lines().find_map(|l| l.strip_prefix("MemTotal:"));
     let number = line.and_then(|l| l.split_whitespace().next()?.parse::<u64>().ok());
-    number.unwrap_or(0) * 1024
+    number.unwrap_or(0).saturating_mul(1024)
 }
 
 /// An amount as people read it: "512 GB" counts in thousands, as on the box of a disk.

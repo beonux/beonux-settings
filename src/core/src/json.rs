@@ -223,7 +223,7 @@ impl Reader<'_> {
     fn unicode(&mut self) -> Result<char, String> {
         let first = self.hex()?;
         if !(0xD800..0xDC00).contains(&first) {
-            return char::from_u32(first).ok_or_else(|| self.error());
+            return self.char(first);
         }
         if !self.rest().starts_with("\\u") {
             return Err(self.error());
@@ -233,16 +233,19 @@ impl Reader<'_> {
         if !(0xDC00..0xE000).contains(&second) {
             return Err(self.error());
         }
-        let code = 0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00);
+        self.char(0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00))
+    }
+
+    fn char(&self, code: u32) -> Result<char, String> {
         char::from_u32(code).ok_or_else(|| self.error())
     }
 
     fn hex(&mut self) -> Result<u32, String> {
-        let digits = self.rest().get(..4).unwrap_or("");
-        if digits.len() != 4 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(self.error());
-        }
-        let code = u32::from_str_radix(digits, 16).map_err(|_| self.error())?;
+        let digits = self.rest().get(..4).unwrap_or("?");
+        let code = digits
+            .chars()
+            .try_fold(0, |code, digit| Some(code * 16 + digit.to_digit(16)?));
+        let code = code.ok_or_else(|| self.error())?;
         self.at += 4;
         Ok(code)
     }
