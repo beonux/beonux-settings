@@ -12,6 +12,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "7886417ac6b974d15913a30d31dfcf4951b56a4a" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "b2aaa3e45702b0ebc551ed60681978ae33b028d5" }
 beonux-settings-core = { path = "../core" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_12"] }
