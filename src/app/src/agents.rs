@@ -70,7 +70,7 @@ fn line(did: &Did) -> Line {
         .until
         .map_or(Err(()), |at| time(at, "%H:%M").map_err(|_| ()))
     {
-        when = format!("{when} \u{2013} {until}");
+        when.extend([" \u{2013} ", until.as_str()]);
     }
     let apps: Vec<_> = did.apps.iter().map(|app| named(app)).collect();
     let mut about = vec![when];

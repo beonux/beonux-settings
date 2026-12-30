@@ -46,16 +46,12 @@ fn one(line: &str) -> Option<Did> {
         "gone" => "It ended by itself",
         _ => return None,
     };
-    let counts = [
-        ("Views", pictures),
-        ("Clicks", clicks),
-        ("Typing", writings),
-    ];
+    let count = |of: &str| of.parse::<u32>().ok();
+    let (pictures, clicks, writings) = (count(pictures)?, count(clicks)?, count(writings)?);
     let mut about = vec![ended.to_owned()];
-    for (what, count) in counts {
-        let count: u32 = count.parse().ok()?;
-        about.extend((count > 0).then(|| format!("{what}: {count}")));
-    }
+    about.extend((pictures > 0).then(|| format!("Views: {pictures}")));
+    about.extend((clicks > 0).then(|| format!("Clicks: {clicks}")));
+    about.extend((writings > 0).then(|| format!("Typing: {writings}")));
     Some(Did {
         name: name.to_owned(),
         since: since.parse().ok()?,
@@ -97,10 +93,7 @@ mod tests {
         assert_eq!((all[0].name.as_str(), all[0].until), ("Claude Code", None));
         assert_eq!(all[0].about, ["It works now"]);
         assert_eq!((all[1].since, all[1].until), (100, Some(160)));
-        assert_eq!(
-            all[1].about,
-            ["You stopped it", "Views: 12", "Clicks: 5"]
-        );
+        assert_eq!(all[1].about, ["You stopped it", "Views: 12", "Clicks: 5"]);
         assert_eq!(all[1].apps, ["org.gnome.Nautilus", "org.beonux.Notepad"]);
         for (how, said) in [
             ("refused", "You did not allow it"),
