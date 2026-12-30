@@ -7,6 +7,7 @@
 //! desktop, which knows networks, Bluetooth and updates.
 
 mod about;
+mod agents;
 mod assistant;
 mod backend;
 mod battery;
@@ -16,6 +17,8 @@ mod displays;
 mod general;
 mod input;
 mod lists;
+mod menu;
+mod more;
 mod names;
 mod pages;
 mod passkeys;

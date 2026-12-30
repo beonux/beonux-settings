@@ -12,6 +12,7 @@ use gtk::{gdk, glib};
 
 use crate::backend::Backend;
 use crate::lists::open_first;
+use crate::menu;
 use crate::pages::{build, ready};
 use crate::people::account;
 use crate::widgets::{found_row, tile, two_lines, Body};
@@ -153,6 +154,7 @@ impl Window {
         });
         this.lay_out();
         this.connect();
+        menu::follow(app, &this.window);
         this
     }
 
@@ -160,10 +162,7 @@ impl Window {
         self.side.add_css_class("side");
         // What is inside may grow, but the list keeps its width.
         self.side.set_hexpand(false);
-        self.find.set_margin_top(13);
-        self.find.set_margin_start(13);
-        self.find.set_margin_end(13);
-        self.side.append(&self.find);
+        self.side.append(&menu::beside(&self.find));
         self.side.append(&self.account);
         self.fill_list();
         self.pages.set_child(Some(&self.list));
@@ -194,7 +193,6 @@ impl Window {
         self.main.append(&self.scroll);
         self.main.append(&self.backend.message);
         self.main.set_hexpand(true);
-
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         both.append(&self.side);
         both.append(&self.main);

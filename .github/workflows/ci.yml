@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feat/*"]
+    branches: ["main", "feat/*", "night/*"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -61,6 +61,18 @@ jobs:
         run: cargo install --locked --git https://github.com/beonux/beonux-i18n --rev 94cb00fda4decb9b42efc8e5211ca5d1d852262e beonux-i18n
       - run: beonux-i18n check src/core/languages/fr.txt
 
+  oldest-rust:
+    # The Rust of Debian Stable is the oldest one that we promise.
+    name: Oldest Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: cargo +1.85.1 test --locked -p beonux-settings-core -p beonux-settings-helper -p beonux-share-choice
+
   python:
     name: Python lint (ruff)
     runs-on: ubuntu-24.04
@@ -72,3 +84,13 @@ jobs:
       - run: python3 -m venv "$RUNNER_TEMP/lint"
       - run: '"$RUNNER_TEMP/lint/bin/pip" install --quiet --require-hashes --no-deps --only-binary :all: -r .github/ruff.txt'
       - run: '"$RUNNER_TEMP/lint/bin/ruff" check .'
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo install --locked cargo-deny --version =0.20.2
+      # A known fault, a withdrawn crate, another licence or another source stops here.
+      - run: cargo deny --all-features check

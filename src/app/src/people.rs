@@ -4,9 +4,8 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
 
-use beonux_settings_core::store::FILES;
 use beonux_settings_core::texts::say;
-use beonux_settings_core::{agents, apps, people};
+use beonux_settings_core::{apps, people};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -181,7 +180,7 @@ fn set_password(words: &[String]) -> Result<(), String> {
 
 /// Build what the shell does not know of the Privacy page.
 pub fn privacy(backend: &Rc<Backend>, body: &Body) {
-    agents(backend, body);
+    crate::agents::build(backend, body);
     let group = body.group("Protection", "Keeps other computers out of this one");
     let on = run("systemctl", &["is-active", "nftables.service"]).is_ok();
     let said = if on { "On" } else { "Off" };
@@ -209,19 +208,6 @@ pub fn privacy(backend: &Rc<Backend>, body: &Body) {
         let lines = all.into_iter().map(line).collect();
         rows.show(lines, "Apps you install are listed here.");
     });
-}
-
-/// Programs that work for the person, such as an assistant that writes code.
-fn agents(backend: &Rc<Backend>, body: &Body) {
-    let group = body.group("Agents", "Programs that work for you, such as Claude Code");
-    let loaded = backend.store.load(FILES[4]);
-    let on = loaded.as_deref().is_ok_and(agents::may_ask);
-    backend.tell(loaded.map(|_| ()));
-    let to = backend.clone();
-    let control = switch(on, move |on| {
-        to.save(FILES[4], Rc::new(move || agents::nodes(on)))
-    });
-    body.row(&group, "Agents may ask to see and use the screen", &control);
 }
 
 fn installed() -> Vec<(apps::App, bool)> {
