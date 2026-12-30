@@ -154,6 +154,9 @@ curl --fail --silent --show-error --location --proto =https --output "$file" "$1
 echo "$2  $file" | sha256sum --check --quiet -
 flatpak install --user --noninteractive -y "$file""#;
 
+/// `unuse` alone leaves the program on the disk, and its command with an error of mise.
+const TAKE_AWAY: &str = r#"mise unuse --global "$1" && mise uninstall --all --yes "$1""#;
+
 fn words(all: &[&str]) -> Vec<String> {
     all.iter().map(|&word| word.to_owned()).collect()
 }
@@ -171,13 +174,15 @@ impl Program {
         format!("beonux-more-{}.service", self.name.to_lowercase())
     }
 
-    /// The words for `systemd-run` that install it on a computer with this processor.
+    /// The words for `systemd-run` that install it on a computer with this processor. An app from the store is for
+    /// everybody: once a person has a file's app of their own, Flatpak asks which of the two stores is meant.
     pub fn install(&self, processor: &str) -> Vec<String> {
         let mut all = words(&["--user", "--quiet", "--unit", &self.job()]);
         all.extend(match self.source {
             Source::Store(id) => words(&[
                 "flatpak",
                 "install",
+                "--system",
                 "--noninteractive",
                 "-y",
                 "flathub",
@@ -196,7 +201,7 @@ impl Program {
     /// The program and its words that take it away again.
     pub fn remove(&self) -> (&'static str, Vec<String>) {
         match self.source {
-            Source::Command(name) => ("mise", words(&["unuse", "--global", name])),
+            Source::Command(name) => ("sh", words(&["-c", TAKE_AWAY, "sh", name])),
             Source::Store(id) | Source::File(id, _, _) => (
                 "flatpak",
                 words(&["uninstall", "--noninteractive", "-y", id]),
@@ -257,6 +262,14 @@ mod tests {
             assert_eq!(words.last().unwrap(), program.id());
             assert!(program.megabytes > 0);
         }
+    }
+
+    #[test]
+    fn the_store_is_the_one_for_everybody() {
+        let (_, zed) = find("Zed");
+        assert!(zed.install("x86_64").contains(&"--system".to_owned()));
+        let (_, zellij) = find("Zellij");
+        assert!(zellij.remove().1[1].contains("mise uninstall --all"));
     }
 
     #[test]
