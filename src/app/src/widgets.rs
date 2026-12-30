@@ -261,6 +261,15 @@ fn name_for_readers(control: &impl IsA<gtk::Widget>, setting: &Setting) {
     ]);
 }
 
+/// How a button with this word looks. Nobody loses something by the button that stands out.
+pub fn weight(word: &str, usual: &'static str) -> &'static str {
+    if ["Remove", "Forget", "Erase"].contains(&word) {
+        "danger"
+    } else {
+        usual
+    }
+}
+
 /// A button that is not the main one.
 pub fn plain(word: &str) -> gtk::Button {
     let button = gtk::Button::builder().label(say(word));
@@ -345,7 +354,7 @@ pub fn choice(
     changed: impl Fn(usize) + 'static,
 ) -> gtk::Box {
     let both = gtk::Box::builder()
-        .css_classes(["choice"])
+        .css_classes(["toggles"])
         .accessible_role(gtk::AccessibleRole::RadioGroup)
         .build();
     let changed = Rc::new(changed);

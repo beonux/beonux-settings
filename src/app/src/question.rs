@@ -6,6 +6,8 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
+use crate::widgets::weight;
+
 /// Something to fill in.
 pub enum Field {
     /// Text that can be read, with what it holds at first.
@@ -99,20 +101,30 @@ pub fn uncover(over: &gtk::Overlay, veil: &gtk::Box) {
     over.remove_overlay(veil);
 }
 
-/// The two buttons at the foot of a card, side by side.
+/// The two buttons at the foot of a card, side by side. The one that takes something away comes first, and the main one last.
 pub fn buttons(back: &str, go: &str) -> (gtk::Box, gtk::Button, gtk::Button) {
     let button = |label: &str, class: &str| {
         let button = gtk::Button::builder().label(say(label));
         button.css_classes([class]).build()
     };
-    let (back, go) = (button(back, "plain"), button(go, "main"));
+    let (back, go) = (button(back, "plain"), button(go, weight(go, "main")));
     let both = gtk::Box::builder()
         .spacing(13)
         .halign(gtk::Align::Center)
         .build();
-    both.append(&back);
-    both.append(&go);
+    let (first, last) = if takes_away(&go) {
+        (&go, &back)
+    } else {
+        (&back, &go)
+    };
+    both.append(first);
+    both.append(last);
     (both, back, go)
+}
+
+/// Whether something is lost by this button. Enter never presses it.
+fn takes_away(button: &gtk::Button) -> bool {
+    button.has_css_class("danger")
 }
 
 /// One field: the widget, and how to read it.
@@ -122,13 +134,13 @@ fn show(field: &Field) -> (&'static str, Shown) {
     match field {
         Field::Text(name, text) => {
             let entry = gtk::Entry::builder().text(text).activates_default(true);
-            let entry = entry.css_classes(["find"]).build();
+            let entry = entry.css_classes(["field"]).build();
             let read = entry.clone();
             (name, (entry.upcast(), Box::new(move || read.text().into())))
         }
         Field::Secret(name) => {
             let entry = gtk::PasswordEntry::builder().show_peek_icon(true);
-            let entry = entry.activates_default(true).css_classes(["find"]).build();
+            let entry = entry.activates_default(true).css_classes(["field"]).build();
             let read = entry.clone();
             (name, (entry.upcast(), Box::new(move || read.text().into())))
         }
@@ -183,7 +195,7 @@ pub fn ask(
     ];
     let veil = cover(over, &parts);
     if let Some(window) = over.root().and_downcast::<gtk::Window>() {
-        window.set_default_widget(Some(&go));
+        window.set_default_widget(Some(if takes_away(&go) { &back } else { &go }));
     }
     first.unwrap_or_else(|| back.clone().upcast()).grab_focus();
     connect(over, &veil, (&back, &go), move || {

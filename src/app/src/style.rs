@@ -25,6 +25,11 @@ mod tests {
     }
 
     #[test]
+    fn what_cannot_be_used_has_no_dashed_line() {
+        assert!(!beonux_look::style::sheet(true, OWN).contains("dashed"));
+    }
+
+    #[test]
     fn only_our_own_fonts_are_named() {
         for line in OWN.lines().filter(|l| l.contains("font-family")) {
             assert!(line.contains("Beonux Sans"), "{line}");
@@ -40,6 +45,8 @@ mod tests {
             ".title {",
             "button.main",
             "button.plain",
+            "entry.",
+            "switch",
         ] {
             assert!(!OWN.contains(&format!("\n{shared}")), "{shared}");
         }

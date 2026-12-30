@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 
-use crate::widgets::{two_lines, Body};
+use crate::widgets::{two_lines, weight, Body};
 
 /// What a button does.
 pub type Press = Rc<dyn Fn()>;
@@ -117,7 +117,7 @@ fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Button>) {
             .label(say(word))
             .name(&name)
             .valign(gtk::Align::Center)
-            .css_classes(["plain"])
+            .css_classes([weight(word, "plain")])
             .build();
         button.update_property(&[gtk::accessible::Property::Label(&name)]);
         let press = press.clone();

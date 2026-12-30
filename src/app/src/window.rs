@@ -124,21 +124,12 @@ impl Window {
                 .build()
         };
         let this = Rc::new(Self {
-            find: gtk::Entry::builder()
-                .placeholder_text(say("Search settings"))
-                .css_classes(["find"])
-                .primary_icon_name("edit-find-symbolic")
-                .build(),
+            find: beonux_look::field::search(&say("Search settings")),
             list: gtk::ListBox::builder().css_classes(["pages"]).build(),
             side: gtk::Box::new(gtk::Orientation::Vertical, 13),
             account: account(),
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
-            back: gtk::Button::builder()
-                .icon_name("go-previous-symbolic")
-                .css_classes(["plain"])
-                .valign(gtk::Align::Center)
-                .visible(false)
-                .build(),
+            back: beonux_look::button::round("go-previous-symbolic", &say("Back to the list")),
             title: label("page-name"),
             about: label("quiet"),
             scroll: scroller(),
@@ -159,7 +150,9 @@ impl Window {
     }
 
     fn lay_out(&self) {
-        self.side.add_css_class("side");
+        self.side.add_css_class("ways");
+        self.back.set_visible(false);
+        self.back.set_valign(gtk::Align::Center);
         // What is inside may grow, but the list keeps its width.
         self.side.set_hexpand(false);
         self.side.append(&menu::beside(&self.find));
@@ -184,8 +177,6 @@ impl Window {
             .build();
         head.append(&self.back);
         head.append(&names);
-        self.back
-            .update_property(&[gtk::accessible::Property::Label(&say("Back to the list"))]);
         self.main
             .append(&gtk::WindowHandle::builder().child(&head).build());
         self.scroll.set_focusable(true);

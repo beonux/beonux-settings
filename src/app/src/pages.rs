@@ -14,7 +14,7 @@ use crate::{
 
 /// The icons beside those of the pages.
 const OTHERS: [&str; 3] = [
-    "edit-find-symbolic",
+    "system-search-symbolic",
     "go-previous-symbolic",
     "pan-end-symbolic",
 ];
@@ -90,6 +90,7 @@ pub fn faults() -> Vec<String> {
             faults.push(format!("{}: {} has no control", page.title, setting.title));
         }
         faults.extend(crate::reach::missed(page, &body));
+        faults.extend(crate::reach::loud(page, &body));
         body.clear();
     }
     faults.extend(about::faults());

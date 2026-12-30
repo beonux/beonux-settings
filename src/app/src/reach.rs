@@ -57,6 +57,14 @@ pub fn missed(page: &Page, body: &Body) -> Vec<String> {
     all.filter(|(w, _)| !reached(w)).map(words).collect()
 }
 
+/// More than one button of a page that stands out, in words: then none of them does.
+pub fn loud(page: &Page, body: &Body) -> Option<String> {
+    let mut found = Vec::new();
+    collect(body.all.upcast_ref(), &mut found);
+    let main = found.iter().filter(|w| w.has_css_class("main")).count();
+    (main > 1).then(|| format!("{}: {main} buttons stand out", page.title))
+}
+
 /// Everything under this widget that takes the keyboard.
 fn collect(widget: &gtk::Widget, found: &mut Vec<gtk::Widget>) {
     if !widget.get_visible() || !widget.get_sensitive() || widget.is::<gtk::Popover>() {

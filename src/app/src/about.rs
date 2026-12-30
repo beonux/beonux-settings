@@ -148,13 +148,9 @@ impl Everyone {
 /// The list of everything, with a field to search in it.
 fn everyone(backend: &Rc<Backend>, body: &Body, wish: Wish) {
     turn_from_about(backend, body);
-    let field = gtk::Entry::builder()
-        .placeholder_text(say("Search by name, licence or maker"))
-        .text(&wish.words)
-        .css_classes(["find"])
-        .primary_icon_name("edit-find-symbolic")
-        .hexpand(true)
-        .build();
+    let field = beonux_look::field::search(&say("Search by name, licence or maker"));
+    field.set_text(&wish.words);
+    field.set_hexpand(true);
     let head = gtk::Box::builder().spacing(13).build();
     head.append(&field);
     body.all.append(&head);
