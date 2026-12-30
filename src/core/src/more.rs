@@ -112,12 +112,17 @@ pub const PROGRAMS: [Program; 10] = [
         "Use another computer from here, or let somebody use this one. Its maker’s servers connect the two.",
         Source::Store("com.rustdesk.RustDesk"),
     ),
-    program("Zed", 106, "Write code.", Source::Store("dev.zed.Zed")),
+    program(
+        "Zed",
+        106,
+        "Write code. Its parts take 2 GB more.",
+        Source::Store("dev.zed.Zed"),
+    ),
     program(
         "Helix",
-        30,
-        "Write code in the terminal.",
-        Source::Store("com.helix_editor.Helix"),
+        17,
+        "Write code in the terminal. In a new terminal, type hx.",
+        Source::Command("helix"),
     ),
     program(
         "Nushell",
@@ -139,14 +144,15 @@ pub const PROGRAMS: [Program; 10] = [
     ),
 ];
 
-/// Load a file, compare it, and only then install it. Nothing of it stays behind.
+/// Load a file, compare it, and only then install it. Nothing of it stays behind. Flatpak takes a name without the
+/// ending for that of an app, and lets nobody but an administrator add the source of a file for everybody.
 pub const FETCH: &str = r#"set -eu
 mkdir -p "$HOME/.cache"
-file=$(mktemp "$HOME/.cache/beonux-more.XXXXXX")
+file=$(mktemp --suffix=.flatpak "$HOME/.cache/beonux-more.XXXXXX")
 trap 'rm -f "$file"' EXIT
 curl --fail --silent --show-error --location --proto =https --output "$file" "$1"
 echo "$2  $file" | sha256sum --check --quiet -
-flatpak install --noninteractive -y "$file""#;
+flatpak install --user --noninteractive -y "$file""#;
 
 fn words(all: &[&str]) -> Vec<String> {
     all.iter().map(|&word| word.to_owned()).collect()
@@ -269,7 +275,7 @@ mod tests {
         assert_eq!(state("Helix"), State::Failed);
         assert_eq!(state("Nushell"), State::There);
         assert_eq!(state("Atuin"), State::Missing);
-        let there = states("com.helix_editor.Helix\tHelix", "", &jobs);
+        let there = states("", "helix  25.07.1\n", &jobs);
         assert_eq!(there[find("Helix").0], State::There);
     }
 }

@@ -25,7 +25,7 @@ fn fetch(name: &str, load: &str, sum: &str) -> (bool, String, usize) {
     program(
         &home.join("bin"),
         "flatpak",
-        "echo \"$1\" >\"$HOME/said\"; cat \"$4\" >>\"$HOME/said\"",
+        "echo \"$1 $2 ${5##*.}\" >\"$HOME/said\"; cat \"$5\" >>\"$HOME/said\"",
     );
     let path = format!(
         "{}:{}",
@@ -51,7 +51,7 @@ const LOAD: &str = "echo beonux >\"$8\"";
 fn the_file_we_know_is_installed() {
     assert_eq!(
         fetch("good", LOAD, SUM),
-        (true, "install\nbeonux\n".to_owned(), 0)
+        (true, "install --user flatpak\nbeonux\n".to_owned(), 0)
     );
 }
 

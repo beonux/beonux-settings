@@ -15,7 +15,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     let rows = Rows::new(
         body,
         "More programs",
-        "Nothing loads before you press Install. The first one also brings what apps share",
+        "Nothing loads before you press Install. The first app also brings what apps share, more than 1 GB",
     );
     rows.show(vec![Line::new("", "Looking for your apps…")], "");
     let (to, visit, body) = (backend.clone(), body.visit(), body.clone());
@@ -47,7 +47,7 @@ fn show(backend: &Rc<Backend>, rows: &Rows, now: [State; 10]) {
             move || job(&to, &rows, program)
         };
         let size = format!("{} {} MB", say(program.about), program.megabytes);
-        let missed = "It did not arrive. Check your connection and try again.";
+        let missed = "It could not be installed. Try again later.";
         let coming = "On its way. You can close this window and go on.";
         match state {
             State::Missing => Line::new(program.name, size).button("Install", press(install)),
