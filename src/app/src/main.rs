@@ -16,6 +16,7 @@ mod displays;
 mod general;
 mod input;
 mod lists;
+mod menu;
 mod names;
 mod pages;
 mod passkeys;
