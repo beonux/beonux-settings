@@ -12,13 +12,6 @@ const WHEN: Choices = &[
     ("always", "Always"),
 ];
 
-/// How warm it is, in kelvin.
-const WARMTH: Choices = &[
-    ("5500", "A little warmer"),
-    ("4500", "Warm"),
-    ("3400", "Very warm"),
-];
-
 /// Its cards, in the order shown.
 pub(super) const CARDS: &[Card] = &[Card {
     page: "displays",
@@ -29,7 +22,7 @@ pub(super) const CARDS: &[Card] = &[Card {
             text: set(
                 "displays",
                 "Night light",
-                "The sun is the one at your weather place",
+                "The sun is the one at your weather place, or in the city of your time zone",
                 "blue light filter sleep evening eyes yellow",
             ),
             key: "nightLight",
@@ -39,11 +32,16 @@ pub(super) const CARDS: &[Card] = &[Card {
             text: set(
                 "displays",
                 "Night colours",
-                "How far the screen moves away from blue",
-                "warm temperature orange",
+                "Less warm on the left, deep red on the right, where some words are hard to read",
+                "warm warmth temperature orange red amber",
             ),
             key: "nightWarmth",
-            kind: Kind::List(WARMTH),
+            kind: Kind::Slider {
+                from: 0.0,
+                to: 100.0,
+                step: 1.0,
+                unit: "%",
+            },
         },
     ],
 }];

@@ -4,8 +4,12 @@ use super::Choices;
 use crate::pages::set;
 use crate::shell::{Card, Entry, Kind};
 
-/// The two looks of Beonux.
-const MODES: Choices = &[("dark", "Dark"), ("light", "Light")];
+/// The two looks of Beonux, and both in turn from sunrise to sunset.
+const MODES: Choices = &[
+    ("dark", "Dark"),
+    ("light", "Light"),
+    ("sun", "Light by day, dark at night"),
+];
 
 /// How large text is, beside the standard size.
 const TEXT: Choices = &[
@@ -26,8 +30,8 @@ pub(super) const CARDS: &[Card] = &[
             text: set(
                 "appearance",
                 "Light or dark",
-                "Dark is easier in the evening, light in bright rooms",
-                "theme mode night day",
+                "The wallpaper changes with it. By day means from sunrise to sunset",
+                "theme mode night day automatic sunrise sunset",
             ),
             key: "appearance",
             kind: Kind::List(MODES),

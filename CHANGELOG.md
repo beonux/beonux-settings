@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Light and dark can follow the sun, and the wallpaper changes with them. The warmth of the night light is a slider now, down to deep red.
 - Terminal is our own app now: the page Windows starts an agent in it, and so does the step back to the version before.
 - Add a security key on the page Passkeys: it signs you in and unlocks the screen, and your password always works too. The key's PIN is asked for only when the key wants it.
 - The Beonux symbol beside your name is drawn by the app. It came from the icons of the desktop, where GNOME has its foot.
