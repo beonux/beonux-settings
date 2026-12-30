@@ -2,9 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.1] - Privacy lists what agents did: when, in which apps and how often, without texts or pictures. The list can be erased.
-- 2026-12-20
+## [0.0.1] - 2026-12-20
 
+- Privacy lists what agents did: when, in which apps and how often, without texts or pictures. The list can be erased.
 - **Apps**: a page with ten more programs. One press installs WordCraft, GridCraft, DeckCraft, PdfCraft, RustDesk, Zed, Helix, Nushell, Zellij or Atuin, and one takes it away again. Nothing loads before that, each line says how much will, and it goes on when the window closes.
 - **Displays** notices a screen that is plugged in or out while the page is open. While the question to keep a new place is open, every display says where it stands now.
 - The colours, the type and the buttons come from the library that Preview and Video Player use too. A person sees no difference.
