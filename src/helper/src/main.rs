@@ -237,14 +237,23 @@ fn keep_files(name: &str) -> Done {
     closed.map_err(|e| format!("Their folder could not be closed: {e}."))
 }
 
+/// Replace a file in one step. One that an earlier write left half done would stop every write after it.
 fn write(path: &str, text: &str, mode: u32, group: Option<u32>) -> std::io::Result<()> {
     let new = format!("{path}.new");
+    let _ = fs::remove_file(&new);
+    let written = write_new(&new, text, mode, group).and_then(|()| fs::rename(&new, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&new);
+    }
+    written
+}
+
+fn write_new(new: &str, text: &str, mode: u32, group: Option<u32>) -> std::io::Result<()> {
     let mut options = fs::OpenOptions::new();
-    let mut file = options.write(true).create_new(true).mode(mode).open(&new)?;
+    let mut file = options.write(true).create_new(true).mode(mode).open(new)?;
     file.write_all(text.as_bytes())?;
-    chown(&new, Some(0), group)?;
-    file.sync_all()?;
-    fs::rename(new, path)
+    chown(new, Some(0), group)?;
+    file.sync_all()
 }
 
 fn add_vpn(name: &str) -> Done {
@@ -356,5 +365,20 @@ mod tests {
         ] {
             assert!(act(words).is_err(), "{words:?}");
         }
+    }
+
+    #[test]
+    fn a_write_that_was_cut_off_does_not_stop_the_next_one() {
+        let path = std::env::temp_dir().join(format!("bx-helper-{}", std::process::id()));
+        let path = path.to_str().unwrap();
+        let new = format!("{path}.new");
+        // This is what a computer that lost its power leaves behind.
+        fs::write(&new, "half").unwrap();
+        // Only root may give a file away, so for anybody else this write fails, and leaves nothing.
+        let said = write(path, "all", 0o600, None).map_err(|e| e.kind());
+        let left = Path::new(&new).exists();
+        let _ = (fs::remove_file(&new), fs::remove_file(path));
+        assert_ne!(said, Err(std::io::ErrorKind::AlreadyExists));
+        assert!(!left, "a secret may be in it");
     }
 }
