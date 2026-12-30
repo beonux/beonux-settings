@@ -10,6 +10,8 @@
 //! beonux-settings-helper vpn add "NAME"                                      the WireGuard file on stdin
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
+//! beonux-settings-helper security-key add                                    what the key said on stdin
+//! beonux-settings-helper security-key remove ID
 //! beonux-settings-helper names private|network
 //! beonux-settings-helper computer-name NAME
 //! beonux-settings-helper language CODE
@@ -25,9 +27,10 @@ use std::io::{Read, Write};
 use std::os::unix::fs::{chown, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use beonux_settings_core::people::{self, Person};
-use beonux_settings_core::{computer, layouts, names, passkeys, versions, vpn};
+use beonux_settings_core::{computer, keys, layouts, names, passkeys, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
@@ -53,6 +56,10 @@ fn act(words: &[&str]) -> Done {
         ["vpn", "add", name] => add_vpn(name),
         ["vpn", "remove", device] => remove_vpn(device),
         ["vpn-switch", device, way] => switch_vpn(device, way),
+        ["security-key", "add"] => add_key(),
+        ["security-key", "remove", id] => {
+            change_keys(|text, person, _| keys::removed(text, person, id))
+        }
         ["names", who] => look_up(names::wanted(who)?),
         ["computer-name", name] => {
             let name = computer::host_name(name)?;
@@ -164,7 +171,43 @@ fn remove_person(name: &str, files: &str) -> Done {
         _ => return Err("Say what happens to their files.".to_owned()),
     }
     forget_passkeys(&number.unwrap_or_default());
+    // Somebody else can get this name, and must not sign in with an old key.
+    write_keys(&keys::without(&read_keys()?, name))?;
     Ok(())
+}
+
+fn add_key() -> Done {
+    let said = piped()?;
+    change_keys(|text, person, now| keys::with(text, person, &said, now))
+}
+
+/// Change the security keys of the person who asked, and of nobody else.
+fn change_keys(change: impl Fn(&str, &str, i64) -> Result<String, String>) -> Done {
+    let asked = std::env::var("PKEXEC_UID").unwrap_or_default();
+    let users = fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let person = people::name_of(&users, &asked).ok_or("Nobody asked for this.")?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    let now = now.map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(0));
+    write_keys(&change(&read_keys()?, person, now)?)
+}
+
+/// The keys of everyone. A file that is there and cannot be read must not be written again without them.
+fn read_keys() -> Result<String, String> {
+    match fs::read_to_string(keys::FILE) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("The security keys could not be read: {e}."))
+        }
+        text => Ok(text.unwrap_or_default()),
+    }
+}
+
+fn write_keys(text: &str) -> Done {
+    if text.is_empty() && !Path::new(keys::FILE).exists() {
+        return Ok(());
+    }
+    let failed = |e| format!("It was not saved: {e}.");
+    fs::create_dir_all("/etc/beonux").map_err(failed)?;
+    write(keys::FILE, text, 0o644, Some(0)).map_err(failed)
 }
 
 /// Have the passkeys of a number erased, as a new person could get it.

@@ -24,17 +24,18 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual([key for key in ("Type", "Name", "Exec") if not said.get(key)], [])
 
     def test_only_an_administrator_changes_the_system(self):
-        """Nobody does from another computer, and here only a VPN that is there already goes on and off without a password."""
+        """Nobody does from another computer. Here a VPN that is there already goes on and off without a password, and
+        a person changes their own security keys with their own."""
         policy = ET.parse(ROOT / "usr/share/polkit-1/actions/org.beonux.settings.policy")
         actions = policy.findall("action")
         self.assertTrue(actions)
-        free = set()
+        other = {}
         for action in actions:
             answers = {answer.tag: answer.text for answer in action.find("defaults")}
             self.assertEqual((answers["allow_any"], answers["allow_inactive"]), ("no", "no"), action.get("id"))
             if answers["allow_active"] != "auth_admin_keep":
-                free.add(action.get("id"))
-        self.assertEqual(free, {"org.beonux.settings.vpn-switch"})
+                other[action.get("id").rpartition(".")[2]] = answers["allow_active"]
+        self.assertEqual(other, {"vpn-switch": "yes", "security-key": "auth_self"})
 
     def test_the_proofs_are_about_these_actions(self):
         """An action that is new here has to be in the rule that is proven."""

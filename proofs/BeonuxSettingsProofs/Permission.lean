@@ -15,6 +15,7 @@ inductive Action where
   | vpn
   | vpnSwitch
   | names
+  | securityKey
   | computerName
   | language
   | keyboard
@@ -32,14 +33,17 @@ inductive Place where
 inductive Answer where
   | no
   | administrator
+  | yourself
   | yes
   deriving DecidableEq, Repr
 
-/-- The rule: nothing from elsewhere, and at the screen a password for all but the switch of a VPN. -/
+/-- The rule: nothing from elsewhere, and at the screen a password for all but the switch of a VPN. For their
+own security keys a person gives their own password, as those open nothing but their own account. -/
 def answer : Action → Place → Answer
   | _, .elsewhere => .no
   | _, .inactive => .no
   | .vpnSwitch, .atTheScreen => .yes
+  | .securityKey, .atTheScreen => .yourself
   | _, .atTheScreen => .administrator
 
 /-- From another computer nothing changes. -/
@@ -55,8 +59,11 @@ theorem free_only_for_the_switch (a : Action) (p : Place) (h : answer a p = .yes
     a = .vpnSwitch ∧ p = .atTheScreen := by
   cases a <;> cases p <;> simp_all [answer]
 
+/-- A person changes their own security keys with their own password, and never without one. -/
+theorem own_keys_ask : answer .securityKey .atTheScreen = .yourself := rfl
+
 /-- Every other change at the screen asks for an administrator. -/
-theorem others_ask (a : Action) (h : a ≠ .vpnSwitch) : answer a .atTheScreen = .administrator := by
+theorem others_ask (a : Action) (h : a ≠ .vpnSwitch) (k : a ≠ .securityKey) : answer a .atTheScreen = .administrator := by
   cases a <;> simp_all [answer]
 
 end BeonuxSettingsProofs.Permission

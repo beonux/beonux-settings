@@ -8,6 +8,7 @@ use beonux_settings_core::texts::say;
 use gtk::glib;
 
 use crate::backend::Backend;
+use crate::keys;
 use crate::question::{ask, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{beside, repeat};
@@ -27,6 +28,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         }
     };
     beside(now, first);
+    keys::build(backend, body);
     repeat(body, now, move |state| show(&to, &rows, state));
 }
 

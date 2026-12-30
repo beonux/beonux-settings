@@ -1,7 +1,7 @@
 //! What the part that runs as root accepts. Whoever calls it is not trusted, so no word that it passes on may be an
 //! option, a path or a second line.
 
-use beonux_settings_core::{computer, layouts, names, people, versions, vpn};
+use beonux_settings_core::{computer, keys, layouts, names, people, versions, vpn};
 
 /// The keyboards of a computer, as xkb lists them.
 const KEYBOARDS: &str = "! layout\n  us  English (US)\n  fr  French\n  ru  Russian\n\n! variant\n  azerty  fr: French (AZERTY)\n";
@@ -33,6 +33,20 @@ pub fn check(bytes: &[u8]) {
         assert!(["us", "fr", "ru"].contains(&word), "{words:?}");
     }
     tunnel(word, more);
+    key(word, more);
+}
+
+/// The file of security keys: one key for one person, whatever the file held and whatever the key said.
+fn key(file: &str, said: &str) {
+    let Ok(all) = keys::with(file, "ada", said, 0) else {
+        return;
+    };
+    let own = all.lines().filter(|line| line.starts_with("ada:")).count();
+    assert_eq!(own, 1, "{all:?}");
+    let others = |text: &str| keys::without(text, "ada");
+    assert_eq!(others(&all), others(file), "nobody else changes");
+    let before = keys::listed(file, "ada").len();
+    assert_eq!(keys::listed(&all, "ada").len(), before + 1);
 }
 
 /// One word of letters, digits and a few signs, which never begins with a hyphen.

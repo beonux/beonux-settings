@@ -19,6 +19,7 @@ mod connections;
 mod displays;
 mod general;
 mod input;
+mod keys;
 mod lists;
 mod menu;
 mod more;

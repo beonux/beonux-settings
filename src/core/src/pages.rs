@@ -223,8 +223,8 @@ pub const PAGES: [Page; 28] = [
         "passkeys",
         Group::Safety,
         "Passkeys",
-        "Sign in to websites without a password",
-        "passkey webauthn fido login website security chip tpm",
+        "Sign in without a password, to websites and here",
+        "passkey webauthn fido login website security chip tpm key usb yubikey touch",
         true,
     ),
     page(

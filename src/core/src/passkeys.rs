@@ -188,8 +188,13 @@ mod tests {
         let (path, asked) = service("failed", b"failed\n".to_vec());
         assert_eq!(look(&path, Path::new("/")), State::Failed);
         asked.join().unwrap();
-        // The file of the socket stays when a service ends: nobody listens behind it.
-        assert_eq!(look(&path, Path::new("/")), State::Silent);
+        // The file of the socket stays when a service ends: nobody listens behind it. A program that another test
+        // starts right now holds the socket until it runs, so this may take a moment.
+        let silent = (0..200).any(|_| {
+            std::thread::sleep(Duration::from_millis(5));
+            look(&path, Path::new("/")) == State::Silent
+        });
+        assert!(silent);
         assert_eq!(look(&path, Path::new("/nothing/here")), State::NoChip);
         std::fs::remove_file(path).unwrap();
     }

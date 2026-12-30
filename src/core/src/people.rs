@@ -31,6 +31,16 @@ pub fn read(passwd: &str, group: &str) -> Vec<Person> {
     passwd.lines().map(fields).filter_map(person).collect()
 }
 
+/// The sign-in name of the person with this number. An account of a program is nobody.
+#[must_use]
+pub fn name_of<'a>(passwd: &'a str, number: &str) -> Option<&'a str> {
+    let id: u32 = number.parse().ok()?;
+    let mut lines = passwd.lines().filter_map(|line| line.split_once(':'));
+    let own = lines.find(|(_, rest)| rest.split(':').nth(1).map(str::parse) == Some(Ok(id)));
+    own.map(|(name, _)| name)
+        .filter(|name| (1000..60000).contains(&id) && is_sign_in_name(name))
+}
+
 /// Make a name to sign in with from the name of a person, one that nobody has yet.
 pub fn sign_in_name(full: &str, taken: &[String]) -> Result<String, String> {
     let first = full.split_whitespace().next().unwrap_or_default();
@@ -147,6 +157,15 @@ pub fn groups(role: &str) -> Result<&'static str, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_number_belongs_to_a_person_and_never_to_a_program() {
+        let all = "root:x:0:0::/root:/bin/sh\nada:x:1000:1000:Ada:/home/ada:/bin/zsh\nBad:x:1001:1001::/:/bin/sh\nshort";
+        assert_eq!(name_of(all, "1000"), Some("ada"));
+        for nobody in ["0", "1001", "1002", "", "-1", "1000 "] {
+            assert_eq!(name_of(all, nobody), None, "{nobody}");
+        }
+    }
 
     #[test]
     fn only_people_are_listed() {

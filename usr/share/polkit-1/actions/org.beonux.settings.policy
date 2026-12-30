@@ -58,6 +58,19 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">names</annotate>
   </action>
+  <action id="org.beonux.settings.security-key">
+    <description>Change your own security keys</description>
+    <description xml:lang="fr">Changer vos clés de sécurité</description>
+    <message>Type your password to change the security keys that sign you in.</message>
+    <message xml:lang="fr">Tapez votre mot de passe pour changer les clés de sécurité qui ouvrent votre session.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">security-key</annotate>
+  </action>
   <action id="org.beonux.settings.computer-name">
     <description>Name this computer</description>
     <description xml:lang="fr">Donner un nom à cet ordinateur</description>
