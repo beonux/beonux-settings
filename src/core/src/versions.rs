@@ -28,10 +28,8 @@ fn texts(bytes: &[u8]) -> Vec<String> {
     let units: Vec<u16> = bytes
         .get(4..)
         .unwrap_or_default()
-        .as_chunks()
-        .0
-        .iter()
-        .map(|two| u16::from_le_bytes(*two))
+        .chunks_exact(2)
+        .map(|two| u16::from_le_bytes([two[0], two[1]]))
         .collect();
     let texts = units.split(|unit| *unit == 0).filter(|t| !t.is_empty());
     texts.map(String::from_utf16_lossy).collect()

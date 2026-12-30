@@ -71,7 +71,7 @@ cd beonux-settings
 
 ## Requirements
 
-The app needs Linux with GTK 4.16 or later, and the window manager and shell of Beonux. To build it you need Rust, Git, Make and the GTK 4 files for developers. The tests need Python 3 and [beonux-core](https://github.com/beonux/beonux-core) in the folder beside this one.
+The app needs Linux with GTK 4.16 or later, and the window manager and shell of Beonux. To build it you need Rust 1.92 or later (1.85 for all but the window), Git, Make and the GTK 4 files for developers. The tests need Python 3 and [beonux-core](https://github.com/beonux/beonux-core) in the folder beside this one.
 
 ---
 

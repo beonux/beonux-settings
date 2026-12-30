@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Rust 1.85, the one of Debian Stable, builds everything but the window. The window needs 1.92, for GTK 4.
 - **Apps** installs WordCraft, GridCraft, DeckCraft and PdfCraft: they come for you alone, so nobody needs a password. Remove leaves nothing on the disk. Helix is 17 MB in place of 2 GB, and the page says how much shared parts take.
 - Privacy lists what agents did: when, in which apps and how often, without texts or pictures. The list can be erased.
 - **Apps**: a page with ten more programs. One press installs WordCraft, GridCraft, DeckCraft, PdfCraft, RustDesk, Zed, Helix, Nushell, Zellij or Atuin, and one takes it away again. Nothing loads before that, each line says how much will, and it goes on when the window closes.
