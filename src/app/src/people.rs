@@ -221,7 +221,7 @@ fn agents(backend: &Rc<Backend>, body: &Body) {
     let control = switch(on, move |on| {
         to.save(FILES[4], Rc::new(move || agents::nodes(on)))
     });
-    body.row(&group, "Agents may ask to see the screen", &control);
+    body.row(&group, "Agents may ask to see and use the screen", &control);
 }
 
 fn installed() -> Vec<(apps::App, bool)> {

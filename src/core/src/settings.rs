@@ -265,7 +265,7 @@ pub(crate) const SETTINGS: [Setting; 67] = [
     ),
     set(
         "privacy",
-        "Agents may ask to see the screen",
+        "Agents may ask to see and use the screen",
         "You answer each time, and Stop ends it",
         "ai claude codex assistant picture mcp allow",
     ),
