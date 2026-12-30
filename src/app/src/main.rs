@@ -7,6 +7,7 @@
 //! desktop, which knows networks, Bluetooth and updates.
 
 mod about;
+mod agents;
 mod assistant;
 mod backend;
 mod battery;
