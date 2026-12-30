@@ -60,6 +60,9 @@ pub fn look(socket: &Path, chip: &Path) -> State {
     }
 }
 
+/// What `change` says when there was nothing to erase.
+pub const GONE: &str = "It was already gone.";
+
 /// Ask for a change, and wait for the person's answer. The error is a sentence for them.
 pub fn change(socket: &Path, request: &str) -> Result<(), String> {
     let mut said = String::new();
@@ -70,7 +73,7 @@ pub fn change(socket: &Path, request: &str) -> Result<(), String> {
         "removed" | "kept" | "erased" | "forgotten" => return Ok(()),
         "no" => "Nothing was changed.",
         "away" => "Only the person at the screen can do this.",
-        "unknown" => "It was already gone.",
+        "unknown" => GONE,
         "busy" => "Another question is on the screen. Answer it first.",
         _ => "The passkey service could not do it. Try again.",
     };

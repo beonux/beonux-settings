@@ -55,7 +55,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
 }
 
 fn about(backend: &Rc<Backend>, body: &Body) {
-    let group = body.group("About", "This computer and what runs on it");
+    let group = body.group("This computer", "Its name, and what is in it");
     let name = glib::host_name().to_string();
     let label = gtk::Label::new(Some(&name));
     let edit = gtk::Button::builder()
@@ -158,7 +158,7 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
 
 /// The version that runs, and the way to keep it or to leave it.
 fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
-    let look = || versions::read(Path::new(versions::FOLDER));
+    let look = || versions::read(Path::new(versions::FOLDER), Path::new(versions::FAILED));
     let Some(found) = look() else {
         body.row(group, "Your version", &missing());
         return;

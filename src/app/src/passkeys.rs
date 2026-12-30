@@ -73,7 +73,12 @@ fn line(backend: &Rc<Backend>, key: &Passkey) -> Line {
 
 fn remove(backend: &Rc<Backend>, key: &Passkey) {
     let about = "You can no longer sign in with it. Make sure that you know another way into your account first.";
-    let title = format!("Erase the passkey for {}?", key.website);
+    // Two accounts of one website have a passkey each.
+    let title = if key.account.is_empty() {
+        format!("Erase the passkey for {}?", key.website)
+    } else {
+        format!("Erase the passkey of {} for {}?", key.account, key.website)
+    };
     sure(backend, title, about, "Erase", format!("remove {}", key.id));
 }
 

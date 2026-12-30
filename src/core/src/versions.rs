@@ -5,6 +5,8 @@ use std::path::Path;
 
 /// Where the variables of the start menu are.
 pub const FOLDER: &str = "/sys/firmware/efi/efivars";
+/// Where `beonux-upgrade` notes which version did not pass its trial here.
+pub const FAILED: &str = "/var/lib/beonux/failed-version";
 /// What the names of the start menu's variables end with.
 const VENDOR: &str = "4a67b082-0a4c-41cf-b6c7-440b29bb8c4f";
 
@@ -15,8 +17,10 @@ pub struct Versions {
     pub now: String,
     /// The version that the next start brings, when it is another one.
     pub next: Option<String>,
-    /// Whether another version of this system is on the disk.
-    pub other: bool,
+    /// Whether an older version of this system is on the disk. Nobody goes back to a newer one.
+    pub older: bool,
+    /// The version that did not start well here, so that the computer left it.
+    pub failed: Option<String>,
 }
 
 /// The texts in a variable: four bytes of flags, then UTF-16 with a zero after each.
@@ -41,6 +45,13 @@ fn entry(name: &str) -> Option<(&str, &str)> {
     (system.starts_with("beonux") && !version.is_empty()).then_some((system, version))
 }
 
+/// The place of a version among the others: `0.0.2-dev.7` comes before `0.0.2`.
+fn place(version: &str) -> (Vec<u32>, u32) {
+    let (base, build) = version.split_once("-dev.").unwrap_or((version, ""));
+    let parts = base.split('.').map(|part| part.parse().unwrap_or(0));
+    (parts.collect(), build.parse().unwrap_or(u32::MAX))
+}
+
 /// Put together what the three variables say. A computer that was never updated has no default.
 fn from(selected: &[u8], default: &[u8], entries: &[u8]) -> Option<Versions> {
     let (selected, default, entries) = (texts(selected), texts(default), texts(entries));
@@ -50,18 +61,32 @@ fn from(selected: &[u8], default: &[u8], entries: &[u8]) -> Option<Versions> {
     Some(Versions {
         now: now.to_owned(),
         next: next.and_then(|name| entry(name)).map(|(_, v)| v.to_owned()),
-        other: entries.iter().any(others),
+        older: entries
+            .iter()
+            .any(|name| others(name) && entry(name).is_some_and(|(_, v)| place(v) < place(now))),
+        failed: None,
     })
 }
 
+/// The first line of the note, if it is a version other than the one that runs.
+fn failed(note: &Path, now: &str) -> Option<String> {
+    let text = std::fs::read_to_string(note).ok()?;
+    let version = text.lines().next().filter(|v| *v != now)?;
+    let fits = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
+    (version.starts_with(|c: char| c.is_ascii_digit()) && version.chars().all(fits))
+        .then(|| version.to_owned())
+}
+
 /// Read them. There is no answer on a computer that did not start with our start menu.
-pub fn read(folder: &Path) -> Option<Versions> {
+pub fn read(folder: &Path, note: &Path) -> Option<Versions> {
     let variable = |name: &str| std::fs::read(folder.join(format!("{name}-{VENDOR}")));
-    from(
+    let mut found = from(
         &variable("LoaderEntrySelected").ok()?,
         &variable("LoaderEntryDefault").unwrap_or_default(),
         &variable("LoaderEntries").unwrap_or_default(),
-    )
+    )?;
+    found.failed = failed(note, &found.now);
+    Some(found)
 }
 
 /// What the page says and offers: the words, the button and what the button asks for.
@@ -71,16 +96,21 @@ impl Versions {
     /// One line for people.
     pub fn offer(&self) -> Offer {
         let now = &self.now;
-        match &self.next {
-            Some(next) => (
+        let back = self.older.then_some(("Go back", "back"));
+        match (&self.next, &self.failed) {
+            (Some(next), _) => (
                 format!("This is {now}. The next start brings back {next}."),
                 Some(("Keep it", "keep")),
             ),
-            None if self.other => (
-                format!("{now} stays. An older version is still here."),
-                Some(("Go back", "back")),
+            (None, Some(failed)) => (
+                format!("{failed} did not start well, so you use {now}. The version after it comes as usual."),
+                back,
             ),
-            None => (format!("{now} is the only version here."), None),
+            (None, None) if self.older => (
+                format!("{now} stays. An older version is still here."),
+                back,
+            ),
+            (None, None) => (format!("You use {now}."), None),
         }
     }
 }
@@ -160,8 +190,46 @@ mod tests {
     fn a_new_computer_has_nothing_to_go_back_to() {
         // Another system on the disk is not ours to offer.
         let (said, button) = seen(OLD, &[], &[OLD, MENU, "arch_1.efi", "beonux-v4_9.efi"]);
-        assert_eq!(said, "0.0.1 is the only version here.");
+        assert_eq!(said, "You use 0.0.1.");
         assert_eq!(button, None);
+    }
+
+    #[test]
+    fn nobody_is_offered_to_go_back_to_a_newer_version() {
+        for newer in [NEW, "beonux-v3_0.0.1.1.efi", "beonux-v3_0.1.0-dev.3.efi"] {
+            let (said, button) = seen(OLD, &[OLD], &[newer, OLD, MENU]);
+            assert_eq!((said.as_str(), button), ("You use 0.0.1.", None), "{newer}");
+        }
+        let dev = "beonux-v3_0.0.2-dev.7.efi";
+        assert!(seen(NEW, &[], &[NEW, dev]).1.is_some());
+    }
+
+    #[test]
+    fn a_person_reads_which_version_did_not_start_well() {
+        let note = std::env::temp_dir().join(format!("bx-failed-{}", std::process::id()));
+        let read = |text: &str| {
+            std::fs::write(&note, text).unwrap();
+            failed(&note, "0.0.1")
+        };
+        assert_eq!(
+            read("0.0.2\nthe login screen keeps restarting\n"),
+            Some("0.0.2".to_owned())
+        );
+        for none in ["", "0.0.1\n", "<b>\n", "0.0.2 <b>\n", "\n0.0.2\n"] {
+            assert_eq!(read(none), None, "{none:?}");
+        }
+        std::fs::remove_file(&note).unwrap();
+        assert_eq!(failed(&note, "0.0.1"), None);
+        let mut found = Versions {
+            now: "0.0.1".into(),
+            failed: Some("0.0.2".into()),
+            ..Default::default()
+        };
+        let said =
+            "0.0.2 did not start well, so you use 0.0.1. The version after it comes as usual.";
+        assert_eq!(found.offer(), (said.to_owned(), None));
+        found.older = true;
+        assert_eq!(found.offer(), (said.to_owned(), Some(("Go back", "back"))));
     }
 
     #[test]
@@ -181,17 +249,20 @@ mod tests {
     fn the_variables_are_found_by_their_names() {
         let folder = std::env::temp_dir().join(format!("bx-versions-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        assert_eq!(read(&folder), None);
+        let note = folder.join("note");
+        assert_eq!(read(&folder, &note), None);
         let write = |name: &str, names: &[&str]| {
             std::fs::write(folder.join(format!("{name}-{VENDOR}")), variable(names)).unwrap();
         };
         write("LoaderEntrySelected", &[NEW]);
-        assert!(!read(&folder).unwrap().other);
+        assert!(!read(&folder, &note).unwrap().older);
         write("LoaderEntryDefault", &[OLD]);
         write("LoaderEntries", &[NEW, OLD]);
-        let found = read(&folder).unwrap();
+        std::fs::write(&note, "0.0.3\n").unwrap();
+        let found = read(&folder, &note).unwrap();
+        assert_eq!(found.failed.as_deref(), Some("0.0.3"));
         assert_eq!(
-            (found.now.as_str(), found.next.as_deref(), found.other),
+            (found.now.as_str(), found.next.as_deref(), found.older),
             ("0.0.2", Some("0.0.1"), true)
         );
         std::fs::remove_dir_all(&folder).unwrap();

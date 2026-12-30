@@ -10,6 +10,7 @@ check:
 	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-name.py
+	@python3 scripts/check_names.py
 	@python3 scripts/check-deps.py
 	@bash -n scripts/bench.sh scripts/make-previews.sh
 	@python3 -m py_compile scripts/check-readme.py
@@ -34,7 +35,8 @@ core-check:
 
 app-check: core-check
 	@cargo clippy --locked --workspace --all-targets -- -D warnings
-	@cargo test --locked --workspace
+	@# One test follows the Tab key, on a screen that nobody sees.
+	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none xvfb-run -a cargo test --locked --workspace
 
 app-install: app
 	@install -Dm0755 target/release/beonux-system-settings "$(DESTDIR)/usr/bin/beonux-system-settings"

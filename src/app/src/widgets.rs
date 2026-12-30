@@ -9,12 +9,13 @@ use beonux_settings_core::pages::{self, Group, Page, Setting};
 use gtk::prelude::*;
 
 /// The class and the icon of each page.
-const ICONS: [(&str, &str); 26] = [
+const ICONS: [(&str, &str); 27] = [
     ("printers", "printer-symbolic"),
     ("wifi", "network-wireless-symbolic"),
     ("bluetooth", "bluetooth-symbolic"),
     ("network", "network-wired-symbolic"),
     ("general", "preferences-system-symbolic"),
+    ("about", "help-about-symbolic"),
     ("dock", "dock-symbolic"),
     ("wallpaper", "preferences-desktop-wallpaper-symbolic"),
     ("privacy", "preferences-system-privacy-symbolic"),
@@ -157,6 +158,14 @@ impl Body {
         found.nth(at).map(|(_, control)| control.clone())
     }
 
+    /// The setting that this widget is the control of, or a part of it.
+    pub fn title_of(&self, widget: &gtk::Widget) -> Option<&'static str> {
+        let controls = self.controls.borrow();
+        let has = |control: &gtk::Widget| control == widget || widget.is_ancestor(control);
+        let found = controls.iter().find(|(_, control)| has(control));
+        found.map(|(title, _)| *title)
+    }
+
     /// The setting that has the keyboard, and its number among those of the same title.
     pub fn in_use(&self) -> Option<(&'static str, usize)> {
         let focus = self.all.root()?.focus()?;
@@ -177,11 +186,8 @@ impl Body {
             .build();
         let heading = two_lines(&say(name), &say(about), "heading");
         heading.set_margin_start(21);
-        let group = gtk::Box::new(gtk::Orientation::Vertical, 8);
         heading.set_visible(!name.is_empty());
-        group.append(&heading);
-        group.append(&list);
-        self.all.append(&group);
+        self.all.append(&crate::card::Card::new(&heading, &list));
         list
     }
 
@@ -360,4 +366,16 @@ pub fn choice(
         both.append(&button);
     }
     both
+}
+
+/// A row of what a search found: the tile of its page, its name and where it is.
+pub fn found_row(page: &Page, title: &str, about: &str) -> gtk::ListBoxRow {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    line.append(&tile(page));
+    line.append(&two_lines(title, about, "name"));
+    line.append(&gtk::Image::from_icon_name("pan-end-symbolic"));
+    gtk::ListBoxRow::builder()
+        .child(&line)
+        .css_classes(["found"])
+        .build()
 }

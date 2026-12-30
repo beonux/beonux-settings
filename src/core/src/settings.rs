@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 63] = [
+pub(crate) const SETTINGS: [Setting; 67] = [
     set(
         "ai",
         "Read your files",
@@ -222,10 +222,28 @@ pub(crate) const SETTINGS: [Setting; 63] = [
         "autostart startup login items",
     ),
     set(
+        "about",
+        "Terms and Conditions",
+        "What you may expect from Beonux, and what not",
+        "legal contract warranty rules",
+    ),
+    set(
+        "about",
+        "Privacy Policy",
+        "What leaves this computer, and what never does",
+        "data tracking legal gdpr",
+    ),
+    set(
+        "about",
+        "Attributions",
+        "Everyone whose work is in Beonux, with every licence",
+        "credits thanks libraries licence license open source copyright",
+    ),
+    set(
         "wallpaper",
         "Beonux pictures",
         "Each has a dark and a light side, and follows your look",
-        "background desktop balloon peak mountain snow bay sea sun gold light default",
+        "background desktop balloon peak mountain snow peacock bird feathers sun gold light boat dog lake jetty default",
     ),
     set(
         "wallpaper",
@@ -244,6 +262,12 @@ pub(crate) const SETTINGS: [Setting; 63] = [
         "Private lookups",
         "Cloudflare finds the addresses of websites, encrypted",
         "dns names router cloudflare hotel",
+    ),
+    set(
+        "privacy",
+        "Agents may ask to see and use the screen",
+        "You answer each time, and Stop ends it",
+        "ai claude codex assistant picture mcp allow",
     ),
     set(
         "users",

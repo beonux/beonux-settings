@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- **Displays** notices a screen that is plugged in or out while the page is open. While the question to keep a new place is open, every display says where it stands now.
+- The colours, the type and the buttons come from the library that Preview and Video Player use too. A person sees no difference.
+- **Privacy & security**: a switch lets agents, such as Claude Code, ask to see and use the screen. It is off, and Beonux asks each time.
+- A version that did not start well is named under **General**, and nobody is offered to go back to a newer version.
+- When the desktop stops several times in a row, a window says so and offers to start it again, to go back to the version before or to restart the computer.
+- The wallpaper Peacock takes the place of Bay, and Boat and Jetty are new.
+- **About**: a page with the Terms and Conditions, the Privacy Policy and the Attributions. The last one lists every package, library, font and picture in Beonux with its maker, and shows the whole text of each licence without a network.
+- Tab reaches every control of every page, and `beonux-system-settings check` looks at that. It skipped a card whose first row has nothing to use, such as the one with the wallpapers, and in a card what comes after such a row, such as **Text editor**.
+- The texts about sharing the screen say what others see: windows, and no messages, clipboard or passwords.
 - The arrow keys go from picture to picture on the Wallpaper page.
 - A page for passkeys is written: it lists them by website, erases one after a question, and says why when a computer cannot keep any. It stays hidden until the image has the service that keeps them, beonux-passkey. Removing a person also erases theirs.
 - A check on GitHub holds the French texts to the words and the style of [beonux-i18n](https://github.com/beonux/beonux-i18n).

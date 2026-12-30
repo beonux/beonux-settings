@@ -6,9 +6,11 @@
 //! the shell for the values and tell it of each change, or ask the service of the
 //! desktop, which knows networks, Bluetooth and updates.
 
+mod about;
 mod assistant;
 mod backend;
 mod battery;
+mod card;
 mod connections;
 mod displays;
 mod general;
@@ -22,11 +24,13 @@ mod place;
 mod printers;
 mod question;
 mod quiet;
+mod reach;
 mod rows;
 mod service;
 mod shell;
 mod shortcuts;
 mod sound;
+mod stopped;
 mod style;
 mod vpn;
 mod wallpaper;
@@ -47,6 +51,8 @@ fn main() -> glib::ExitCode {
     match args.first().map(String::as_str) {
         Some("guard") => stand_guard(),
         Some("check") => check(),
+        // Started by a unit of the image when the desktop has stopped too often.
+        Some("desktop-stopped") => stopped::open(),
         Some("pages") => list_pages(),
         Some("size") => {
             println!("{} {}", window::SIZE.0, window::SIZE.1);
@@ -84,7 +90,7 @@ fn list_pages() -> glib::ExitCode {
     glib::ExitCode::SUCCESS
 }
 
-/// Build every page and look for a setting without a control or an icon that is missing.
+/// Build every page and look for a setting without a control, a control that Tab does not reach or an icon that is missing.
 fn check() -> glib::ExitCode {
     if let Err(error) = gtk::init() {
         eprintln!("beonux-system-settings: {error}");
@@ -95,7 +101,7 @@ fn check() -> glib::ExitCode {
         eprintln!("beonux-system-settings: {fault}");
     }
     if faults.is_empty() {
-        println!("Every setting has a control and every icon is there.");
+        println!("Every setting has a control that Tab reaches, and every icon is there.");
         glib::ExitCode::SUCCESS
     } else {
         glib::ExitCode::FAILURE

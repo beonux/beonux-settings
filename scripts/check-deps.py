@@ -14,11 +14,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = "beonux-settings-core"
+OURS = "git+https://github.com/beonux/"
 
 
 def third_party(lock: dict) -> list[str]:
-    """Return the names of the packages that come from somewhere else."""
-    return sorted(p["name"] for p in lock["package"] if "source" in p)
+    """Return the names of the packages that other people write. Our own come from a repository of Beonux, by commit."""
+    return sorted(p["name"] for p in lock["package"] if not p.get("source", OURS).startswith(OURS))
 
 
 def faults(lock: dict, allowed: int) -> list[str]:

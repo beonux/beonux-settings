@@ -9,6 +9,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "beonux-look"
+version = "0.0.1"
+source = "git+https://github.com/beonux/beonux-common?rev=1ad3841#1ad3841c5bc1db648f9722492c6a99baf9e4c253"
+dependencies = [
+ "field-offset",
+ "gtk4",
+]
+
+[[package]]
 name = "beonux-settings-core"
 version = "0.0.1"
 
@@ -30,6 +39,7 @@ dependencies = [
 name = "beonux-system-settings"
 version = "0.0.1"
 dependencies = [
+ "beonux-look",
  "beonux-settings-core",
  "gtk4",
 ]

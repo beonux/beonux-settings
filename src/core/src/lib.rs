@@ -18,7 +18,9 @@
 //! It never rewrites the person's own `config.kdl`; it only adds the three
 //! lines that load its files, once.
 
+pub mod agents;
 pub mod apps;
+pub mod attributions;
 pub mod battery;
 pub mod bluetooth;
 pub mod cards;

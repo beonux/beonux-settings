@@ -58,7 +58,7 @@ const fn page(
 }
 
 /// Every page of the approved design, in the order shown.
-pub const PAGES: [Page; 26] = [
+pub const PAGES: [Page; 27] = [
     page(
         "wifi",
         Group::Connections,
@@ -96,7 +96,15 @@ pub const PAGES: [Page; 26] = [
         Group::General,
         "General",
         "Name, updates, storage and language",
-        "about version time date region default apps",
+        "version time date region default apps",
+        true,
+    ),
+    page(
+        "about",
+        Group::General,
+        "About",
+        "Terms, privacy and the people behind Beonux",
+        "legal licence license credits copyright open source",
         true,
     ),
     page(
@@ -211,14 +219,13 @@ pub const PAGES: [Page; 26] = [
         "account password picture login",
         true,
     ),
-    // Shown when the image has the service that keeps them, beonux-passkey.
     page(
         "passkeys",
         Group::Safety,
         "Passkeys",
         "Sign in to websites without a password",
         "passkey webauthn fido login website security chip tpm",
-        false,
+        true,
     ),
     page(
         "keyboard",

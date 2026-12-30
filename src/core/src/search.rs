@@ -134,12 +134,17 @@ fn search_in(language: &Language, text: &str) -> Vec<Found> {
         .chain(settings)
         .filter(|((hits, _), _)| *hits > 0)
         .collect();
-    // Of two that fit as well, the shorter title says more of what was asked.
-    let length = |found: &Found| match found {
-        Found::Page(p) => split(&language.say(p.title)).len(),
-        Found::Setting(s) => split(&language.say(s.title)).len(),
+    // Of two that fit as well, the one with the word exactly as it was typed, so that "agents" is
+    // not "agent". Then the shorter title, which says more of what was asked.
+    let rank = |found: &Found| {
+        let title = split(&language.say(match found {
+            Found::Page(p) => p.title,
+            Found::Setting(s) => s.title,
+        }));
+        let as_typed = title.iter().filter(|word| all.contains(word)).count();
+        (std::cmp::Reverse(as_typed), title.len())
     };
-    found.sort_by_key(|(score, what)| (std::cmp::Reverse(*score), length(what)));
+    found.sort_by_key(|(score, what)| (std::cmp::Reverse(*score), rank(what)));
     found.into_iter().map(|(_, found)| found).collect()
 }
 
@@ -250,6 +255,15 @@ mod tests {
         ] {
             assert_eq!(first(question), answer, "{question:?}");
         }
+    }
+
+    #[test]
+    fn the_word_as_it_is_typed_comes_first() {
+        let first = |text| match search(text).first() {
+            Some(Found::Setting(setting)) => setting.page,
+            _ => "",
+        };
+        assert_eq!((first("agents"), first("agent")), ("privacy", "windows"));
     }
 
     #[test]

@@ -11,9 +11,10 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::backend::Backend;
+use crate::lists::open_first;
 use crate::pages::{build, ready};
 use crate::people::account;
-use crate::widgets::{tile, two_lines, Body};
+use crate::widgets::{found_row, tile, two_lines, Body};
 
 /// The golden rectangle of the design.
 pub const SIZE: (i32, i32) = (1165, 720);
@@ -231,6 +232,16 @@ impl Window {
         let this = self.clone();
         self.find
             .connect_changed(move |entry| this.show_results(&entry.text()));
+        let this = self.clone();
+        self.find.connect_activate(move |_| {
+            if this.searched.get() {
+                open_first(if this.narrow.get() {
+                    this.results.upcast_ref()
+                } else {
+                    this.body.all.upcast_ref()
+                });
+            }
+        });
         let this = self.clone();
         let people = catalogue::find("users").unwrap_or(&PAGES[0]);
         self.account
@@ -469,19 +480,8 @@ impl Window {
                 continue;
             };
             let place = setting.map_or(String::new(), |_| format!("{}. ", say(page.title)));
-            let line = gtk::Box::new(gtk::Orientation::Horizontal, 13);
-            line.append(&tile(page));
-            line.append(&two_lines(
-                &say(title),
-                &format!("{place}{}", say(about)),
-                "name",
-            ));
-            line.append(&gtk::Image::from_icon_name("pan-end-symbolic"));
-            let row = gtk::ListBoxRow::builder()
-                .child(&line)
-                .css_classes(["found"])
-                .build();
-            list.append(&row);
+            let about = format!("{place}{}", say(about));
+            list.append(&found_row(page, &say(title), &about));
             targets.push((page, setting));
         }
         let this = self.clone();

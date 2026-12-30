@@ -163,13 +163,15 @@ pub fn folder(backend: &Rc<Backend>, body: &Body) {
 }
 
 /// Small copies of our pictures, in the order of `pictures::OURS`. The files themselves
-/// have 20 million points each, too many to open five of them for a small tile.
+/// have 20 million points each, too many to open all of them for a small tile.
 const PREVIEWS: [&[u8]; pictures::OURS.len()] = [
     include_bytes!("previews/beonux.jpg"),
     include_bytes!("previews/balloon.jpg"),
     include_bytes!("previews/peak.jpg"),
-    include_bytes!("previews/bay.jpg"),
+    include_bytes!("previews/peacock.jpg"),
     include_bytes!("previews/gold.jpg"),
+    include_bytes!("previews/boat.jpg"),
+    include_bytes!("previews/jetty.jpg"),
 ];
 
 /// A tile for each of our pictures.
