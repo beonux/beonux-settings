@@ -6,6 +6,9 @@
 //! the shell for the values and tell it of each change, or ask the service of the
 //! desktop, which knows networks, Bluetooth and updates.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 mod about;
 mod agents;
 mod assistant;
