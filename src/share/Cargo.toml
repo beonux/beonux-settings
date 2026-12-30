@@ -1,0 +1,15 @@
+[package]
+name = "beonux-share-choice"
+description = "Asks the person which screen or window a call may show"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.85"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+beonux-settings-core = { path = "../core" }

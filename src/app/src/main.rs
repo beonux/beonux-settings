@@ -1,0 +1,139 @@
+//! System Settings for Beonux.
+//!
+//! The window holds one [`backend::Backend`], shared by its pages. Each page
+//! reads its settings when it opens. A page about niri keeps one plain struct;
+//! a change updates that struct and writes the file again. The other pages ask
+//! the shell for the values and tell it of each change, or ask the service of the
+//! desktop, which knows networks, Bluetooth and updates.
+
+mod about;
+mod agents;
+mod assistant;
+mod backend;
+mod battery;
+mod card;
+mod connections;
+mod displays;
+mod general;
+mod input;
+mod lists;
+mod menu;
+mod more;
+mod names;
+mod pages;
+mod passkeys;
+mod people;
+mod place;
+mod printers;
+mod question;
+mod quiet;
+mod reach;
+mod rows;
+mod service;
+mod shell;
+mod shortcuts;
+mod sound;
+mod stopped;
+mod style;
+mod vpn;
+mod wallpaper;
+mod widgets;
+mod window;
+mod windows;
+
+use beonux_settings_core::pages as catalogue;
+use beonux_settings_core::{guard, niri, search};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+use std::time::Duration;
+
+const ID: &str = "org.beonux.Settings";
+
+fn main() -> glib::ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("guard") => stand_guard(),
+        Some("check") => check(),
+        // Started by a unit of the image when the desktop has stopped too often.
+        Some("desktop-stopped") => stopped::open(),
+        Some("pages") => list_pages(),
+        Some("size") => {
+            println!("{} {}", window::SIZE.0, window::SIZE.1);
+            glib::ExitCode::SUCCESS
+        }
+        Some("catalogue") => {
+            println!("{}", search::catalogue());
+            glib::ExitCode::SUCCESS
+        }
+        page => open(page.map(str::to_owned), args.get(1).map(String::as_str)),
+    }
+}
+
+/// Hold the old display settings and put them back unless told otherwise.
+fn stand_guard() -> glib::ExitCode {
+    let back = guard::wait(std::io::stdin(), Duration::from_secs(guard::SECONDS));
+    let Some(socket) = backend::socket() else {
+        return glib::ExitCode::FAILURE;
+    };
+    let mut code = glib::ExitCode::SUCCESS;
+    for request in back {
+        if let Err(reason) = niri::ask(&socket, &request) {
+            eprintln!("beonux-system-settings: {reason}");
+            code = glib::ExitCode::FAILURE;
+        }
+    }
+    code
+}
+
+/// Print the name of every page that is shown, in order, for the checks of the image.
+fn list_pages() -> glib::ExitCode {
+    for page in pages::ready() {
+        println!("{}", page.id);
+    }
+    glib::ExitCode::SUCCESS
+}
+
+/// Build every page and look for a setting without a control, a control that Tab does not reach or an icon that is missing.
+fn check() -> glib::ExitCode {
+    if let Err(error) = gtk::init() {
+        eprintln!("beonux-system-settings: {error}");
+        return glib::ExitCode::FAILURE;
+    }
+    let faults = pages::faults();
+    for fault in &faults {
+        eprintln!("beonux-system-settings: {fault}");
+    }
+    if faults.is_empty() {
+        println!("Every setting has a control that Tab reaches, and every icon is there.");
+        glib::ExitCode::SUCCESS
+    } else {
+        glib::ExitCode::FAILURE
+    }
+}
+
+/// Open the window, or show the one that is already open: at a page, and at a setting of it.
+fn open(page: Option<String>, setting: Option<&str>) -> glib::ExitCode {
+    if let Some(name) = page.as_deref().filter(|p| catalogue::find(p).is_none()) {
+        eprintln!("beonux-system-settings: there is no page called {name}");
+        return glib::ExitCode::FAILURE;
+    }
+    let on_page = |title: &str| {
+        catalogue::settings().any(|s| s.title == title && Some(s.page) == page.as_deref())
+    };
+    if let Some(title) = setting.filter(|title| !on_page(title)) {
+        eprintln!("beonux-system-settings: this page has no setting called {title}");
+        return glib::ExitCode::FAILURE;
+    }
+    let app = gtk::Application::builder()
+        .application_id(ID)
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .build();
+    app.connect_startup(|_| style::install());
+    app.connect_command_line(|app, line| {
+        let args = line.arguments();
+        let word = |at: usize| args.get(at).and_then(|a| a.to_str());
+        window::present(app, word(1), word(2));
+        glib::ExitCode::SUCCESS
+    });
+    app.run()
+}

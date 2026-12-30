@@ -1,0 +1,117 @@
+/* Sizes are golden steps: 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 29 for text. A line is 1. */
+/* A finger needs 44: what is pressed is 34 high with 5 above and below. */
+/* The colours, the type and the buttons that all our apps share come from beonux-look, before these rules. */
+.side {
+  background: var(--bx-card);
+  border-right: 1px solid var(--bx-rim);
+}
+.side.narrow { border-right: none; }
+/* The brand lettering. Only page names use it: it has all their letters, but not those of every person or network. */
+.page-name { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
+
+entry.find, passwordentry.find {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--bx-edge);
+  border-radius: 8px;
+  background: var(--bx-raised);
+  color: var(--bx-text);
+  box-shadow: none;
+}
+entry.find > text > placeholder, passwordentry.find > text > placeholder { color: var(--bx-quiet); opacity: 1; }
+entry.find > image, passwordentry.find > image { color: var(--bx-quiet); opacity: 1; }
+entry.find:focus-within, passwordentry.find:focus-within { outline: 2px solid var(--bx-accent); outline-offset: 1px; }
+
+list.pages { background: none; }
+list.pages > row {
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: var(--bx-text);
+  outline: none;
+}
+list.pages > row:hover { background: var(--bx-raised); }
+list.pages > row:selected { background: var(--bx-accent); color: var(--bx-ink); }
+list.pages > row:selected .quiet { color: var(--bx-ink); }
+list.pages > row:selected .tile { box-shadow: 0 0 0 1px var(--bx-ink); }
+list.pages > row:focus-visible, list.card > row.found:focus-visible {
+  outline: 2px solid var(--bx-text);
+  outline-offset: -3px;
+}
+
+.tile { min-width: 21px; min-height: 21px; border-radius: 5px; color: #FFFFFF; }
+.tile image { -gtk-icon-size: 13px; }
+.tile.blue { background: #2B62C9; }
+.tile.indigo { background: #4448C1; }
+.tile.orange { background: #B4481F; }
+.tile.green { background: #1B7A4B; }
+.tile.teal { background: #0F7480; }
+.tile.violet { background: #8A45BC; }
+
+list.card, box.card {
+  background: var(--bx-card);
+  border: 1px solid var(--bx-rim);
+  border-radius: 13px;
+}
+list.card > row { min-height: 55px; padding: 0 21px; background: none; color: var(--bx-text); }
+list.card > row + row { border-top: 1px solid var(--bx-rim); }
+list.card > row.found:hover, list.card > row.activatable:hover { background: var(--bx-raised); }
+
+switch { background: transparent; border: 1px solid var(--bx-edge); border-radius: 13px; box-shadow: none; }
+switch > slider { background: var(--bx-edge); box-shadow: none; border: none; min-width: 21px; min-height: 21px; margin: 2px; }
+switch:checked { background: var(--bx-accent); border-color: var(--bx-accent); }
+switch:checked > slider { background: var(--bx-ink); }
+switch > image { color: transparent; }
+
+scale { padding: 21px 0; }
+scale > trough { min-height: 3px; border-radius: 2px; background: var(--bx-edge); border: none; }
+scale > trough > highlight { min-width: 3px; min-height: 3px; margin: 0; background: var(--bx-accent); border: none; border-radius: 2px; }
+scale > trough > slider {
+  min-width: 13px; min-height: 13px; margin: -5px;
+  border: 3px solid var(--bx-accent); border-radius: 50%;
+  background: var(--bx-raised); box-shadow: none;
+}
+
+.choice { border: 1px solid var(--bx-edge); border-radius: 8px; padding: 2px; background: var(--bx-raised); }
+.choice button {
+  min-height: 34px; min-width: 21px; padding: 5px 13px; border: none; border-radius: 5px;
+  background: none; box-shadow: none; color: var(--bx-text); font-size: 13px; font-weight: 500;
+}
+.choice button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
+
+dropdown > button {
+  min-height: 34px; padding: 5px 13px; border: 1px solid var(--bx-edge); border-radius: 8px;
+  background: var(--bx-raised); color: var(--bx-text); box-shadow: none; font-weight: 500;
+}
+flowboxchild.bare { padding: 0; }
+dropdown > button:disabled { background: none; border-style: dashed; color: var(--bx-quiet); }
+popover > contents { font-family: "Beonux Sans"; font-size: 13px; background: var(--bx-raised); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 13px; }
+popover listview { background: none; color: var(--bx-text); }
+popover entry.search { background: var(--bx-card); color: var(--bx-text); border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none; }
+popover entry.search > image, popover entry.search > text > placeholder { color: var(--bx-quiet); opacity: 1; }
+popover entry.search:focus-within { outline: 2px solid var(--bx-accent); outline-offset: -2px; }
+popover label.empty { min-height: 34px; padding: 5px 13px; color: var(--bx-quiet); }
+popover listview > row { min-height: 34px; padding: 5px 13px; }
+popover listview > row:selected, popover listview > row:hover { background: var(--bx-accent); color: var(--bx-ink); }
+popover listview > row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+switch:focus-visible, scale:focus-visible > trough > slider, .choice button:focus-visible,
+dropdown > button:focus-visible {
+  outline: 2px solid var(--bx-text); outline-offset: 2px;
+}
+
+.message { margin: 0 34px 21px; padding: 13px 21px; border: 2px solid var(--bx-accent); border-radius: 13px; background: var(--bx-raised); }
+.wrong { font-weight: 600; }
+.preview { border: 1px solid var(--bx-edge); border-radius: 13px; }
+/* The edge is 3 wide in both states, so that nothing moves when a picture is chosen. */
+button.picture { padding: 5px; border: 3px solid transparent; border-radius: 13px; background: none; color: var(--bx-text); box-shadow: none; font-weight: 500; }
+button.picture:hover { background: var(--bx-raised); }
+button.picture:checked { border-color: var(--bx-accent); font-weight: 600; }
+button.picture:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
+.small { border-radius: 5px; }
+.veil { background: rgba(6,6,20,.62); }
+.question { background: var(--bx-raised); border: 1px solid var(--bx-edge); border-radius: 13px; padding: 34px; }
+/* The bare symbol, in the black or white of the brand kit. It never sits on a tile or in a circle. */
+.logo { -gtk-icon-size: 34px; color: var(--bx-symbol); }
+button.account { min-height: 34px; padding: 5px 8px; border: none; border-radius: 8px; background: none; color: var(--bx-text); box-shadow: none; font-weight: normal; }
+button.account:hover, button.account:active { background: var(--bx-raised); }
+button.account:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }

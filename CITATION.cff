@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+cff-version: 1.2.0
+title: beonux-settings
+message: >-
+  If you refer to beonux-settings in research or writing, please cite it
+  with these details.
+type: software
+authors:
+  - given-names: Sebastien
+    family-names: Rousseau
+    email: sebastienrousseau@users.noreply.github.com
+repository-code: https://github.com/beonux/beonux-settings
+url: https://github.com/beonux/beonux-settings
+abstract: >-
+  System Settings, the app in which a person changes how Beonux looks,
+  sounds, connects and behaves.
+keywords:
+  - linux
+  - settings
+  - desktop
+  - rust
+  - beonux
+license:
+  - MIT
+  - Apache-2.0
+version: 0.0.1

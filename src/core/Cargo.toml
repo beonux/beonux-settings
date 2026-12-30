@@ -1,0 +1,15 @@
+[package]
+name = "beonux-settings-core"
+description = "What System Settings knows and decides, without a window or a dependency"
+version.workspace = true
+edition.workspace = true
+# The Rust of Debian Stable, as in every library and command of the family. Only the app needs a newer one, for GTK 4.
+rust-version = "1.85"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
