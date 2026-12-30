@@ -54,7 +54,7 @@ pub struct Windows {
 }
 
 /// An agent runs in a terminal of its own.
-const TERMINAL: [&str; 2] = ["kitty", "-e"];
+const TERMINAL: [&str; 2] = ["beonux-terminal", "-e"];
 
 impl Default for Windows {
     /// What Beonux ships in `config.kdl`.
@@ -191,14 +191,17 @@ mod tests {
         };
         let text = kdl::render(&windows.nodes());
         assert!(
-            text.contains("spawn-agent \"kitty\" \"-e\" \"claude\" \"--resume\""),
+            text.contains("spawn-agent \"beonux-terminal\" \"-e\" \"claude\" \"--resume\""),
             "{text}"
         );
         assert_eq!(windows.nodes().len(), 3);
         assert_eq!(Windows::default().nodes().len(), 2, "nothing to start");
         for (text, agent) in [
             ("spawn-agent \"my-agent\" \"-x\"", "my-agent -x"),
-            ("spawn-agent \"kitty\" \"-e\"", "kitty -e"),
+            (
+                "spawn-agent \"beonux-terminal\" \"-e\"",
+                "beonux-terminal -e",
+            ),
             ("spawn-agent", ""),
         ] {
             let mut read = Windows::default();

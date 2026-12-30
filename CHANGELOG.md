@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Terminal is our own app now: the page Windows starts an agent in it, and so does the step back to the version before.
 - Add a security key on the page Passkeys: it signs you in and unlocks the screen, and your password always works too. The key's PIN is asked for only when the key wants it.
 - The Beonux symbol beside your name is drawn by the app. It came from the icons of the desktop, where GNOME has its foot.
 - ClusterFuzzLite sends random bytes to the Rust code too: the files of the window manager, the answers of the desktop, what printers call themselves, the French texts, and every word that the part that runs as root accepts. The inputs that were kept run with every test.

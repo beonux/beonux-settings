@@ -114,7 +114,15 @@ fn start() -> Result<(), String> {
 
 /// The terminal stays open, so that a person reads what was done.
 fn go_back() -> Result<(), String> {
-    let words = ["kitty", "--hold", "beonux-update", "--return-previous"];
+    let words = [
+        "beonux-terminal",
+        "--hold",
+        "--class",
+        "org.beonux.Update",
+        "-e",
+        "beonux-update",
+        "--return-previous",
+    ];
     let words = words.map(std::ffi::OsStr::new);
     gio::Subprocess::newv(&words, gio::SubprocessFlags::NONE)
         .map(|_| ())

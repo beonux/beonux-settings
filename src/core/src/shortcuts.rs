@@ -148,7 +148,7 @@ fn name(node: &Node) -> Option<String> {
     let action = node.children.last()?;
     let first = action.args.first().map_or("", String::as_str);
     match (action.name.as_str(), first) {
-        ("spawn", "kitty") => Some("Terminal".to_owned()),
+        ("spawn", "beonux-terminal" | "kitty") => Some("Terminal".to_owned()),
         ("focus-workspace", number) => Some(format!("Go to workspace {number}")),
         ("move-column-to-workspace", number) => {
             Some(format!("Take the window to workspace {number}"))
@@ -282,7 +282,7 @@ mod tests {
     use super::*;
     use crate::kdl;
 
-    const MAIN: &str = "binds {\n Mod+T { spawn \"kitty\"; }\n Mod+E hotkey-overlay-title=\"Files\" { spawn \"nautilus\"; }\n \
+    const MAIN: &str = "binds {\n Mod+T { spawn \"beonux-terminal\"; }\n Mod+E hotkey-overlay-title=\"Files\" { spawn \"nautilus\"; }\n \
         Mod+Shift+H { move-column-left; }\n Mod+2 { focus-workspace 2; }\n \
         Mod+Shift+2 { move-column-to-workspace 2; }\n Print { screenshot; }\n \
         XF86AudioMute { spawn \"dms\"; }\n}\n";
@@ -319,7 +319,7 @@ mod tests {
     fn a_second_shortcut_for_the_same_thing_says_so() {
         let twice = MAIN.replace(
             "Mod+E",
-            "Mod+Return { spawn \"kitty\"; }\n Super+Y { spawn \"kitty\"; }\n Mod+E",
+            "Mod+Return { spawn \"beonux-terminal\"; }\n Super+Y { spawn \"beonux-terminal\"; }\n Mod+E",
         );
         let all = listed(&kdl::parse(&twice).unwrap());
         let rows: Vec<_> = all.iter().map(|(row, s)| (&**row, &*s.keys)).collect();
