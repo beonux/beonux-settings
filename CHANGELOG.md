@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
-- **About**: Attributions has a search. One field finds a part while you type, forgives a wrong letter, and knows what a part does and not only its name. Four lists narrow it by kind, licence, who built it and where its source is. Each part has a page: what it does, why it is here, what needs it, its original project and its licences. It works without a network. **Look for a newer list** asks GitHub for the one of the newest version, only when it is pressed, and shows only what Beonux has signed.
+- **About**: Attributions has a search. One field finds a part while you type, forgives a wrong letter, and knows what a part does and not only its name. Four lists narrow it by kind, licence, who built it and where its source is. Each part has a page: what it does, why it is here, what needs it, its original project and its licences. It works without a network. Apps stand in a group of their own, each with its own page. **Look for a newer list** asks GitHub for the one of the newest version, only when it is pressed, and shows only what Beonux has signed.
 - bash, fish and zsh offer the pages, commands and options on Tab.
 - `make test` says what to do when the files of the image are not there. CI reads them at one commit that somebody has chosen.
 - [VERIFYING.md](docs/VERIFYING.md) shows how to check a signature, with the keys in `KEYS.asc`. A job builds the development container from nothing and runs every test in it.

@@ -98,6 +98,13 @@ impl Rows {
         }
     }
 
+    /// Show the group with its heading, or neither.
+    pub fn set_visible(&self, is_visible: bool) {
+        if let Some(card) = self.list.parent() {
+            card.set_visible(is_visible);
+        }
+    }
+
     /// The name of the button that has the keyboard.
     fn used(&self) -> Option<String> {
         let focus = self.list.root().and_then(|root| root.focus())?;

@@ -82,6 +82,8 @@ struct Page {
     wish: RefCell<Wish>,
     narrow: Vec<Narrow>,
     count: gtk::Label,
+    /// The apps among the answers, in a group of their own.
+    apps: Rows,
     rows: Rows,
     more: gtk::Button,
     /// Whether a newer list is on its way.
@@ -108,14 +110,19 @@ impl Page {
         change(&mut self.wish.borrow_mut());
         let mut wish = self.wish.borrow().clone();
         let found = self.all.find(&wish.words, &wish.filters);
-        let shown = AT_ONCE * (wish.more + 1);
-        self.more.set_visible(found.len() > shown);
         let count = format!("{} of {} parts", found.len(), self.all.parts().len());
         self.count.set_label(&say(&count));
-        let lines = found.into_iter().take(shown);
-        let lines = lines.map(|part| self.line(part)).collect();
-        self.rows
-            .show(lines, "Nothing fits. Try another word, or fewer choices.");
+        let is_app = |part: &&Shown| part.part.kind == "app";
+        let (apps, mut others): (Vec<_>, Vec<_>) = found.into_iter().partition(is_app);
+        let shown = AT_ONCE * (wish.more + 1);
+        self.more.set_visible(others.len() > shown);
+        others.truncate(shown);
+        self.apps.set_visible(!apps.is_empty());
+        self.rows.set_visible(apps.is_empty() || !others.is_empty());
+        let lines = |parts: Vec<&Shown>| parts.into_iter().map(|part| self.line(part)).collect();
+        let none = "Nothing fits. Try another word, or fewer choices.";
+        self.apps.show(lines(apps), none);
+        self.rows.show(lines(others), none);
         let choices = self.all.choices(&wish.words, &wish.filters);
         self.changing.set(true);
         for narrow in &self.narrow {
@@ -259,6 +266,7 @@ pub fn show(backend: &Rc<Backend>, body: &Body, all: &Rc<Parts>, wish: Wish) {
         wish: RefCell::new(wish),
         narrow,
         count,
+        apps: Rows::new(body, "Applications", if all.is_newer { &about } else { "" }),
         rows: Rows::new(body, "Attributions", &about),
         more: plain("Show more"),
         looking: Cell::new(false),

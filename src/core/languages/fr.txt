@@ -30,6 +30,7 @@ Privacy Policy = Politique de confidentialité
 What leaves this computer, and what never does = Ce qui quitte cet ordinateur, et ce qui ne le quitte jamais
 data tracking legal gdpr = données suivi légal rgpd
 Attributions = Attributions
+Applications = Applications
 Everyone whose work is in Beonux, with every licence = Toutes les personnes dont le travail est dans Beonux, avec chaque licence
 credits thanks libraries licence license open source copyright = crédits remerciements bibliothèques licence logiciel libre droits d’auteur
 Read = Lire

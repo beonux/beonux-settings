@@ -229,10 +229,12 @@ fn licence(backend: &Rc<Backend>, body: &Body, part: &Part, wish: &Wish) {
     texts(body, &part.texts);
 }
 
-/// The whole text of each licence.
+/// The whole text of each licence. One that is not on this computer gets no empty card.
 pub fn texts(body: &Body, files: &[PathBuf]) {
     for file in files {
-        let words = fs::read(Path::new(TEXTS).join(file)).unwrap_or_default();
+        let Ok(words) = fs::read(Path::new(TEXTS).join(file)) else {
+            continue;
+        };
         // Some of these texts are older than UTF-8.
         let words = String::from_utf8_lossy(&words).replace('\0', "");
         let name = file.file_name().unwrap_or_default().to_string_lossy();
