@@ -72,17 +72,27 @@ pub fn near<'a>(all: &'a Search, question: &str, filters: &Filters, share: f64) 
         .collect()
 }
 
-/// Whether the model is on this computer. Without it nobody is asked, and nothing is started.
-pub fn is_ready() -> bool {
-    is_ready_in(&glib::user_data_dir())
+/// Whether Beonux AI is on: its model is on this computer, and its service was not turned off.
+/// It asks systemd, so never from the window itself.
+pub fn is_on() -> bool {
+    has_model(&glib::user_data_dir()) && is_enabled("systemctl")
 }
 
-fn is_ready_in(data: &Path) -> bool {
+fn has_model(data: &Path) -> bool {
     data.join("beonux/models/default.gguf").is_file()
 }
 
-/// The parts as `beonux-assist parts` reads them.
-pub fn offer(parts: &[&Shown]) -> String {
+fn is_enabled(systemctl: &str) -> bool {
+    let asked = Command::new(systemctl)
+        .args(["--user", "--quiet", "is-enabled", "beonux-ai.service"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    asked.is_ok_and(|status| status.success())
+}
+
+/// The question and the parts as `beonux-assist parts` reads them.
+pub fn offer(question: &str, parts: &[&Shown]) -> String {
     let one = |shown: &&Shown| {
         let (id, name, what) = (&shown.part.id, &shown.name, &shown.what);
         format!(
@@ -93,7 +103,11 @@ pub fn offer(parts: &[&Shown]) -> String {
         )
     };
     let parts: Vec<_> = parts.iter().take(OFFERED).map(one).collect();
-    format!("[{}]", parts.join(","))
+    format!(
+        r#"{{"question":{},"parts":[{}]}}"#,
+        quote(question),
+        parts.join(",")
+    )
 }
 
 /// The ids in the answer, the best first. An answer that cannot be read is none.
@@ -106,22 +120,21 @@ fn ids(answer: &str) -> Vec<String> {
         .collect()
 }
 
-/// Ask which of these parts fit the question. It takes seconds, so never from the window itself.
-pub fn best(question: &str, offered: &str) -> Vec<String> {
-    asked("beonux-assist", question, offered).unwrap_or_default()
+/// Ask which of the offered parts fit the question. It takes seconds, so never from the window itself.
+pub fn best(offered: &str) -> Vec<String> {
+    asked("beonux-assist", offered).unwrap_or_default()
 }
 
-fn asked(program: &str, question: &str, offered: &str) -> Option<Vec<String>> {
-    // A question that begins with a line would be taken for an option.
-    let question = question.trim_start_matches(|c: char| c == '-' || c.is_whitespace());
+fn asked(program: &str, offered: &str) -> Option<Vec<String>> {
+    // The question goes in with the parts: other people on this computer can read the words of a command.
     let mut child = Command::new(program)
-        .args(["parts", question])
+        .arg("parts")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
         .ok()?;
-    // Whether it read the list or not, its answer decides.
+    // Whether it read them or not, its answer decides.
     let _ = child.stdin.take()?.write_all(offered.as_bytes());
     let done = child.wait_with_output().ok()?;
     done.status
@@ -163,18 +176,21 @@ mod tests {
 
     #[test]
     fn a_missing_program_or_one_that_fails_gives_no_answer() {
-        assert_eq!(asked("/nowhere/beonux-assist", "a", "[]"), None);
-        assert_eq!(asked("false", "a", "[]"), None);
-        assert_eq!(asked("true", "--a", "[]"), Some(Vec::new()));
+        assert_eq!(asked("/nowhere/beonux-assist", "{}"), None);
+        assert_eq!(asked("false", "{}"), None);
+        assert_eq!(asked("true", "{}"), Some(Vec::new()));
     }
 
     #[test]
     fn the_offer_can_be_read_again() {
         let all = two();
         let parts: Vec<_> = all.parts().iter().collect();
-        let list = json::parse(&offer(&parts)).unwrap();
-        let first = &list.items()[0];
-        assert_eq!(list.items().len(), 2);
+        let question = "--what \"shows\" pictures";
+        let offer = json::parse(&offer(question, &parts)).unwrap();
+        assert_eq!(offer.get("question").and_then(Value::text), Some(question));
+        let list = offer.get("parts").unwrap().items();
+        let first = &list[0];
+        assert_eq!(list.len(), 2);
         assert_eq!(
             first.get("id").and_then(Value::text),
             Some(parts[0].part.id.as_str())
@@ -206,6 +222,13 @@ mod tests {
 
     #[test]
     fn a_computer_without_the_model_asks_nobody() {
-        assert!(!is_ready_in(Path::new("/nowhere")));
+        assert!(!has_model(Path::new("/nowhere")));
+    }
+
+    #[test]
+    fn a_service_that_is_off_or_a_missing_systemd_is_off() {
+        assert!(!is_enabled("false"));
+        assert!(!is_enabled("/nowhere/systemctl"));
+        assert!(is_enabled("true"));
     }
 }

@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::process::Command;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use beonux_inventory::{Filters, Inventory, Language, Search, Shown};
@@ -180,35 +180,40 @@ impl Page {
         self.chosen.show(self.lines(parts), none);
     }
 
-    /// Ask Beonux AI about a sentence, once the person has stopped typing.
+    /// Ask Beonux AI about a sentence, once the person has stopped typing, and only if it is on.
     fn ask(self: &Rc<Self>) {
         let question = self.question.get().wrapping_add(1);
         self.question.set(question);
         let page = Rc::downgrade(self);
-        let page = move || {
-            let page = page.upgrade();
-            page.filter(|page| page.question.get() == question)
-        };
         glib::timeout_add_local_once(STOPPED, move || {
-            let Some(asking) = page() else {
-                return;
-            };
-            let wish = asking.wish.borrow().clone();
-            let (parts, _) = asking.hits(&wish, 0.0);
-            if parts.is_empty() || !asked::is_sentence(&wish.words) || !asked::is_ready() {
-                return;
-            }
-            let offered = asked::offer(&parts);
-            asking.say_answer(Answer::Waiting);
-            beside(
-                move || asked::best(&wish.words, &offered),
-                move |ids| {
-                    if let Some(page) = page() {
-                        page.say_answer(Answer::Parts(ids));
+            let asks = still(&page, question).is_some_and(|page| {
+                let wish = page.wish.borrow();
+                asked::is_sentence(&wish.words) && !page.hits(&wish, 0.0).0.is_empty()
+            });
+            if asks {
+                beside(asked::is_on, move |is_on| {
+                    if let Some(page) = still(&page, question).filter(|_| is_on) {
+                        page.send(question);
                     }
-                },
-            );
+                });
+            }
         });
+    }
+
+    /// Give it the question and what comes near.
+    fn send(self: &Rc<Self>, question: u32) {
+        let wish = self.wish.borrow().clone();
+        let offered = asked::offer(&wish.words, &self.hits(&wish, 0.0).0);
+        self.say_answer(Answer::Waiting);
+        let page = Rc::downgrade(self);
+        beside(
+            move || asked::best(&offered),
+            move |ids| {
+                if let Some(page) = still(&page, question) {
+                    page.say_answer(Answer::Parts(ids));
+                }
+            },
+        );
     }
 
     fn say_answer(self: &Rc<Self>, answer: Answer) {
@@ -310,6 +315,12 @@ impl Page {
             }
         });
     }
+}
+
+/// The page, if it is still there and nobody has asked something else since.
+fn still(page: &Weak<Page>, question: u32) -> Option<Rc<Page>> {
+    let page = page.upgrade();
+    page.filter(|page| page.question.get() == question)
 }
 
 /// The part or the words that the search of the desktop asks for: `part=package/iwd` or `find=wifi`.
