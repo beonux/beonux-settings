@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use beonux_settings_core::input::{Input, Pointer, SYSTEM};
+use beonux_settings_core::input::{Input, Keyboard, Pointer, SYSTEM};
 use beonux_settings_core::store::FILES;
 use beonux_settings_core::{layouts, texts};
 
@@ -65,6 +65,12 @@ fn known_layouts(used: &str) -> Vec<(String, String)> {
 pub fn keyboard(backend: &Rc<Backend>, body: &Body) {
     let editor = Editor::new(backend);
     let now = editor.state.borrow().keyboard.clone();
+    keys(backend, body, &editor, &now);
+    held(body, &editor, &now);
+}
+
+/// The letters on the keys, and the numbers beside them.
+fn keys(backend: &Rc<Backend>, body: &Body, editor: &Editor, now: &Keyboard) {
     let known = known_layouts(&now.layout);
     let names: Vec<_> = known.iter().map(|(_, name)| name.as_str()).collect();
     let chosen = known
@@ -96,7 +102,10 @@ pub fn keyboard(backend: &Rc<Backend>, body: &Body) {
     body.row(&keys, "Layout", &list(&names, chosen as u32, to));
     let to = editor.change(|input, on| input.keyboard.numlock = on);
     body.row(&keys, "Num Lock", &switch(now.numlock, to));
+}
 
+/// What a key does that is held down.
+fn held(body: &Body, editor: &Editor, now: &Keyboard) {
     let held = body.group("Holding a key", "What happens when you keep a key down");
     let span = Span {
         from: 100.0,

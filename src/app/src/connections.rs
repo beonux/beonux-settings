@@ -269,6 +269,22 @@ pub fn network(backend: &Rc<Backend>, body: &Body) {
     crate::vpn::build(backend, body);
 }
 
+/// Show the devices of a person, and those near them while Bluetooth is on.
+fn show_devices(backend: &Rc<Backend>, all: &bluetooth::Bluetooth, known: &Rows, near: &Rows) {
+    let lines = |list: &[Device]| list.iter().map(|d| device(backend, d)).collect();
+    let none = match all.on {
+        None => "This computer has no Bluetooth that Beonux can use.",
+        Some(false) => "Turn on Bluetooth to see your devices.",
+        Some(true) => "No device is paired yet.",
+    };
+    known.show(lines(&all.known), none);
+    if all.on == Some(true) {
+        near.show(lines(&all.near), "Looking for devices…");
+    } else {
+        near.show(Vec::new(), "Nothing is looked for now.");
+    }
+}
+
 /// Build the Bluetooth page.
 pub fn bluetooth(backend: &Rc<Backend>, body: &Body) {
     let first = bluetooth::read(&now(backend, BLUETOOTH));
@@ -300,19 +316,7 @@ pub fn bluetooth(backend: &Rc<Backend>, body: &Body) {
         if on && !look.replace(true) {
             crate::service::beside(|| state("bluetooth.startDiscovery"), drop);
         }
-        let lines = |list: &[Device]| list.iter().map(|d| device(&to, d)).collect();
-        let none = match all.on {
-            None => "This computer has no Bluetooth that Beonux can use.",
-            Some(false) => "Turn on Bluetooth to see your devices.",
-            Some(true) => "No device is paired yet.",
-        };
-        known.show(lines(&all.known), none);
-        let none = if on {
-            "Looking for devices…"
-        } else {
-            "Nothing is looked for now."
-        };
-        near.show(lines(if on { &all.near } else { &[] }), none);
+        show_devices(&to, all, &known, &near);
     };
     show(&first);
     // Looking for devices costs power and slows Wi-Fi, so it ends with the page.

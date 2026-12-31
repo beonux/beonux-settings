@@ -39,42 +39,9 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     let loaded = backend.store.load(FILES[0]);
     backend.tell(loaded.map(|nodes| windows.apply(&nodes)));
     let state = Rc::new(RefCell::new(windows.clone()));
-    let set = |f: fn(&mut Windows, bool)| change(backend, &state, f);
 
-    let space = body.group("Space and width", "How windows share the screen");
-    let gaps = Span {
-        from: 0.0,
-        to: 64.0,
-        step: 1.0,
-    };
-    let gaps = slider(
-        &gaps,
-        windows.gaps,
-        points,
-        change(backend, &state, |w, v| w.gaps = v),
-    );
-    body.row(&space, "Space between windows", &gaps);
-    let width = WIDTHS.iter().position(|w| (w - windows.width).abs() < 0.01);
-    let names = ["Narrow", "Half", "Wide", "Full"];
-    let width = choice(
-        &names,
-        width,
-        change(backend, &state, |w, i: usize| w.width = WIDTHS[i]),
-    );
-    body.row(&space, "New window width", &width);
-
-    let middle = body.group("Position", "Where the window in use sits");
-    let centre = Centre::ALL.iter().position(|(c, _)| *c == windows.centre);
-    let names = ["Never", "When needed", "Always"];
-    let to = change(backend, &state, |w, i: usize| w.centre = Centre::ALL[i].0);
-    body.row(
-        &middle,
-        "Centre the window in use",
-        &choice(&names, centre, to),
-    );
-    let single = switch(windows.centre_single, set(|w, on| w.centre_single = on));
-    body.row(&middle, "Centre a single window", &single);
-
+    space(backend, body, &state);
+    position(backend, body, &state);
     corners(backend, body, &state);
 
     let helpers = body.group("Agents", "Programs that work beside a window");
@@ -85,6 +52,49 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         Rc::new(change(backend, &state, |w, v| w.agent = v)),
     );
     button.connect_clicked(move |button| name_agent(&to, &state, button, set.clone()));
+}
+
+/// How much room is between the windows, and how wide a new one is.
+fn space(backend: &Rc<Backend>, body: &Body, state: &Rc<RefCell<Windows>>) {
+    let windows = state.borrow().clone();
+    let space = body.group("Space and width", "How windows share the screen");
+    let gaps = Span {
+        from: 0.0,
+        to: 64.0,
+        step: 1.0,
+    };
+    let gaps = slider(
+        &gaps,
+        windows.gaps,
+        points,
+        change(backend, state, |w, v| w.gaps = v),
+    );
+    body.row(&space, "Space between windows", &gaps);
+    let width = WIDTHS.iter().position(|w| (w - windows.width).abs() < 0.01);
+    let names = ["Narrow", "Half", "Wide", "Full"];
+    let width = choice(
+        &names,
+        width,
+        change(backend, state, |w, i: usize| w.width = WIDTHS[i]),
+    );
+    body.row(&space, "New window width", &width);
+}
+
+/// Where the window in use sits.
+fn position(backend: &Rc<Backend>, body: &Body, state: &Rc<RefCell<Windows>>) {
+    let windows = state.borrow().clone();
+    let middle = body.group("Position", "Where the window in use sits");
+    let centre = Centre::ALL.iter().position(|(c, _)| *c == windows.centre);
+    let names = ["Never", "When needed", "Always"];
+    let to = change(backend, state, |w, i: usize| w.centre = Centre::ALL[i].0);
+    body.row(
+        &middle,
+        "Centre the window in use",
+        &choice(&names, centre, to),
+    );
+    let to = change(backend, state, |w, on| w.centre_single = on);
+    let single = switch(windows.centre_single, to);
+    body.row(&middle, "Centre a single window", &single);
 }
 
 /// What happens in each corner.

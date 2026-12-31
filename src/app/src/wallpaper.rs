@@ -206,18 +206,25 @@ fn top(tile: &gtk::ToggleButton) -> f32 {
     place.map_or(0.0, |place| place.y())
 }
 
+/// Which way a key goes, if it is an arrow.
+fn arrow(key: gdk::Key) -> Option<Arrow> {
+    match key {
+        gdk::Key::Left => Some(Arrow::Left),
+        gdk::Key::Right => Some(Arrow::Right),
+        gdk::Key::Up => Some(Arrow::Up),
+        gdk::Key::Down => Some(Arrow::Down),
+        _ => None,
+    }
+}
+
 /// Let the arrows go from tile to tile. Space or Enter takes the picture, as the whole desktop changes with it.
 fn by_arrows(tiles: &gtk::FlowBox, buttons: &[gtk::ToggleButton]) {
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let buttons: Vec<_> = buttons.iter().map(|b| b.downgrade()).collect();
     keys.connect_key_pressed(move |_, key, _, _| {
-        let arrow = match key {
-            gdk::Key::Left => Arrow::Left,
-            gdk::Key::Right => Arrow::Right,
-            gdk::Key::Up => Arrow::Up,
-            gdk::Key::Down => Arrow::Down,
-            _ => return glib::Propagation::Proceed,
+        let Some(arrow) = arrow(key) else {
+            return glib::Propagation::Proceed;
         };
         let buttons: Vec<_> = buttons.iter().filter_map(|b| b.upgrade()).collect();
         let Some(at) = buttons.iter().position(|b| b.has_focus()) else {

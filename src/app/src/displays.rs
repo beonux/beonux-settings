@@ -163,7 +163,18 @@ fn show_place(page: &Rc<Page>, place: usize, group: &gtk::ListBox) {
 }
 
 fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode) {
-    let (display, body) = (&page.now[place], &page.body);
+    show_scale(page, place, group);
+    show_size(page, place, group, mode);
+    show_rate(page, place, group, mode);
+    let names = TURNS.map(|(_, _, name)| name);
+    let to = change(page, place, |d, i: usize| d.turn = i);
+    let turn = page.now[place].turn as u32;
+    let list = list_said(&names, turn, to);
+    page.body.row(group, "Rotation", &list);
+}
+
+fn show_scale(page: &Rc<Page>, place: usize, group: &gtk::ListBox) {
+    let display = &page.now[place];
     let scale = SCALES.iter().position(|s| (s - display.scale).abs() < 0.01);
     let mut scales = SCALES.to_vec();
     if scale.is_none() {
@@ -173,9 +184,11 @@ fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode)
     let names: Vec<_> = names.iter().map(String::as_str).collect();
     let now = scale.unwrap_or(SCALES.len()) as u32;
     let to = change(page, place, move |d, i: usize| d.scale = scales[i]);
-    body.row(group, "Scale", &list_said(&names, now, to));
+    page.body.row(group, "Scale", &list_said(&names, now, to));
+}
 
-    let all = sizes(display);
+fn show_size(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode) {
+    let all = sizes(&page.now[place]);
     let names: Vec<_> = all.iter().map(|(w, h)| format!("{w} × {h}")).collect();
     let names: Vec<_> = names.iter().map(String::as_str).collect();
     let chosen = all
@@ -185,8 +198,12 @@ fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode)
     let to = change(page, place, move |d, i: usize| {
         d.mode = best(d, Some(all[i]))
     });
-    body.row(group, "Resolution", &list(&names, chosen as u32, to));
+    let list = list(&names, chosen as u32, to);
+    page.body.row(group, "Resolution", &list);
+}
 
+fn show_rate(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode) {
+    let display = &page.now[place];
     let all = rates(display, (mode.width, mode.height));
     let hertz = |i: &usize| format!("{:.2} Hz", f64::from(display.modes[*i].refresh) / 1000.0);
     let names: Vec<_> = all.iter().map(hertz).collect();
@@ -194,15 +211,8 @@ fn show_picture(page: &Rc<Page>, place: usize, group: &gtk::ListBox, mode: Mode)
     let same = |i: &usize| display.modes[*i].refresh == mode.refresh;
     let chosen = all.iter().position(same).unwrap_or(0);
     let to = change(page, place, move |d, i: usize| d.mode = Some(all[i]));
-    body.row(group, "Refresh rate", &list_said(&names, chosen as u32, to));
-
-    let names = TURNS.map(|(_, _, name)| name);
-    let to = change(page, place, |d, i: usize| d.turn = i);
-    body.row(
-        group,
-        "Rotation",
-        &list_said(&names, display.turn as u32, to),
-    );
+    let list = list_said(&names, chosen as u32, to);
+    page.body.row(group, "Refresh rate", &list);
 }
 
 /// Make the change, with a guard that can take it back, and ask whether to keep it.

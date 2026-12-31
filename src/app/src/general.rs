@@ -256,6 +256,12 @@ fn defaults(backend: &Rc<Backend>, body: &Body) {
     }
 }
 
+/// The place of the app that opens this kind now.
+fn in_use(apps: &[gio::AppInfo], kind: &str) -> Option<usize> {
+    let now = gio::AppInfo::default_for_type(kind, false)?;
+    apps.iter().position(|app| now.equal(app))
+}
+
 fn opener(backend: &Rc<Backend>, kinds: &'static [&'static str]) -> gtk::Widget {
     let apps = gio::AppInfo::all_for_type(kinds[0]);
     if apps.is_empty() {
@@ -263,10 +269,7 @@ fn opener(backend: &Rc<Backend>, kinds: &'static [&'static str]) -> gtk::Widget 
     }
     let names: Vec<_> = apps.iter().map(|app| app.display_name()).collect();
     let mut names: Vec<_> = names.iter().map(|name| name.as_str()).collect();
-    let now = gio::AppInfo::default_for_type(kinds[0], false);
-    let place = apps
-        .iter()
-        .position(|app| now.as_ref().is_some_and(|now| now.equal(app)));
+    let place = in_use(&apps, kinds[0]);
     if place.is_none() {
         names.push("Not chosen");
     }

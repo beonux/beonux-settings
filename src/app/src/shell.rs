@@ -72,23 +72,30 @@ fn control(entry: &Entry, value: &Value, to: impl Fn(String) + 'static) -> gtk::
             let words = move |v| format!("{v} {unit}");
             slider(&span, now, words, move |v| to(v.to_string())).upcast()
         }
-        Kind::List(choices) => {
-            let now = shell::plain(value);
-            let place = choices.iter().position(|(v, _)| Some(*v) == now.as_deref());
-            let mut names: Vec<_> = choices.iter().map(|(_, name)| *name).collect();
-            // A value that is not in the list is said to be another one.
-            if place.is_none() {
-                names.push("Other");
-            }
-            let place = place.unwrap_or(choices.len()) as u32;
-            let chosen = move |i: usize| {
-                if let Some((value, _)) = choices.get(i) {
-                    to((*value).to_owned());
-                }
-            };
-            list_said(&names, place, chosen).upcast()
-        }
+        Kind::List(choices) => one_of(choices, value, to).upcast(),
     }
+}
+
+/// A list of choices, each with its value and its name.
+fn one_of(
+    choices: &'static [(&'static str, &'static str)],
+    value: &Value,
+    to: impl Fn(String) + 'static,
+) -> gtk::DropDown {
+    let now = shell::plain(value);
+    let place = choices.iter().position(|(v, _)| Some(*v) == now.as_deref());
+    let mut names: Vec<_> = choices.iter().map(|(_, name)| *name).collect();
+    // A value that is not in the list is said to be another one.
+    if place.is_none() {
+        names.push("Other");
+    }
+    let place = place.unwrap_or(choices.len()) as u32;
+    let chosen = move |i: usize| {
+        if let Some((value, _)) = choices.get(i) {
+            to((*value).to_owned());
+        }
+    };
+    list_said(&names, place, chosen)
 }
 
 /// Build a page from its cards.
