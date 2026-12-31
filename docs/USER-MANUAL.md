@@ -23,6 +23,25 @@ Open **System Settings** from the launcher, or with a click on your name. On the
 
 A page that your computer cannot use yet is not shown. `beonux-system-settings pages` prints those that are.
 
+## If you come from another system
+
+1. Open **System Settings** and type the word that you know in the field above the pages. It also finds words of other systems, such as "trackpad" and "dpi".
+2. Go through this list once. It says where the things are that people set first.
+3. Nothing is taken over from the other system. Choose your settings here again.
+
+| You know | Here |
+| :--- | :--- |
+| Windows: Display, macOS: Displays | Displays |
+| Windows: Personalisation, macOS: Appearance | Appearance, Wallpaper, Desktop & Dock |
+| Windows: Time & language, macOS: Language & Region | General |
+| Windows: Accounts, macOS: Users & Groups | Users |
+| Windows: Windows Update, macOS: Software Update | General |
+| Windows: Default apps, GNOME: Default Apps | General |
+| macOS: Mission Control, GNOME: Multitasking | Windows |
+| GNOME Tweaks, extensions | Appearance, Plugins |
+| KDE: Shortcuts, macOS: Keyboard Shortcuts | Keyboard |
+| Your own `config.kdl` of niri | It stays yours: the app writes into a folder beside it |
+
 ## What happens with a change
 
 - What concerns only you counts at once. There is no button to save.
