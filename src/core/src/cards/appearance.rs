@@ -30,7 +30,7 @@ pub(super) const CARDS: &[Card] = &[
             text: set(
                 "appearance",
                 "Light or dark",
-                "The wallpaper changes with it. By day means from sunrise to sunset",
+                "The wallpaper changes with it. By day means while the sun is up",
                 "theme mode night day automatic sunrise sunset",
             ),
             key: "appearance",

@@ -11,7 +11,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 [[package]]
 name = "beonux-look"
 version = "0.0.1"
-source = "git+https://github.com/beonux/beonux-common?rev=b2aaa3e45702b0ebc551ed60681978ae33b028d5#b2aaa3e45702b0ebc551ed60681978ae33b028d5"
+source = "git+https://github.com/beonux/beonux-common?rev=857e5c026f2402332c79bec616e8e9cb0fe8e94f#857e5c026f2402332c79bec616e8e9cb0fe8e94f"
 dependencies = [
  "field-offset",
  "gtk4",
