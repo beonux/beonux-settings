@@ -11,6 +11,12 @@
 | `make verify-install` | Installs under `/usr` and `/usr/local`, compares each with the list, the manual page with `--help`, and looks that nothing stays | GTK 4.16, groff |
 | `make coverage` | Fails when a line of a Python program, or a region of the core, never runs in a test | the llvm-tools of Rust |
 | `make complexity` | Fails when a function gets harder to read | rust-code-analysis-cli 0.0.25 |
+| `shellcheck scripts/*.sh` | Mistakes in our shell programs | shellcheck |
+| `beonux-i18n check src/core/languages/fr.txt` | The French texts: signs, spaces and words | [beonux-i18n](https://github.com/beonux/beonux-i18n), at the commit that `ci.yml` names |
+| `cargo +1.85.1 test --locked -p beonux-settings-core -p beonux-settings-helper -p beonux-share-choice` | The tests with the oldest Rust that we promise | Rust 1.85.1 |
+| `ruff check .` | The lint of our Python programs | ruff 0.17.8 |
+| `cargo deny --all-features check` | Known faults, licences and sources of what we use | cargo-deny 0.20.2 |
+| `make licences` | Fails when a file does not name its licence | reuse 6.3.0 with chardet |
 | `make bench` | How long a search takes; fails above the limit | Rust |
 | `make fuzz` | Sends random bytes to the core | cargo-fuzz, nightly Rust |
 | `make lean` | Checks the proofs | the Lean that `proofs/lean-toolchain` names |
