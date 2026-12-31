@@ -16,6 +16,7 @@ A release has these files, and `SHA256SUMS` over all of them:
 | `beonux-settings-VERSION-crates.tar.gz` | Every crate it needs. Unpack it after the source, over it. Then nothing is fetched |
 | `beonux-settings-VERSION-x86_64-linux.tar.gz`, `-aarch64-linux.tar.gz` | The built files, laid out as below |
 | `beonux-settings-VERSION.spdx.json` | The list of parts, with licences and checksums |
+| `beonux-settings-VERSION.cdx.json` | The same list as CycloneDX 1.6, for programs that read that |
 | `PKGBUILD` | The recipe for Arch, with the checksums of this release |
 
 The built files need the GTK and the C library of the system that built them, Ubuntu 26.04, or newer ones. There is no static program, because GTK is not meant for that.
