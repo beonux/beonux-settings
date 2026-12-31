@@ -1,11 +1,9 @@
 #!/bin/bash -eu
-for fuzzer in fuzz/fuzz_*.py; do
-  name=$(basename "$fuzzer" .py)
-  compile_python_fuzzer "$fuzzer" --paths scripts
-  corpus="fuzz/corpus/${name#fuzz_}"
-  if [ -d "$corpus" ]; then
-    zip -q -j "$OUT/${name}_seed_corpus.zip" "$corpus"/*
-  fi
+cd "$SRC/beonux-settings"
+cargo fuzz build --fuzz-dir fuzz --release -a
+for fuzzer in $(cargo fuzz list --fuzz-dir fuzz); do
+    cp "fuzz/target/x86_64-unknown-linux-gnu/release/$fuzzer" "$OUT/"
+    if [ -d "fuzz/corpus/$fuzzer" ]; then
+        zip -j "$OUT/${fuzzer}_seed_corpus.zip" "fuzz/corpus/$fuzzer/"* >/dev/null
+    fi
 done
-
-cp /rust-targets/* "$OUT/"

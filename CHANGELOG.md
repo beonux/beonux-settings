@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- The list of parts of a release names every crate in it. It named files of the source.
+- Gone: a table of texts in six languages, a report about the repository and two proofs that were not about this app. No part of the app used them.
 - Only one window asks for the password at a time. A second click on a switch such as Private lookups opened a second one.
 - `beonux-system-settings` has `--help`, `--version` and a manual page. `make install` takes a `PREFIX`, `make uninstall` takes everything away again, and there are recipes for the packages of Debian, Fedora and Arch Linux.
 - A write of security keys, people or a VPN that was cut off, as by a power cut, no longer stops every write after it.

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 
 <p align="center">
   <img src="https://cloudcdn.pro/beonux-icons/v1/logos/beonux-icons.svg" alt="Beonux b logo" width="128" />
@@ -16,12 +16,12 @@
   <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-settings"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-settings?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="https://www.bestpractices.dev/projects/19073"><img src="https://img.shields.io/cii/percentage/19073?style=for-the-badge&amp;label=OpenSSF%20Best%20Practices&amp;logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License: MIT" height="28" /></a>
-  <a href="#requirements"><img src="https://img.shields.io/badge/Bash-93450a.svg?style=for-the-badge&amp;logo=linux" alt="Bash" height="28" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=for-the-badge" alt="License: MIT OR Apache-2.0" height="28" /></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/Rust-1.92-93450a.svg?style=for-the-badge&amp;logo=rust" alt="Rust 1.92 or later" height="28" /></a>
 </p>
 
 <p align="center">
-  <img src="https://cloudcdn.pro/beonux-shell/v1/images/demo-1200-0.0.1.webp" alt="Beonux Shell on niri. Open the launcher and control centre, then switch from Dusk to Porcelain." width="100%" />
+  <img src="https://cloudcdn.pro/beonux-shell/v1/images/demo-1200-0.0.1.webp" alt="The Beonux desktop: the launcher and the control centre open, then the colours change from dark to light." width="100%" />
 </p>
 
 ---
@@ -60,30 +60,46 @@
 
 ## Install
 
-System Settings is part of the Beonux image. Open it from the launcher, or with a click on your name. To read or build the code, clone this repository.
+System Settings is part of the Beonux image. Open it from the launcher, or with a click on your name.
+
+Nothing is released yet. On another Linux, build it yourself:
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-settings.git
 cd beonux-settings
+make app
+sudo make install
 ```
+
+`sudo make uninstall` takes everything away again. For `/usr/local`, give both `make` lines `PREFIX=/usr/local`. [Packaging](docs/PACKAGING.md) has recipes for Arch Linux, Debian, Ubuntu and Fedora.
 
 ---
 
 ## Requirements
 
-The app needs Linux with GTK 4.16 or later, and the window manager and shell of Beonux. To build it you need Rust 1.92 or later (1.85 for all but the window), Git, Make and the GTK 4 files for developers. The tests need Python 3 and [beonux-core](https://github.com/beonux/beonux-core) in the folder beside this one.
+Linux with GTK 4.16 or later, polkit, shadow and systemd, and for most pages the window manager and the shell of Beonux.
+
+To build it: Rust 1.92 or later, Git, Make, and the files of GTK 4 for developers. The core and the helper build with Rust 1.85, the version of Debian Stable. [Every dependency has its reason](docs/DEPENDENCIES.md).
 
 ---
 
 ## Quick Start
 
 ```sh
-git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-core.git ../beonux-core
-make core-check
-make test
+beonux-system-settings            # the window
+beonux-system-settings wallpaper  # the same, at a page
+beonux-system-settings pages      # the name of every page
 ```
 
-Both run on any computer with Rust and Python 3. On Linux, `make app-check` also builds and tests the window.
+The search is a Rust library without dependencies:
+
+```rust
+use beonux_settings_core::search::search;
+
+fn main() {
+    println!("{} settings and pages fit", search("larger letters").len());
+}
+```
 
 ---
 
@@ -141,10 +157,11 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| Settings | Changing how the system behaves | One app for all settings | The Beonux image |
-| Shell | Changing the interface | Live panels and controls | A niri session |
+| beonux-settings | One app for every setting of Beonux | 28 pages and a search | The desktop of Beonux |
+| GNOME Settings | The same on GNOME | Its own pages | GNOME |
+| KDE System Settings | The same on Plasma | Its own pages | KDE Plasma |
 
-See [the comparison](docs/COMPARISON.md) for the evidence and limits.
+See [the comparison](docs/COMPARISON.md) for the limits of each.
 
 ---
 
@@ -152,9 +169,10 @@ See [the comparison](docs/COMPARISON.md) for the evidence and limits.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Opening the app | No published timing | Measure on the image |
+| From the last letter to the list of a search | 0.3 to 0.4 ms | Ryzen AI 9 HX 370, 31 December 2026 |
+| Opening the window | No published timing | Measure on the image |
 
-See [how to measure it](docs/BENCHMARKS.md).
+See [every number, and how to measure](docs/BENCHMARKS.md).
 
 ---
 
@@ -194,44 +212,50 @@ ls ~/.config/niri/beonux/
 
 ## When not to use beonux-settings
 
-The app speaks to the window manager, the shell and the services of Beonux. On another desktop most pages have nothing to change.
+Do not use it on GNOME, Plasma or another desktop: most pages speak to the window manager and the shell of Beonux and would have nothing to change. For many computers at once, use a tool that is made for that.
 
 ---
 
 ## Development
 
 ```sh
+git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-core.git ../beonux-core
 make test
+make app-check
 ```
 
-`make test` checks the pages, the names and the texts, and holds the app to the settings files in beonux-core. `make core-check` tests what the app decides, and `make app-check` its window, on Linux.
+[The guide](DEVELOPMENT.md) lists every command and what it needs. `.devcontainer/` has the tools.
 
 ---
 
 ## Security
 
-The window runs as you. What concerns the whole computer goes through a small helper that takes only named changes and [asks for an administrator](usr/share/polkit-1/actions/org.beonux.settings.policy) first.
+The window runs as you. What concerns the whole computer goes through a small helper that takes only named changes, after polkit has [asked for an administrator](usr/share/polkit-1/actions/org.beonux.settings.policy). No crate of ours has `unsafe` code, and five fuzz targets send the core whatever comes.
 
-Use [beonux-settings security policy](SECURITY.md) for vulnerability reports. Keep sensitive findings out of public issues.
+[The threat model](docs/THREAT_MODEL.md) says what is covered and what is not. Report a weakness [privately](SECURITY.md); you get an answer within 14 days.
 
 ---
 
 ## Documentation
 
-- [First sign-in](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/libexec/beonux-first-login)
-- [Contributing](CONTRIBUTING.md)
-- [Settings files of the image](https://github.com/beonux/beonux-core/tree/feat/v0.0.1/mkosi.extra)
-- [Desktop tour and full-size screenshots](https://github.com/beonux/beonux-shell/tree/main#see-it-in-action)
+- [User manual](docs/USER-MANUAL.md)
+- [Architecture](docs/ARCHITECTURE.md), and [decisions](docs/adr)
+- [Packaging, for distributions](docs/PACKAGING.md)
+- [Dependencies, each with its reason](docs/DEPENDENCIES.md)
+- [The guide for developers](DEVELOPMENT.md), and [the plan](docs/IMPLEMENTATION-PLAN.md)
+- [How to contribute](CONTRIBUTING.md), and [where to ask](SUPPORT.md)
 - [Beonux organisation](https://github.com/beonux)
 
 ---
 
 ## Stability guarantees
 
-Pages and names can change in a preview. The app keeps what you chose, and a new default does not replace it.
+None before the first release: everything can change. From then on the changelog names whatever stops working as before: the name of a page, a command, a file that the app writes, or a function of the core. The app keeps what you chose, and a new default does not replace it.
+
+The oldest Rust goes up only in a release that says so. The core and the helper follow Debian Stable. The window follows the `gtk4` crate, which needs a newer one.
 
 ---
 
 ## License
 
-The [MIT licence](LICENSE) covers this repository’s original work. The [Beonux Icons licence](https://github.com/beonux/beonux-icons/blob/main/LICENSE) sets separate terms for artwork. Third-party assets retain their own notices.
+[MIT or Apache 2.0](LICENSE), at your choice. The [Beonux Icons licence](https://github.com/beonux/beonux-icons/blob/main/LICENSE) sets separate terms for artwork. Parts from others keep their own licences.

@@ -1,66 +1,58 @@
 # Architecture: System Settings (`beonux-settings`)
 
-## Overview
+Four crates. One knows and decides, and three are programs that a person or the desktop starts.
 
-`beonux/beonux-settings` holds System Settings: `src/core` decides and has no dependencies, `src/app` is the window, `src/helper` makes the changes that need an administrator, and `src/share` asks what to share of the screen. The settings files of the image are in beonux-core.
-Every build, test, formal proof, and supply-chain verification step executes
-deterministically with zero unapproved third-party dependencies.
+| Crate | What it is | Runs as |
+| :--- | :--- | :--- |
+| `src/core` | Every page, setting, text and rule. No dependency, no window | a library |
+| `src/app` | `beonux-system-settings`, the window | you |
+| `src/helper` | `beonux-settings-helper`, the changes that need an administrator | root, for one change |
+| `src/share` | `beonux-share-choice`, which asks what a call may show | you |
 
-## System Boundaries
+## The way of a change
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%
 flowchart TB
-    SRC["<b>Sources</b><br/>Code and configuration"]:::ingress
-    TEST["<b>Tests and fuzzing</b><br/>tests/ and fuzz/"]:::security
-    LEAN["<b>Proofs and contents list</b><br/>proofs/ and the SBOM"]:::security
-    REPORT["<b>Report</b><br/>beonux.telemetry.v1 JSON"]:::storage
-    CI["<b>CI</b><br/>Pinned actions and CodeQL"]:::control
-    SRC --> TEST
-    SRC --> LEAN
-    TEST --> REPORT
-    LEAN --> REPORT
-    REPORT --> CI
+    APP["<b>Window</b><br/>beonux-system-settings"]:::ingress
+    CORE["<b>Core</b><br/>What is allowed"]:::control
+    OWN["<b>Your files</b><br/>~/.config/niri/beonux"]:::storage
+    ASK["<b>polkit</b><br/>Asks for a password"]:::security
+    HELP["<b>Helper</b><br/>Checks each word again"]:::security
+    SYS["<b>The computer</b><br/>People, VPN, names"]:::storage
+    APP --> CORE
+    CORE --> OWN
+    CORE --> ASK
+    ASK --> HELP
+    HELP --> SYS
     classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
     classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
     classDef security fill:#E7F6EC,stroke:#166534,stroke-width:2px,color:#0F172A
     classDef storage fill:#EEF2F6,stroke:#334155,stroke-width:2px,color:#0F172A
 ```
 
-Figure 1. What checks a change - tests, fuzzing, Lean proofs and the list of
-contents each report their result, and CI runs them for every change.
+Figure 1. A change goes through the core - what is yours is written at once, and
+what concerns the whole computer passes polkit and the helper first.
 
-**Legend:** blue is what goes in, green is a check, grey is what is kept, amber
-is what runs the checks. A solid line shows the order.
+**Legend:** blue is what a person sees, amber decides, green guards, grey is
+what is kept. A solid line is the way of the change.
 
-**Terms & units:** CI: continuous integration, the checks GitHub runs. CodeQL:
-GitHub's code scanner. Fuzzing: running code on made-up input to find faults.
-JSON: a text format for data. Lean 4: a language in which a proof is checked by
-a program. SBOM: software bill of materials, the list of contents. SHA-256: a
-fingerprint of 256 bits.
+**Terms & units:** polkit: the part of Linux that asks who may do something.
+VPN: a private connection through another network.
 
-## Core Components
+## Who keeps what
 
-- **Domain Boundary:** the choices of a person in `~/.config`, and the changes to the system that the helper knows by name.
-- **Formal Specification (`proofs/BeonuxSettingsProofs`):** Lean 4.37.1 proofs
-  verifying version monotonicity, 6-locale i18n totality, domain invariants,
-  and formal security properties (`Security.lean`) with zero `sorry`/`admit`/`axiom`.
-- **Fuzzing (`fuzz/`):** ClusterFuzzLite targets with deterministic seed corpora
-  for continuous PR and batch fuzzing.
-- **Localization (`scripts/i18n_catalog.py` or `src/i18n.rs`):** Zero-dependency
-  6-locale catalog (`en-GB` default, `en-US`, `fr-FR`, `de-DE`, `es-ES`, `ja-JP`)
-  with verified placeholder parity.
-- **Supply Chain & Observability (`scripts/sbom.py`, `scripts/observability.py`):**
-  Deterministic SPDX 2.3 JSON SBOM generation, REUSE 3.3 licensing metadata, and
-  structured `beonux.telemetry.v1` JSON output.
+- **Windows, keys, displays.** The app writes files of its own in `~/.config/niri/beonux/`. In your `config.kdl` it adds only the lines that load them. Each file is checked by the window manager before it takes the place of the old one.
+- **Bar, sound, notifications and the like.** The shell keeps these and is the only one to write them. The app asks the shell for a value and tells it of a change.
+- **Networks, Bluetooth, printers, updates.** The services of the system keep these, and the app asks them.
+- **People, VPN, names, language, keyboard for everyone, versions.** Only the helper changes these.
 
-## Key Engineering Invariants
+## Rules that hold
 
-1. **Hermetic & Reproducible:** Repeated builds and SBOM generations produce
-   byte-identical outputs.
-2. **Fail Safe:** Every state transition validates inputs and digests before
-   mutating persistent state.
-3. **Zero Listening Ports:** No runtime component opens an unauthenticated
-   network listener.
-4. **100% Verification Discipline:** Automated tests, formal proofs, fuzzing,
-   linting, and benchmarks run as blocking CI gates.
+1. The core has no dependency, and `make check` holds it to that. So the installer and the desktop use it too, and it can be tested on any computer.
+2. The helper trusts nobody: it checks each word again, starts no shell, and takes secrets through a pipe, never in a command.
+3. Only one window asks for the password at a time.
+4. A new place of a display goes back after 15 seconds unless you keep it.
+5. Every text exists in English and French, and a search finds both.
+
+[Decisions](adr) says why. [The threat model](THREAT_MODEL.md) says against what.

@@ -13,3 +13,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+
+[[bench]]
+name = "search"
+harness = false

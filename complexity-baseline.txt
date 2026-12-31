@@ -1,7 +1,5 @@
 # Functions and files over a limit of the standard. This list may only shrink.
 scripts/check_unsafe.py::main cyclomatic=13
-scripts/i18n_catalog.py::validate_sha256_manifest cyclomatic=15
-scripts/sbom.py::list_tracked_files cyclomatic=14
 src/app/src/card.rs::focus cyclomatic=11
 src/app/src/connections.rs::<anonymous> cyclomatic=11
 src/app/src/connections.rs::bluetooth cyclomatic=16

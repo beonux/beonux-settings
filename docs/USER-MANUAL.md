@@ -1,0 +1,60 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+# System Settings: the manual
+
+Open **System Settings** from the launcher, or with a click on your name. On the left are the pages; the field above them finds a setting by its name, in English or French, with or without accents.
+
+## Pages
+
+| Page | What it is for |
+| :--- | :--- |
+| Wi-Fi, Bluetooth, Network | Join networks, pair devices, add a VPN from a WireGuard file |
+| Battery & power | Charge, sleep, power mode |
+| General | Name of the computer, updates, storage, language |
+| About | Terms, privacy, and everybody whose work is in Beonux |
+| Accessibility, Appearance | Contrast, motion, pointer, light and dark, size of text |
+| Bar, Launcher, Desktop & Dock | What the desktop shows |
+| Displays | Size, sharpness, arrangement |
+| Wallpaper | A picture for day and one for night |
+| Notifications, Sound, Focus, Screen time | What may interrupt you |
+| Lock screen, Privacy & security, Users, Passkeys | Who gets in, and what apps may do |
+| Keyboard, Mouse & touchpad, Printers | Devices |
+| Beonux AI, Apps, Plugins, Windows | Extras |
+
+A page that your computer cannot use yet is not shown. `beonux-system-settings pages` prints those that are.
+
+## What happens with a change
+
+- What concerns only you counts at once. There is no button to save.
+- What concerns the whole computer asks for the password of an administrator. One such question is open at a time. If you close it, nothing is changed.
+- A new place or size of a display asks whether to keep it. Without an answer it goes back after 15 seconds.
+
+## Keyboard
+
+Tab goes to every control, the arrow keys go through the pages and the wallpapers, and Space or Return uses what has the frame. A finger works everywhere too.
+
+## From a terminal
+
+`beonux-system-settings wallpaper` opens a page. `beonux-system-settings --help` lists the rest, and `man beonux-system-settings` explains it.
+
+## Where your choices are
+
+| What | Where |
+| :--- | :--- |
+| Windows, keys, displays | `~/.config/niri/beonux/` |
+| Your own rules for the window manager | `~/.config/niri/config.kdl`, which the app does not rewrite |
+| Bar, sound, notifications and the like | with the shell of Beonux |
+
+Copy the folder to keep it. If you delete it, those settings start again from the defaults.
+
+## When something goes wrong
+
+| What you see | What helps |
+| :--- | :--- |
+| "The desktop did not answer." | The shell is not running or just starts. Wait a moment and open the page again |
+| "Nothing was changed." | The question for the password was closed |
+| "This needs an administrator." | Sign in with an account that is an administrator, or ask one |
+| "Answer the question for the password first." | Another question is still open, perhaps behind a window |
+| A page is almost empty | You are on another desktop, or the service for it is not installed |
+
+Anything else: [how to report it](../SUPPORT.md).

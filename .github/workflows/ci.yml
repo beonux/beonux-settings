@@ -32,12 +32,16 @@ jobs:
       - name: Check README structure and links
         run: python3 scripts/check-readme.py
       - run: rustup component add llvm-tools
+      - run: shellcheck scripts/*.sh
       - name: Run every check, test and benchmark
         run: make test coverage bench BEONUX_CORE="$PWD/build/beonux-core"
 
   app:
-    name: System Settings (Rust and GTK 4)
-    runs-on: ubuntu-26.04
+    name: System Settings (Rust and GTK 4, ${{ matrix.system }})
+    strategy:
+      matrix:
+        system: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,9 +50,11 @@ jobs:
       - name: Install the GTK 4 files for developers
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-dev
+          sudo apt-get install -y --no-install-recommends groff libgtk-4-dev
       - name: Lint and test
         run: make app-check
+      - name: Install under two prefixes, compare the manual page, and take it away again
+        run: make verify-install
 
   french:
     name: French

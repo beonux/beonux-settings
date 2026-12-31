@@ -58,3 +58,8 @@ pub mod texts;
 pub mod versions;
 pub mod vpn;
 pub mod windows;
+
+/// The code in the README runs with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct Readme;

@@ -18,8 +18,8 @@ check:
 	@python3 -I scripts/check_versions.py
 	@python3 scripts/check_unsafe.py
 	@python3 scripts/check-deps.py
-	@bash -n scripts/bench.sh scripts/make-previews.sh
-	@python3 -m py_compile scripts/check-readme.py
+	@python3 -I scripts/check_inventory.py
+	@bash -n scripts/make-previews.sh scripts/release.sh scripts/try_package.sh
 	@echo "[check] beonux-settings checks passed."
 
 test: check
@@ -90,9 +90,10 @@ verify-prefix:
 
 .PHONY: build test-package uninstall verify-install verify-prefix
 
+# How long the core takes for what a person waits for. It fails above the limit in the program.
 .PHONY: bench
 bench:
-	@bash scripts/bench.sh
+	@cargo bench --locked -p beonux-settings-core
 
 .PHONY: coverage
 coverage:
@@ -111,13 +112,10 @@ fuzz:
 lean:
 	@PATH="$$HOME/.elan/bin:$$PATH" bash -c 'cd proofs && lake build'
 
-.PHONY: telemetry
-telemetry:
-	@python3 scripts/observability.py
-
+# The list of parts of a release: every crate in it, with version, licence and checksum.
 .PHONY: sbom
 sbom:
-	@python3 scripts/sbom.py --verify
+	@python3 -I scripts/sbom.py
 
 # The page behind the Test button. Look at it after a change: Chrome writes other bytes each time.
 CHROME ?= google-chrome-stable

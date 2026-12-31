@@ -100,17 +100,6 @@ class TestChecks(unittest.TestCase):
             if words in (ROOT / "scripts/check-readme.py").read_text(encoding="utf-8"):
                 self.complains("check-readme.py", name, old, new, words)
 
-    def test_the_two_reports_run_by_themselves(self) -> None:
-        """The two reports end well when they are started by themselves."""
-        names = ("observability.py", "sbom.py")
-        for path in filter(Path.is_file, (ROOT / "scripts" / name for name in names)):
-            done = subprocess.run(
-                [sys.executable, str(path)],
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(done.returncode, 0, done.stderr)
-
     def test_coverage_finds_a_line_that_never_runs(self) -> None:
         """A program that a test starts is measured, and one line that never runs is a fault."""
         for name, text in (

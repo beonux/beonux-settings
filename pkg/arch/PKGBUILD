@@ -8,7 +8,7 @@ pkgdesc='System Settings for the Beonux desktop'
 arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-settings'
 license=('MIT OR Apache-2.0')
-depends=('cairo' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc' 'graphene' 'gtk4>=1:4.16' 'pango' 'polkit' 'shadow' 'systemd')
+depends=('cairo' 'gdk-pixbuf2' 'glib2' 'glibc' 'graphene' 'gtk4>=1:4.16' 'libgcc' 'pango' 'polkit' 'shadow' 'systemd')
 makedepends=('cargo')
 checkdepends=()
 # The image of Beonux builds the same files under this name.

@@ -2,9 +2,33 @@
 
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
-| `make check` | The quick checks of texts, names, links and versions. CI also builds the app, opens its window and measures the coverage | Python 3 |
+| `make check` | The quick checks: names, links, versions, diagrams, dependencies | Python 3, Rust |
+| `make test` | The same, and the tests of the texts, pages and scripts | [beonux-core](https://github.com/beonux/beonux-core) in the folder beside this one, or in `BEONUX_CORE` |
 | `make core-check` | Format, lint and tests of the core, with every input that the fuzzer kept | Rust |
+| `make app-check` | The same for the window, on a screen that nobody sees | GTK 4.16 with its headers, Xvfb |
+| `make app`, `make install DESTDIR=…` | Builds the three programs, and puts them where a package has them. `PREFIX` is `/usr` unless you name another | GTK 4.16 |
+| `make uninstall DESTDIR=…` | Takes them away again | |
+| `make verify-install` | Installs under `/usr` and `/usr/local`, compares each with the list, the manual page with `--help`, and looks that nothing stays | GTK 4.16, groff |
 | `make coverage` | Fails when a line of a Python program, or a region of the core, never runs in a test | the llvm-tools of Rust |
+| `make complexity` | Fails when a function gets harder to read | rust-code-analysis-cli 0.0.25 |
+| `make bench` | How long a search takes; fails above the limit | Rust |
 | `make fuzz` | Sends random bytes to the core | cargo-fuzz, nightly Rust |
+| `make lean` | Checks the proofs | the Lean that `proofs/lean-toolchain` names |
+
+`.devcontainer/` has all of this but Lean, nightly Rust and beonux-core.
+
+## Where things are
+
+`src/core` decides and has no dependencies. `src/app` is the window, `src/helper` runs as root for the few changes that need it, and `src/share` asks what a call may show. [How they work together](docs/ARCHITECTURE.md), and [why each dependency is there](docs/DEPENDENCIES.md).
+
+Every English text needs a French one in `src/core/languages/fr.txt`; a test fails without it.
+
+## Releases
+
+`.github/workflows/release.yml` writes the files of a release. A change of it on a `night/` branch or in a pull request, or a start by hand, is a trial: the files stay with the run for a week, the packages are built and installed in clean containers, and nothing is published. A signed tag whose checks have passed makes a draft, and only the owner publishes it. The same files can be made here:
+
+```sh
+for part in source program sums; do scripts/release.sh beonux-settings "$part"; done
+```
 
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).
