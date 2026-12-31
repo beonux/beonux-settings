@@ -12,7 +12,7 @@ pub(super) const CARDS: &[Card] = &[
         entries: &[Entry {
             text: set(
                 "focus",
-                "Do Not Disturb",
+                "Do not disturb",
                 "Notifications wait in the notification centre",
                 "quiet silence mute dnd",
             ),
@@ -23,7 +23,7 @@ pub(super) const CARDS: &[Card] = &[
     Card {
         page: "focus",
         name: "Exceptions",
-        about: "What happens while Do Not Disturb is on",
+        about: "What happens while Do not disturb is on",
         entries: &[
             Entry {
                 text: set(

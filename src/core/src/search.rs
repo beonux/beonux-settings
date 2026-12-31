@@ -312,7 +312,7 @@ mod tests {
             ),
             ("imprimante", "Printers"),
             ("mise à jour", "Software update"),
-            ("ne pas déranger", "Do Not Disturb"),
+            ("ne pas déranger", "Do not disturb"),
             ("firewall", "Firewall"),
             ("langue", "Language"),
         ] {
