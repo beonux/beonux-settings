@@ -8,7 +8,7 @@ As of 31 December 2026, for version 0.0.1. Nothing is released yet.
 
 | Step | What it is | Shown by |
 | :--- | :--- | :--- |
-| 1 | The core: 28 pages, their settings and rules, in English and French | `make core-check`, `make coverage`, `make fuzz` |
+| 1 | The core: 29 pages, their settings and rules, in English and French | `make core-check`, `make coverage`, `make fuzz` |
 | 2 | The window | `make app-check` |
 | 3 | The helper for changes that need an administrator | `make test`, `make lean` |
 | 4 | System Settings in the image of Beonux | the image test of beonux-core |

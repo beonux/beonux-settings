@@ -28,7 +28,13 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 67] = [
+pub(crate) const SETTINGS: [Setting; 68] = [
+    set(
+        "tools",
+        "Stop all tools",
+        "Ends every tool that an agent uses now",
+        "agent end kill mcp emergency",
+    ),
     set(
         "ai",
         "Read your files",

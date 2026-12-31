@@ -124,5 +124,8 @@ mod tests {
         gtk::prelude::GtkWindowExt::set_focus(&window, gtk::Widget::NONE);
         let back = way(&window, DirectionType::TabBackward);
         assert_eq!(back, ["after", "three", "two", "one"]);
+        window.destroy();
+        // GTK takes calls from one thread only, so this test leads the other one that needs a screen.
+        crate::tools::tests::a_choice_is_kept_and_what_is_kept_is_shown();
     }
 }

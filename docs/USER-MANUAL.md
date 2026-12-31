@@ -18,6 +18,7 @@ Open **System Settings** from the launcher, or with a click on your name. On the
 | Wallpaper | A picture for day and one for night |
 | Notifications, Sound, Focus, Screen time | What may interrupt you |
 | Lock screen, Privacy & security, Users, Passkeys | Who gets in, and what apps may do |
+| Tools for agents | What the tools of an agent may do, and what they did |
 | Keyboard, Mouse & touchpad, Printers | Devices |
 | Beonux AI, Apps, Plugins, Windows | Extras |
 
@@ -48,6 +49,16 @@ A page that your computer cannot use yet is not shown. `beonux-system-settings p
 - What concerns the whole computer asks for the password of an administrator. One such question is open at a time. If you close it, nothing is changed.
 - Two screens side by side share one row of windows. Turn off **One row across both screens** in Displays, and each has its own row.
 - A new place or size of a display asks whether to keep it. Without an answer it goes back after 15 seconds.
+
+## Tools for agents
+
+Agents such as Claude Code can use tools of other programs. Beonux locks each program in, and asks you before a tool is used.
+
+The page has two lists for each program. The first one says which folders it may see or change, and whether it may use the internet. Each of its tools has a choice: **Ask me**, **Allow** or **Refuse**. A new choice counts for the next use, also while the agent works.
+
+The second list says what the tools did. If somebody has changed that list, the page tells you.
+
+**Stop all** ends every tool at once. An agent that can run commands by itself can go around this protection.
 
 ## Ask what Beonux is made of
 
@@ -81,6 +92,8 @@ Copy the folder to keep it. If you delete it, those settings start again from th
 | "Nothing was changed." | The question for the password was closed |
 | "This needs an administrator." | Sign in with an account that is an administrator, or ask one |
 | "Answer the question for the password first." | Another question is still open, perhaps behind a window |
+| "The protection for tools is not on this computer." | The program that locks tools in comes with Beonux. Another Linux does not have it |
+| "This tool has changed meanwhile." | Its program offers another tool of that name now. Look at the page again, and choose again |
 | A page is almost empty | You are on another desktop, or the service for it is not installed |
 
 Anything else: [report it](https://github.com/beonux/beonux-settings/issues).

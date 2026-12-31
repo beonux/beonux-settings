@@ -56,6 +56,7 @@ pub mod shell;
 pub mod shortcuts;
 pub mod store;
 pub mod texts;
+pub mod tools;
 pub mod versions;
 pub mod vpn;
 pub mod windows;

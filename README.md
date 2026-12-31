@@ -60,7 +60,7 @@
 
 ## Install
 
-System Settings is part of the Beonux image. Open it from the launcher, or with a click on your name.
+System Settings is part of the Beonux image. Open it from the launcher.
 
 Nothing is released yet. On another Linux, build it yourself:
 
@@ -150,6 +150,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | :--- | :--- | :--- |
 | Settings | Change a setting and see it at once | In the image |
 | Your files | Your own settings of the window manager stay as you wrote them | Tested |
+| Agents | What each tool of an agent may do, what it did, and one button that stops all | Tested with a stand-in; its guard comes with the image |
 | Languages | English and French, for every text of the app | Tested |
 
 ---
@@ -158,7 +159,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| beonux-settings | One app for every setting of Beonux | 28 pages and a search | The desktop of Beonux |
+| beonux-settings | One app for every setting of Beonux | 29 pages and a search | The desktop of Beonux |
 | GNOME Settings | The same on GNOME | Its own pages | GNOME |
 | KDE System Settings | The same on Plasma | Its own pages | KDE Plasma |
 
@@ -171,7 +172,7 @@ See [the comparison](docs/COMPARISON.md) for the limits of each.
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
 | From the last letter to the list of a search | 0.3 to 0.4 ms | Ryzen AI 9 HX 370, 31 December 2026 |
-| Opening the window | No published timing | Measure on the image |
+| Opening the window | Not measured yet | None yet |
 
 See [every number, and how to measure](docs/BENCHMARKS.md).
 

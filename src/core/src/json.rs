@@ -1,6 +1,6 @@
 //! Read the JSON that niri answers with, and write text for its requests.
 
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 
 /// The deepest nesting accepted, so that an answer cannot use up the stack.
 const MAX_DEPTH: usize = 64;
@@ -52,6 +52,27 @@ impl Value {
         match self {
             Value::List(items) => items,
             _ => &[],
+        }
+    }
+}
+
+/// Written as JSON, so that it reads back the same.
+impl fmt::Display for Value {
+    fn fmt(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Null => to.write_str("null"),
+            Value::Bool(truth) => write!(to, "{truth}"),
+            Value::Number(number) => write!(to, "{number}"),
+            Value::Text(text) => to.write_str(&quote(text)),
+            Value::List(items) => {
+                let items: Vec<_> = items.iter().map(Value::to_string).collect();
+                write!(to, "[{}]", items.join(","))
+            }
+            Value::Object(entries) => {
+                let one = |(key, value): &(String, Value)| format!("{}:{value}", quote(key));
+                let entries: Vec<_> = entries.iter().map(one).collect();
+                write!(to, "{{{}}}", entries.join(","))
+            }
         }
     }
 }
@@ -297,6 +318,14 @@ mod tests {
             assert!(parse(text).is_err(), "{text:?}");
         }
         assert!(parse(&"[".repeat(100_000)).is_err());
+    }
+
+    #[test]
+    fn a_value_reads_back_the_same() {
+        let text = r#"{"a":[1,-25,0.5,true,false,null],"b":{},"c":[],"\"d\\":"x"}"#;
+        let value = parse(text).unwrap();
+        assert_eq!(value.to_string(), text);
+        assert_eq!(parse(&value.to_string()), Ok(value));
     }
 
     #[test]

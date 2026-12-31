@@ -9,7 +9,7 @@ use crate::backend::Backend;
 use crate::widgets::{icon_of, Body};
 use crate::{
     about, assistant, battery, connections, displays, general, input, more, passkeys, people,
-    place, printers, quiet, shell, shortcuts, sound, wallpaper, windows,
+    place, printers, quiet, shell, shortcuts, sound, tools, wallpaper, windows,
 };
 
 /// The icons beside those of the pages.
@@ -28,7 +28,7 @@ pub fn ready() -> impl Iterator<Item = &'static Page> {
 type Build = fn(&Rc<Backend>, &Body);
 
 /// The pages with code of their own. The shell knows the others.
-const OWN: [(&str, Build); 15] = [
+const OWN: [(&str, Build); 16] = [
     ("wifi", connections::wifi),
     ("bluetooth", connections::bluetooth),
     ("network", connections::network),
@@ -37,6 +37,7 @@ const OWN: [(&str, Build); 15] = [
     ("users", people::users),
     ("passkeys", passkeys::build),
     ("ai", assistant::build),
+    ("tools", tools::build),
     ("apps", more::build),
     ("plugins", people::plugins),
     ("printers", printers::build),

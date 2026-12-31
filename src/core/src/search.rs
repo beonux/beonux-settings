@@ -270,9 +270,10 @@ mod tests {
     fn the_word_as_it_is_typed_comes_first() {
         let first = |text| match search(text).first() {
             Some(Found::Setting(setting)) => setting.page,
-            _ => "",
+            Some(Found::Page(page)) => page.id,
+            None => "",
         };
-        assert_eq!((first("agents"), first("agent")), ("privacy", "windows"));
+        assert_eq!((first("agents"), first("agent")), ("tools", "windows"));
         assert_eq!(first("xyzzy"), "");
     }
 

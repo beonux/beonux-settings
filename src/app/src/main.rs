@@ -42,6 +42,7 @@ mod shortcuts;
 mod sound;
 mod stopped;
 mod style;
+mod tools;
 mod vpn;
 mod wallpaper;
 mod widgets;

@@ -22,6 +22,8 @@ pub struct Line {
     pub buttons: Vec<(&'static str, Press)>,
     /// A control in place of buttons.
     pub control: Option<gtk::Widget>,
+    /// What the control shows, so that a change of it makes the line again.
+    pub state: String,
 }
 
 impl Line {
@@ -45,9 +47,15 @@ impl Line {
         self.control = Some(control.clone().upcast());
         self
     }
+
+    /// Say what the control shows.
+    pub fn state(mut self, state: String) -> Self {
+        self.state = state;
+        self
+    }
 }
 
-type Seen = Vec<(String, String, Vec<&'static str>)>;
+type Seen = Vec<(String, String, String, Vec<&'static str>)>;
 
 /// The group and what it shows now.
 #[derive(Clone)]
@@ -73,7 +81,10 @@ impl Rows {
             lines
         };
         let words = |line: &Line| line.buttons.iter().map(|(word, _)| *word).collect();
-        let key = |line: &Line| (line.name.clone(), line.about.clone(), words(line));
+        let key = |line: &Line| {
+            let (name, about) = (line.name.clone(), line.about.clone());
+            (name, about, line.state.clone(), words(line))
+        };
         let seen: Seen = lines.iter().map(key).collect();
         if *self.seen.borrow() == seen {
             return;
@@ -89,17 +100,22 @@ impl Rows {
         }
     }
 
-    /// Put these lines in the place of the old ones. Returns the button with the name that was in use.
-    fn fill(&self, lines: &[Line], used: Option<&str>) -> Option<gtk::Button> {
+    /// Make the lines again the next time, also when they are the same.
+    pub fn forget(&self) {
+        self.seen.take();
+    }
+
+    /// Put these lines in the place of the old ones. Returns the button or control with the name that was in use.
+    fn fill(&self, lines: &[Line], used: Option<&str>) -> Option<gtk::Widget> {
         while let Some(child) = self.list.first_child() {
             self.list.remove(&child);
         }
         let mut again = None;
         for line in lines {
-            let (row, buttons) = row(line);
+            let (row, controls) = row(line);
             self.list.append(&row);
-            let same = |b: &gtk::Button| used == Some(b.widget_name().as_str());
-            again = again.or_else(|| buttons.into_iter().find(same));
+            let same = |control: &gtk::Widget| used == Some(control.widget_name().as_str());
+            again = again.or_else(|| controls.into_iter().find(same));
         }
         again
     }
@@ -111,17 +127,20 @@ impl Rows {
         }
     }
 
-    /// The name of the button that has the keyboard.
+    /// The name of the button or control that has the keyboard.
     fn used(&self) -> Option<String> {
         let focus = self.list.root().and_then(|root| root.focus())?;
-        focus
-            .is_ancestor(&self.list)
-            .then(|| focus.widget_name().into())
+        if !focus.is_ancestor(&self.list) {
+            return None;
+        }
+        // The keyboard is in a part of a list of choices, and only the whole has a name.
+        let whole = focus.ancestor(gtk::DropDown::static_type());
+        Some(whole.unwrap_or(focus).widget_name().into())
     }
 }
 
-fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Button>) {
-    let mut buttons = Vec::new();
+fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Widget>) {
+    let mut controls: Vec<gtk::Widget> = Vec::new();
     let across = gtk::Box::builder().spacing(13).build();
     across.append(&two_lines(&line.name, &say(&line.about), "name"));
     for (word, press) in &line.buttons {
@@ -136,16 +155,18 @@ fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Button>) {
         let press = press.clone();
         button.connect_clicked(move |_| press());
         across.append(&button);
-        buttons.push(button);
+        controls.push(button.upcast());
     }
     if let Some(control) = &line.control {
         control.set_valign(gtk::Align::Center);
+        control.set_widget_name(&line.name);
         control.update_property(&[
             gtk::accessible::Property::Label(&line.name),
             gtk::accessible::Property::Description(&say(&line.about)),
         ]);
         across.append(control);
+        controls.push(control.clone());
     }
     let row = gtk::ListBoxRow::builder().child(&across);
-    (row.activatable(false).focusable(false).build(), buttons)
+    (row.activatable(false).focusable(false).build(), controls)
 }

@@ -38,6 +38,9 @@ Root: the account that may do everything.
 | A second program is named as the helper | The place of the helper is fixed when the app is built, and polkit allows the same one | `scripts/check_install.py` |
 | A name of a network, printer or window breaks a settings file | Every value is written as a quoted text, and the window manager checks the file before it is used | the fuzz targets `kdl` and `json` |
 | The answer of another program makes the app stop | Strict reading; what is not understood is an error with a sentence | the fuzz targets `said` and `texts` |
+| The name of a tool pretends to be something else | It is shown as plain text, on one line, with a sign for each character that turns or hides a text | `src/core/tests/tools.rs` |
+| A tool changes between the look at it and the answer | The answer belongs to a digest of the tool, and is not kept for another one | the same |
+| A newer guard says something that the page does not know | The page says that it cannot read it, and never shows it as safe | the same |
 | The power goes while a file is written | A new file is written beside the old one and takes its place in one step | the tests of `src/core/src/store.rs` |
 | Memory is misused | `unsafe` is forbidden in all four crates | `scripts/check_unsafe.py` |
 

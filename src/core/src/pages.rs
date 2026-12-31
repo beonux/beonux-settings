@@ -58,7 +58,7 @@ const fn page(
 }
 
 /// Every page of the approved design, in the order shown.
-pub const PAGES: [Page; 28] = [
+pub const PAGES: [Page; 29] = [
     page(
         "wifi",
         Group::Connections,
@@ -225,6 +225,14 @@ pub const PAGES: [Page; 28] = [
         "Passkeys",
         "Sign in without a password, to websites and here",
         "passkey webauthn fido login website security chip tpm key usb yubikey touch",
+        true,
+    ),
+    page(
+        "tools",
+        Group::Safety,
+        "Tools for agents",
+        "What agents may use on this computer, and what they did",
+        "ai mcp claude code codex assistant allow refuse ask log tunnelward",
         true,
     ),
     page(
