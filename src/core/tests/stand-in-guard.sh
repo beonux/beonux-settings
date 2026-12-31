@@ -13,6 +13,14 @@ list)
     fi
     ;;
 log) cat log ;;
+look)
+    echo "Words of the program itself." >&2
+    if [ ! -e look ]; then
+        echo "tunnelward-guard: The program does not answer." >&2
+        exit 1
+    fi
+    cat look
+    ;;
 allow)
     if [ -e full ]; then
         echo "The disk is full." >&2

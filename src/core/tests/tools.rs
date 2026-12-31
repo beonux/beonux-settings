@@ -6,7 +6,9 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use beonux_settings_core::tools::{choose, history, servers, shown, stop, Call, End, Tool, Want};
+use beonux_settings_core::tools::{
+    choose, first, history, is_name, keep, servers, shown, stop, Call, End, Tool, Want, Wish,
+};
 
 /// A folder with the stand-in, gone at the end.
 struct Guard(PathBuf);
@@ -241,4 +243,79 @@ fn a_name_cannot_turn_or_hide_what_is_shown() {
     let long = shown(&"é".repeat(101));
     assert_eq!(long, format!("{}\u{2026}", "é".repeat(100)));
     assert_eq!(shown(&"x".repeat(100)).len(), 100);
+}
+
+fn look_with(profile: &str, more: &str) -> String {
+    format!(r#"{{"schema":"tunnelward-guard/look.v1",{more}"profile":{profile}}}"#)
+}
+
+fn notes() -> Wish {
+    Wish {
+        program: "npx 'my notes' -y".to_owned(),
+        ..Wish::default()
+    }
+}
+
+#[test]
+fn a_first_look_keeps_exactly_what_was_shown() {
+    let guard = Guard::new("first", "");
+    let long = format!(r#""instructions":"Be\u202e kind. {}","#, "x".repeat(400));
+    guard.write("look", &look_with(PROFILE, &long));
+    let wish = Wish {
+        sees: "~/Notes, /srv/a b,, ~ada".to_owned(),
+        changes: "~".to_owned(),
+        gets: "KEY".to_owned(),
+        network: true,
+        ..notes()
+    };
+    let found = first(&guard.program(), &wish, "/home/ada").unwrap();
+    let words = "look --folder /home/ada/Notes --folder /srv/a b --folder ~ada --write /home/ada \
+                 --env KEY --network -- npx my notes -y\n";
+    assert_eq!(guard.read("words"), words);
+    assert_eq!(found.profile.tools[0], read_file("d1"));
+    assert!(found.told.starts_with("Be\u{fffd} kind. x") && found.told.ends_with('\u{2026}'));
+    keep(&guard.program(), "notes", &found).unwrap();
+    assert_eq!(guard.read("kept"), PROFILE);
+    assert!(guard.read("words").ends_with("allow notes\n"));
+}
+
+#[test]
+fn a_program_that_says_nothing_to_agents_and_asks_by_itself() {
+    let guard = Guard::new("asks", "");
+    let own = PROFILE.replace(r#""locked""#, r#""ask":"/opt/ask","locked""#);
+    guard.write("look", &look_with(&own, r#""instructions":null,"#));
+    let found = first(&guard.program(), &notes(), "").unwrap();
+    assert_eq!(found.profile.asks.as_deref(), Some("/opt/ask"));
+    assert_eq!(found.told, "");
+}
+
+#[test]
+fn a_look_that_fails_says_why() {
+    let guard = Guard::new("nolook", "");
+    let look = |program: &str| {
+        let wish = Wish {
+            program: program.to_owned(),
+            ..Wish::default()
+        };
+        first(&guard.program(), &wish, "").unwrap_err()
+    };
+    assert_eq!(look("\"a b"), "A quotation mark is missing.");
+    assert_eq!(look("  "), "Name a program first.");
+    // What the program itself wrote is left out.
+    assert_eq!(look("a \"\""), "The program does not answer.");
+    let odd = PROFILE.replace(r#""locked":true"#, r#""locked":"no""#);
+    for profile in ["1", &odd] {
+        guard.write("look", &look_with(profile, ""));
+        assert_eq!(look("a"), NEWER);
+    }
+}
+
+#[test]
+fn a_name_can_be_the_name_of_a_file() {
+    for name in ["a", "my-notes_2", &"a".repeat(64)] {
+        assert!(is_name(name), "{name}");
+    }
+    for name in ["", "-a", "A", "a.b", "../a", "é", &"a".repeat(65)] {
+        assert!(!is_name(name), "{name}");
+    }
 }

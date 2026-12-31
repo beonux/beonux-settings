@@ -56,6 +56,8 @@ Agents such as Claude Code can use tools of other programs. Beonux locks each pr
 
 The page has two lists for each program. The first one says which folders it may see or change, and whether it may use the internet. Each of its tools has a choice: **Ask me**, **Allow** or **Refuse**. A new choice counts for the next use, also while the agent works.
 
+To add a program, press **Add** and write it as in a terminal, such as `npx my-notes`. Say which folders it may see or change, and whether it may use the internet. It is started once, locked in, and you see its tools before any agent may use them. Then give it a name. The page shows the command that your agent starts it with.
+
 The second list says what the tools did. If somebody has changed that list, the page tells you.
 
 **Stop all** ends every tool at once. An agent can start one again; to keep it off, choose **Refuse**. An agent that can run commands by itself can go around this protection.

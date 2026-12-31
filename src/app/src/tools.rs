@@ -1,5 +1,7 @@
 //! The page Tools for agents: what each tool may do, what it did, and one button that ends all.
 
+mod add;
+
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
@@ -63,6 +65,11 @@ fn build_with(backend: &Rc<Backend>, body: &Body, guard: &'static Path) {
         none,
         groups: RefCell::default(),
     });
+    let group = page.body.group("New", "");
+    let new = plain("Add");
+    page.body.row(&group, "Add a program", &new);
+    let to = page.clone();
+    new.connect_clicked(move |button| add::start(&to, button));
     page.look();
     repeat(body, move || look(guard), move |found| page.show(found));
 }
@@ -130,11 +137,13 @@ impl Tools {
         };
         match &server.profile {
             Err(why) => vec![
-                Line::new("This file cannot be read", why),
+                Line::new(say("This file cannot be read"), why),
                 Line::new(say(&used), ""),
             ],
             Ok(profile) => {
                 let mut lines = vec![Line::new(say(&used), rights(profile))];
+                let start = format!("tunnelward-guard run {}", server.name);
+                lines.push(Line::new(say("An agent starts it with"), start));
                 lines.extend(profile.tools.iter().map(|tool| self.tool(server, tool)));
                 lines
             }
@@ -187,6 +196,7 @@ fn rights(profile: &Profile) -> String {
         folders("May see:", &profile.sees),
         folders("May change:", &profile.changes),
         folders("Gets these values:", &profile.gets),
+        folders("Another program asks you:", profile.asks.as_slice()),
         Some(say(network)),
     ];
     let all: Vec<_> = all.into_iter().flatten().collect();
@@ -214,7 +224,13 @@ fn call(call: &Call) -> Line {
     let time = glib::DateTime::from_unix_local(call.time);
     let time = time.and_then(|time| time.format("%x, %H:%M"));
     let time = time.map(String::from).unwrap_or_default();
-    let all = [say(end), time, call.agent.clone(), say(call.reason())];
+    // The guard writes this for one without a name. Every other name stays as it is.
+    let agent = if call.agent == "An agent" {
+        say("An agent")
+    } else {
+        call.agent.clone()
+    };
+    let all = [say(end), time, agent, say(call.reason())];
     let all: Vec<_> = all.into_iter().filter(|text| !text.is_empty()).collect();
     Line::new(&call.tool, all.join(" \u{b7} "))
 }
@@ -234,7 +250,7 @@ pub mod tests {
     const LOG: &str = r#"{"schema":"tunnelward-guard/history.v1","whole":false,"calls":[{"time":1000,"agent":"a","tool":"<b>send</b>","decision":"passed"}]}"#;
     const PROFILE: &str = r#"{"schema":"tunnelward-guard/profile.v1","folders":[],"network":false,"environment":[],"locked":true,"tools":{"send":{"digest":"d1","want":"ask"}}}"#;
 
-    fn all<T: IsA<gtk::Widget>>(inside: &gtk::Widget) -> Vec<T> {
+    pub fn all<T: IsA<gtk::Widget>>(inside: &gtk::Widget) -> Vec<T> {
         let first = inside.first_child();
         let children = std::iter::successors(first, gtk::Widget::next_sibling);
         let mut found = Vec::new();
@@ -245,7 +261,7 @@ pub mod tests {
         found
     }
 
-    fn wait(what: &str, is_so: impl Fn() -> bool) {
+    pub fn wait(what: &str, is_so: impl Fn() -> bool) {
         let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
         while !is_so() {
             assert!(std::time::Instant::now() < end, "{what}");
@@ -255,10 +271,10 @@ pub mod tests {
     }
 
     /// The page in a window, with the files of the stand-in.
-    struct Stage {
-        folder: PathBuf,
-        backend: Rc<Backend>,
-        body: Body,
+    pub struct Stage {
+        pub folder: PathBuf,
+        pub backend: Rc<Backend>,
+        pub body: Body,
         window: gtk::Window,
     }
 
@@ -272,7 +288,8 @@ pub mod tests {
             symlink(STAND_IN, &program).unwrap();
             let (backend, body) = (Backend::new(), Body::new());
             build_with(&backend, &body, Box::leak(program.into_boxed_path()));
-            let window = gtk::Window::builder().child(&body.all).build();
+            backend.over.set_child(Some(&body.all));
+            let window = gtk::Window::builder().child(&backend.over).build();
             window.set_visible(true);
             Self {
                 folder,
@@ -286,7 +303,7 @@ pub mod tests {
             all(self.body.all.upcast_ref())
         }
 
-        fn shows(&self, at: u32) -> bool {
+        pub fn shows(&self, at: u32) -> bool {
             let lists = self.all::<gtk::DropDown>();
             lists.first().is_some_and(|list| list.selected() == at)
         }
@@ -295,7 +312,7 @@ pub mod tests {
             self.all::<gtk::DropDown>()[0].set_selected(at);
         }
 
-        fn has(&self, file: &str, text: &str) -> bool {
+        pub fn has(&self, file: &str, text: &str) -> bool {
             let kept = fs::read_to_string(self.folder.join(file));
             kept.is_ok_and(|kept| kept.contains(text))
         }
@@ -320,6 +337,7 @@ pub mod tests {
         fs::write(stage.folder.join("profile"), refused).unwrap();
         wait("the answer of somebody else", || stage.shows(2));
         // An answer that cannot be kept is not shown either.
+        add::tests::a_program_is_looked_at_before_it_is_kept(&stage);
         fs::write(stage.folder.join("full"), "").unwrap();
         stage.choose(1);
         wait("the reason", || stage.backend.message.is_visible());

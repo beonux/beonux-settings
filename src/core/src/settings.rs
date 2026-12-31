@@ -28,12 +28,18 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 68] = [
+pub(crate) const SETTINGS: [Setting; 69] = [
     set(
         "tools",
         "Stop all tools",
         "An agent can start a tool again. To keep it off, choose Refuse.",
         "agent end kill mcp emergency",
+    ),
+    set(
+        "tools",
+        "Add a program",
+        "You see what it offers before an agent may use it",
+        "mcp server new install connect tool agent",
     ),
     set(
         "ai",

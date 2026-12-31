@@ -53,7 +53,7 @@ def texts(path):
 
 def sources():
     """The files that hold texts. The readers and writers of files speak to programs."""
-    files = [*(ROOT / "src/app/src").rglob("*.rs"), *(ROOT / "src/core/src").glob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
+    files = [*(ROOT / "src/app/src").rglob("*.rs"), *(ROOT / "src/core/src").rglob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
     return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs"})
 
 

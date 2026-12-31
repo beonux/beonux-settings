@@ -17,6 +17,10 @@ pub const PROGRAM: &str = match option_env!("BEONUX_TOOLS_GUARD") {
 
 const LIST: &str = "tunnelward-guard/list.v1";
 const PROFILE: &str = "tunnelward-guard/profile.v1";
+mod first;
+
+pub use first::{first, is_name, keep, First, Wish};
+
 const HISTORY: &str = "tunnelward-guard/history.v1";
 
 /// More letters of a name are cut off.
@@ -82,6 +86,8 @@ pub struct Profile {
     pub network: bool,
     /// Whether it is locked in at all.
     pub locked: bool,
+    /// Another program that answers the questions in place of the one of the desktop.
+    pub asks: Option<String>,
     /// Its tools, by name.
     pub tools: Vec<Tool>,
 }
@@ -266,9 +272,12 @@ fn said(output: &Output) -> Result<String, String> {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
     let why = String::from_utf8_lossy(&output.stderr);
-    match why.trim() {
+    // The program itself may have written something before.
+    let why = why.trim();
+    let why = why.rsplit("tunnelward-guard: ").next().unwrap_or(why);
+    match why {
         "" => Err("The protection for tools gave no reason.".to_owned()),
-        why => Err(whole(why.strip_prefix("tunnelward-guard: ").unwrap_or(why))),
+        why => Err(whole(why)),
     }
 }
 
@@ -300,6 +309,7 @@ fn rights(known: &Value) -> Option<Profile> {
         gets: names(known.get("environment")?)?,
         network: truth(known, "network")?,
         locked: truth(known, "locked")?,
+        asks: known.get("ask").and_then(Value::text).map(whole),
         tools: read_tools(known.get("tools")?)?,
     })
 }
