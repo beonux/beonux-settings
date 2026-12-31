@@ -28,21 +28,12 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         "Permissions",
         "Beonux AI works on this computer, without the internet",
     );
-    for (title, key, option) in [
-        ("Read your files", "allow_file_read", "--allow-read"),
-        (
-            "Change settings when you ask",
-            "allow_settings_write",
-            "--allow-write",
-        ),
-    ] {
-        let to = backend.clone();
-        let on = now.get(key) == Some(&Value::Bool(true));
-        let control = switch(on, move |on| {
-            to.tell(policy(&[option, &on.to_string()]).map(drop));
-        });
-        body.row(&group, title, &control);
-    }
+    let to = backend.clone();
+    let on = now.get("allow_file_read") == Some(&Value::Bool(true));
+    let control = switch(on, move |on| {
+        to.tell(policy(&["--allow-read", &on.to_string()]).map(drop));
+    });
+    body.row(&group, "Read your files", &control);
     let rows = Rows::new(
         body,
         "Private folders",

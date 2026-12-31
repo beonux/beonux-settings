@@ -28,18 +28,12 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 68] = [
+pub(crate) const SETTINGS: [Setting; 67] = [
     set(
         "ai",
         "Read your files",
         "Beonux AI and search look into your home folder",
         "allow permission documents home",
-    ),
-    set(
-        "ai",
-        "Change settings when you ask",
-        "Beonux AI can turn something on or off for you",
-        "allow permission write",
     ),
     set(
         "ai",
