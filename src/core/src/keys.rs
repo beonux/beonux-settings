@@ -6,7 +6,7 @@
 
 use std::fmt::Write as _;
 use std::io::{Read, Write as _};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
 /// Where the keys of everyone are. Everybody may read it: a key's public half opens nothing.
 pub const FILE: &str = "/etc/beonux/security-keys";
@@ -91,8 +91,23 @@ pub fn make(maker: &mut Command, pin: Option<&str>) -> Result<String, Refusal> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = maker.spawn().map_err(|_| Refusal::Untouched)?;
+    let Some(said) = listen(&mut child, pin) else {
+        // It is over already, or it ends now. Both are fine.
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(Refusal::Pin);
+    };
+    let output = child.wait_with_output().ok();
+    let output = output.filter(|output| output.status.success());
+    let key = output.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
+    key.filter(|key| made(key).is_ok())
+        .ok_or_else(|| Refusal::heard(&said))
+}
+
+/// What the maker complains about until it is done. It gets the PIN once, when it asks. None when it asks and
+/// there is none to give, or not again.
+fn listen(child: &mut Child, mut pin: Option<&str>) -> Option<String> {
     let (mut said, mut some) = (String::new(), [0; 256]);
-    let mut pin = pin;
     while let Some(read) = child
         .stderr
         .as_mut()
@@ -103,20 +118,11 @@ pub fn make(maker: &mut Command, pin: Option<&str>) -> Result<String, Refusal> {
         if !said.contains(ASKS) {
             continue;
         }
-        let Some(pin) = pin.take() else {
-            // It is over already, or it ends now. Both are fine.
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(Refusal::Pin);
-        };
+        let pin = pin.take()?;
         said = said.replace(ASKS, "");
         let _ = child.stdin.as_mut().map(|pipe| writeln!(pipe, "{pin}"));
     }
-    let output = child.wait_with_output().ok();
-    let output = output.filter(|output| output.status.success());
-    let key = output.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
-    key.filter(|key| made(key).is_ok())
-        .ok_or_else(|| Refusal::heard(&said))
+    Some(said)
 }
 
 /// What a key said about itself, when it has the form that `pam_u2f` reads. A touch is all that it may ask for:

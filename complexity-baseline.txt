@@ -17,4 +17,3 @@ src/app/src/window.rs::connect cyclomatic=16
 src/app/src/window.rs::connect_keys cyclomatic=11
 src/app/src/window.rs::turn_page cyclomatic=12 halstead=31.7778
 src/app/src/windows.rs::build cyclomatic=11
-src/core/src/keys.rs::make cyclomatic=12 halstead=30.8594
