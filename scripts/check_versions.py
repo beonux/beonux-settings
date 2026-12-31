@@ -37,7 +37,7 @@ def version_of_cargo() -> str:
     """The version of the package, or that of the workspace."""
     file = ROOT / "Cargo.toml"
     if not file.is_file():
-        return re.search(CHANGES, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)[1]
+        return re.search(CHANGES, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)[1]
     cargo = tomllib.loads(file.read_text(encoding="utf-8"))
     version = cargo.get("package", {}).get("version")
     return version if isinstance(version, str) else cargo["workspace"]["package"]["version"]
@@ -45,11 +45,26 @@ def version_of_cargo() -> str:
 
 def fault_in(path: Path, pattern: str, version: str) -> list[str]:
     """What a file says that is not so."""
-    found = re.search(pattern, path.read_text(encoding="utf-8"), re.M)
+    found = re.search(pattern, path.read_text(encoding="utf-8"), re.MULTILINE)
     name = path.relative_to(ROOT)
     if not found:
         return [f"{name} names no version"]
     return [] if found[1] == version else [f"{name} names {found[1]}, and Cargo.toml {version}"]
+
+
+def fault_in_changes(version: str) -> list[str]:
+    """What is wrong with the first entry of the changelog, unless it collects what has no number yet."""
+    changes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    first = re.search(CHANGES, changes, re.MULTILINE)
+    if "## [Unreleased]" in changes or not first or first[1] == version:
+        return []
+    return [f"CHANGELOG.md begins with {first[1]}, and Cargo.toml says {version}"]
+
+
+def places_with_a_version(readme: str) -> list[tuple[Path, str]]:
+    """Each file that names the version, and how it does."""
+    places = [(ROOT / "README.md", re.escape(readme).replace(r"\{\}", NUMBER))] if readme else []
+    return places + [(path, pattern) for name, pattern in PLACES.items() for path in sorted(ROOT.glob(name))]
 
 
 def main() -> int:
@@ -62,14 +77,9 @@ def main() -> int:
     if chosen.print:
         print(version)
         return 0
-    readme = re.escape(chosen.readme).replace(r"\{\}", NUMBER)
-    places = [(ROOT / "README.md", readme)] if chosen.readme else []
-    places += [(path, pattern) for name, pattern in PLACES.items() for path in sorted(ROOT.glob(name))]
+    places = places_with_a_version(chosen.readme)
     faults = [fault for path, pattern in places for fault in fault_in(path, pattern, version)]
-    changes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    first = re.search(CHANGES, changes, re.M)
-    if "## [Unreleased]" not in changes and first and first[1] != version:
-        faults.append(f"CHANGELOG.md begins with {first[1]}, and Cargo.toml says {version}")
+    faults += fault_in_changes(version)
     print("\n".join(faults) if faults else f"versions: {len(places) + 1} files name {version}")
     return 1 if faults else 0
 

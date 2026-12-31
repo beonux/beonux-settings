@@ -37,7 +37,7 @@ PICTURE = re.compile(r"!\[[^\]]*\]\(\s*([^\s)]+)")
 REFERENCE = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*(\S+)")
 ATTRIBUTE = re.compile(r"<(?:a|img|source)\b[^>]*?\b(?:href|src|srcset)=[\"']([^\"']+)[\"']")
 AUTOLINK = re.compile(r"<(https?://[^>\s]+)>")
-ANCHOR = re.compile(r"<[a-z0-9]+\b[^>]*?\b(?:id|name)=[\"']([^\"']+)[\"']", re.I)
+ANCHOR = re.compile(r"<[a-z0-9]+\b[^>]*?\b(?:id|name)=[\"']([^\"']+)[\"']", re.IGNORECASE)
 HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$")
 ASKING = {"User-Agent": "check_links/1", "Accept": "text/html,*/*"}
 UNKNOWN = {401, 403, 405, 406, 429, 999}
@@ -86,9 +86,9 @@ def links_of(path: Path) -> list[tuple[int, str]]:
     """Each link of a page, with its line."""
     found = {}
     for number, line in enumerate(read_prose(path), 1):
-        line = re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", "``", line)
+        prose = re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", "``", line)
         for pattern in (INLINE, PICTURE, ATTRIBUTE, AUTOLINK, REFERENCE):
-            found.update({(number, link.strip("<>")): None for link in pattern.findall(line)})
+            found.update({(number, link.strip("<>")): None for link in pattern.findall(prose)})
     return list(found)
 
 
@@ -118,7 +118,7 @@ def files_in(root: Path) -> list[Path]:
     """The files that Git knows, or all of them in an unpacked archive."""
     call = ["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"]
     try:
-        answer = subprocess.run(call, capture_output=True, check=True).stdout.decode()
+        answer = subprocess.run(call, capture_output=True, check=True).stdout.decode()  # noqa: S603
     except (OSError, subprocess.CalledProcessError):
         return [path for path in root.rglob("*") if path.is_file()]
     return [root / name for name in answer.split("\0") if name and (root / name).is_file()]
@@ -126,9 +126,9 @@ def files_in(root: Path) -> list[Path]:
 
 def ask_outside(link: str) -> str:
     """What is wrong with an outside address, or nothing."""
-    request = urllib.request.Request(link.partition("#")[0], headers=ASKING)
+    request = urllib.request.Request(link.partition("#")[0], headers=ASKING)  # noqa: S310 - links_of gives http only
     try:
-        with urllib.request.urlopen(request, timeout=20):
+        with urllib.request.urlopen(request, timeout=20):  # noqa: S310
             return ""
     except urllib.error.HTTPError as error:
         if error.code in UNKNOWN:
@@ -148,33 +148,52 @@ def options() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def pages_in(files: list[Path], skipped: list[Path]) -> list[Path]:
+    """The Markdown files, without those that were left out."""
+    pages = [path for path in files if path.suffix == ".md" and not path.is_symlink()]
+    return [path for path in pages if not any(path.is_relative_to(name) for name in skipped)]
+
+
+def faults_inside(root: Path, files: list[Path], links: list[tuple[Path, int, str]]) -> list[str]:
+    """Each link to a file of our own that leads nowhere."""
+    known = frozenset(files) | {parent for path in files for parent in path.parents}
+    faults = []
+    for page, line, link in links:
+        if not re.match(r"[a-z][a-z0-9+.-]*:|\{", link):
+            fault = fault_in_file(root, known, page, link)
+            faults += [f"{page.relative_to(root)}:{line}: {link} {fault}"] if fault else []
+    return faults
+
+
+def addresses_in(root: Path, links: list[tuple[Path, int, str]]) -> dict[str, str]:
+    """Each outside address, with the first place that names it."""
+    outside: dict[str, str] = {}
+    for page, line, link in links:
+        if link.startswith(("http://", "https://")) and "://127.0.0.1" not in link:
+            outside.setdefault(link, f"{page.relative_to(root)}:{line}")
+    return outside
+
+
+def faults_outside(outside: dict[str, str]) -> list[str]:
+    """Each outside address that is gone."""
+    with ThreadPoolExecutor(8) as pool:
+        answers = list(pool.map(ask_outside, outside))
+    return [f"{outside[link]}: {link} {fault}" for link, fault in zip(outside, answers, strict=True) if fault]
+
+
 def main() -> int:
     """Look at every page, and say what is broken."""
     chosen = options()
     root = chosen.root.resolve()
-    skipped = [root / name for name in chosen.skipped]
     files = files_in(root)
-    known = frozenset(files) | {parent for path in files for parent in path.parents}
-    pages = [path for path in files if path.suffix == ".md" and not path.is_symlink()]
-    pages = [path for path in pages if not any(path.is_relative_to(name) for name in skipped)]
-    faults, outside, count = [], {}, 0
-    for page in pages:
-        for line, link in links_of(page):
-            count += 1
-            place = f"{page.relative_to(root)}:{line}"
-            if link.startswith(("http://", "https://")):
-                outside.setdefault(link, place)
-            elif not re.match(r"[a-z][a-z0-9+.-]*:|\{", link):
-                fault = fault_in_file(root, known, page, link)
-                faults += [f"{place}: {link} {fault}"] if fault else []
-    outside = {link: place for link, place in outside.items() if "://127.0.0.1" not in link}
+    pages = pages_in(files, [root / name for name in chosen.skipped])
+    links = [(page, line, link) for page in pages for line, link in links_of(page)]
+    faults, outside = faults_inside(root, files, links), addresses_in(root, links)
     if chosen.network:
-        with ThreadPoolExecutor(8) as pool:
-            answers = zip(outside.items(), pool.map(ask_outside, outside))
-            faults += [f"{place}: {link} {fault}" for (link, place), fault in answers if fault]
+        faults += faults_outside(outside)
     print("\n".join(faults), end="\n" if faults else "")
     asked = "asked for" if chosen.network else "not asked for"
-    print(f"links: {count} in {len(pages)} pages, {len(outside)} outside ({asked}), {len(faults)} broken")
+    print(f"links: {len(links)} in {len(pages)} pages, {len(outside)} outside ({asked}), {len(faults)} broken")
     return 1 if faults else 0
 
 
