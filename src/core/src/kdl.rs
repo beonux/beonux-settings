@@ -142,6 +142,14 @@ fn quoted(value: &str) -> String {
     out
 }
 
+/// Whether a sign only keeps others apart; with `lines`, also a line end and a semicolon.
+fn is_blank(c: char, lines: bool) -> bool {
+    match c {
+        '\n' | ';' => lines,
+        _ => c.is_whitespace() || c == '\u{feff}',
+    }
+}
+
 struct Reader {
     chars: Vec<char>,
     at: usize,
@@ -168,22 +176,24 @@ impl Reader {
     fn skip(&mut self, lines: bool) -> Result<(), String> {
         while let Some(c) = self.peek() {
             if self.starts("//") {
-                while self.peek().is_some_and(|c| c != '\n') {
-                    self.at += 1;
-                }
+                self.line_comment();
             } else if self.starts("/*") {
                 self.block_comment()?;
             } else if c == '\\' && !lines {
                 self.continued_line()?;
-            } else if (c.is_whitespace() || c == ';' || c == '\u{feff}')
-                && (lines || (c != '\n' && c != ';'))
-            {
+            } else if is_blank(c, lines) {
                 self.at += 1;
             } else {
                 break;
             }
         }
         Ok(())
+    }
+
+    fn line_comment(&mut self) {
+        while self.peek().is_some_and(|c| c != '\n') {
+            self.at += 1;
+        }
     }
 
     fn block_comment(&mut self) -> Result<(), String> {
@@ -257,25 +267,23 @@ impl Reader {
             let dropped = self.slashdash()?;
             match self.peek() {
                 None | Some('\n' | ';' | '}') => return Ok(node),
-                Some('{') => {
-                    let children = self.children(depth)?;
-                    if !dropped {
-                        node.children = children;
-                    }
-                }
+                Some('{') => self.children(&mut node, depth, dropped)?,
                 Some(_) => self.argument(&mut node, dropped)?,
             }
         }
     }
 
-    fn children(&mut self, depth: usize) -> Result<Vec<Node>, String> {
+    fn children(&mut self, node: &mut Node, depth: usize, dropped: bool) -> Result<(), String> {
         self.at += 1;
         let children = self.nodes(depth + 1)?;
         if self.peek() != Some('}') {
             return Err(self.error("a brace is not closed"));
         }
         self.at += 1;
-        Ok(children)
+        if !dropped {
+            node.children = children;
+        }
+        Ok(())
     }
 
     fn argument(&mut self, node: &mut Node, dropped: bool) -> Result<(), String> {

@@ -212,6 +212,33 @@ fn usable(keys: &str) -> bool {
     !last.is_empty() && (alone || held.split('+').any(|m| ["mod", "ctrl", "alt"].contains(&m)))
 }
 
+/// Whether an entry is for these keys.
+fn has_keys(node: &Node, keys: &str) -> bool {
+    plain(&node.name) == plain(keys)
+}
+
+/// The entry that takes from these keys what they did.
+fn idle(keys: &str) -> Node {
+    let nothing = Node::new(NOTHING[0], &NOTHING[1..]);
+    let mut node = Node::with(keys, &[], vec![nothing]);
+    // Without a title the list of shortcuts that niri shows leaves it out.
+    node.props
+        .push(("hotkey-overlay-title".into(), "null".into()));
+    node
+}
+
+/// The entries of our file without these keys. The old ones do nothing when the person's own file has them.
+fn without(main: &[Node], own: &[Node], old: &str, new: &str) -> Vec<Node> {
+    let mut kept: Vec<_> = binds(own)
+        .filter(|node| !has_keys(node, old) && !has_keys(node, new))
+        .cloned()
+        .collect();
+    if binds(main).any(|node| has_keys(node, old)) {
+        kept.push(idle(old));
+    }
+    kept
+}
+
 /// Give a shortcut other keys. `main` and `own` are the entries of the two files. Returns what our file holds then.
 pub fn change(main: &[Node], own: &[Node], old: &str, new: &str) -> Result<Vec<Node>, String> {
     if !usable(new) {
@@ -228,53 +255,50 @@ pub fn change(main: &[Node], own: &[Node], old: &str, new: &str) -> Result<Vec<N
         let name = other.name.as_deref().unwrap_or("Something else");
         return Err(format!("“{name}” uses these keys already."));
     }
-    let same = |node: &&Node, keys: &str| plain(&node.name) == plain(keys);
-    let mut kept: Vec<_> = binds(own)
-        .filter(|node| !same(node, old) && !same(node, new))
-        .cloned()
-        .collect();
-    if binds(main).any(|node| same(&node, old)) {
-        let nothing = Node::new(NOTHING[0], &NOTHING[1..]);
-        let mut node = Node::with(old, &[], vec![nothing]);
-        // Without a title the list of shortcuts that niri shows leaves it out.
-        node.props
-            .push(("hotkey-overlay-title".into(), "null".into()));
-        kept.push(node);
-    }
+    let mut kept = without(main, own, old, new);
     let node = Node {
         name: new.to_owned(),
         ..moved.node.clone()
     };
-    let first = binds(main).filter(|node| same(node, new)).last();
+    let first = binds(main).filter(|node| has_keys(node, new)).last();
     if first.is_none_or(|first| first.children != node.children) {
         kept.push(node);
     }
     Ok(vec![Node::with("binds", &[], kept)])
 }
 
+/// What a key is called, for those whose name in niri is not what stands on them.
+const KEYS: [(&str, &str); 14] = [
+    ("mod", "Super"),
+    ("super", "Super"),
+    ("return", "Enter"),
+    ("escape", "Escape"),
+    ("backspace", "Backspace"),
+    ("delete", "Delete"),
+    ("print", "Print Screen"),
+    ("bracketleft", "["),
+    ("bracketright", "]"),
+    ("backslash", "\\"),
+    ("minus", "-"),
+    ("equal", "="),
+    ("page_up", "Page Up"),
+    ("page_down", "Page Down"),
+];
+
+/// One key the way it is read out.
+fn word(part: &str) -> String {
+    let small = part.to_lowercase();
+    match KEYS.iter().find(|(key, _)| *key == small) {
+        Some((_, name)) => (*name).to_owned(),
+        None if small.chars().count() == 1 => small.to_uppercase(),
+        None => part.to_owned(),
+    }
+}
+
 /// Keys the way they are read out: "Super + Shift + H".
 pub fn shown(keys: &str) -> String {
-    let word = |part: &str| match part.to_lowercase().as_str() {
-        "mod" | "super" => "Super".to_owned(),
-        "return" => "Enter".to_owned(),
-        "escape" => "Escape".to_owned(),
-        "backspace" => "Backspace".to_owned(),
-        "delete" => "Delete".to_owned(),
-        "print" => "Print Screen".to_owned(),
-        "bracketleft" => "[".to_owned(),
-        "bracketright" => "]".to_owned(),
-        "backslash" => "\\".to_owned(),
-        "minus" => "-".to_owned(),
-        "equal" => "=".to_owned(),
-        "page_up" => "Page Up".to_owned(),
-        "page_down" => "Page Down".to_owned(),
-        one if one.chars().count() == 1 => one.to_uppercase(),
-        _ => part.to_owned(),
-    };
-    keys.split('+')
-        .map(|part| say(&word(part)))
-        .collect::<Vec<_>>()
-        .join(" + ")
+    let words: Vec<_> = keys.split('+').map(|part| say(&word(part))).collect();
+    words.join(" + ")
 }
 
 #[cfg(test)]

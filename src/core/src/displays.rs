@@ -71,39 +71,58 @@ fn read_mode(value: &Value) -> Option<Mode> {
     })
 }
 
+/// What stays the same on another socket. A display that does not say what it is has only its socket.
+fn identity(connector: &str, make: &str, model: &str, serial: &str) -> String {
+    if make == "Unknown" && model == "Unknown" {
+        connector.to_owned()
+    } else {
+        format!("{make} {model} {serial}")
+    }
+}
+
+/// The name to show.
+fn title(connector: &str, model: &str) -> String {
+    if connector.starts_with("eDP") {
+        "Built-in display".to_owned()
+    } else if model == "Unknown" {
+        connector.to_owned()
+    } else {
+        model.to_owned()
+    }
+}
+
+/// The place of the current mode among all of them.
+fn current(value: &Value, modes: &[Mode]) -> Option<usize> {
+    let place = count(value.get("current_mode"))? as usize;
+    (place < modes.len()).then_some(place)
+}
+
+/// How much larger everything is drawn.
+fn scale(logical: &Value) -> Option<f64> {
+    logical.get("scale")?.number()
+}
+
+/// How it is turned, as a place in [`TURNS`].
+fn turn(logical: &Value) -> Option<usize> {
+    let turn = logical.get("transform").and_then(Value::text);
+    TURNS.iter().position(|(name, _, _)| Some(*name) == turn)
+}
+
 fn read_display(value: &Value) -> Option<Display> {
     let text = |key| value.get(key).and_then(Value::text);
     let connector = text("name")?.to_owned();
     let (make, model) = (text("make")?, text("model")?);
     let serial = text("serial").unwrap_or("Unknown");
-    let known = make != "Unknown" || model != "Unknown";
     let modes: Option<Vec<_>> = value.get("modes")?.items().iter().map(read_mode).collect();
     let modes = modes?;
     let logical = value.get("logical").filter(|l| **l != Value::Null);
     let at = |key| whole(logical.and_then(|l| l.get(key))).unwrap_or(0);
-    let turn = logical.and_then(|l| l.get("transform")?.text());
     Some(Display {
-        identity: if known {
-            format!("{make} {model} {serial}")
-        } else {
-            connector.clone()
-        },
-        title: if connector.starts_with("eDP") {
-            "Built-in display".to_owned()
-        } else if model == "Unknown" {
-            connector.clone()
-        } else {
-            model.to_owned()
-        },
-        mode: count(value.get("current_mode"))
-            .map(|i| i as usize)
-            .filter(|&i| i < modes.len()),
-        scale: logical
-            .and_then(|l| l.get("scale")?.number())
-            .unwrap_or(1.0),
-        turn: turn
-            .and_then(|t| TURNS.iter().position(|(n, _, _)| *n == t))
-            .unwrap_or(0),
+        identity: identity(&connector, make, model, serial),
+        title: title(&connector, model),
+        mode: current(value, &modes),
+        scale: logical.and_then(scale).unwrap_or(1.0),
+        turn: logical.and_then(turn).unwrap_or(0),
         position: (at("x"), at("y")),
         connector,
         modes,
@@ -194,6 +213,18 @@ impl Display {
         })
     }
 
+    /// The four places beside it for a display of this size. None when it is off.
+    fn sides(&self, width: i64, height: i64) -> Option<[(&'static str, (i64, i64)); 4]> {
+        let (wide, high) = self.room()?;
+        let (x, y) = self.position;
+        Some([
+            ("Left of", (x - width, y)),
+            ("Right of", (x + wide, y)),
+            ("Above", (x, y - height)),
+            ("Below", (x, y + high)),
+        ])
+    }
+
     fn covers(&self, other: &Display) -> bool {
         let (Some(a), Some(b)) = (self.room(), other.room()) else {
             return false;
@@ -211,16 +242,7 @@ pub fn places(all: &[Display], which: usize) -> Vec<(String, (i64, i64))> {
     let others = || all.iter().enumerate().filter(|(i, _)| *i != which);
     let mut found = Vec::new();
     for (_, other) in others() {
-        let Some((wide, high)) = other.room() else {
-            continue;
-        };
-        let (x, y) = other.position;
-        for (side, position) in [
-            ("Left of", (x - width, y)),
-            ("Right of", (x + wide, y)),
-            ("Above", (x, y - height)),
-            ("Below", (x, y + high)),
-        ] {
+        for (side, position) in other.sides(width, height).into_iter().flatten() {
             let there = Display {
                 position,
                 ..all[which].clone()
