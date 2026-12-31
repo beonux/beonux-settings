@@ -19,7 +19,7 @@ Open **System Settings** from the launcher, or with a click on your name. On the
 | Notifications, Sound, Focus, Screen time | What may interrupt you |
 | Lock screen, Privacy & security, Users | Who gets in, and what apps may do |
 | Passkeys <!-- not yet --> | The passkeys that this computer keeps |
-| Tools for agents <!-- not yet --> | What the tools of an agent may do, and what they did |
+| Tools for agents | What the tools of an agent may do, and what they did |
 | Keyboard, Mouse & touchpad, Printers | Devices |
 | Beonux AI, Apps, Plugins, Windows | Extras |
 
@@ -51,9 +51,9 @@ A page that your computer cannot use yet is not shown. `beonux-system-settings p
 - Two screens side by side share one row of windows. Turn off **One row across both screens** in Displays, and each has its own row.
 - A new place or size of a display asks whether to keep it. Without an answer it goes back after 15 seconds.
 
-## Tools for agents <!-- not yet -->
+## Tools for agents
 
-Agents such as Claude Code can use tools of other programs. Beonux locks each program in, and asks you before a tool is used.
+An AI agent can use the tools of other programs. Beonux locks each program in, and asks you before a tool is used.
 
 The page has two lists for each program. The first one says which folders it may see or change, and whether it may use the internet. Each of its tools has a choice: **Ask me**, **Allow** or **Refuse**. A new choice counts for the next use, also while the agent works.
 
@@ -77,7 +77,7 @@ Tab goes to every control. The arrow keys go through the pages and the wallpaper
 
 ## From a terminal
 
-`beonux-system-settings wallpaper` opens a page. `beonux-system-settings --help` lists the rest, and `man beonux-system-settings` explains it.
+`beonux-system-settings wallpaper` opens a page. `beonux-system-settings --help` lists the rest.
 
 ## Where your choices are
 
@@ -97,8 +97,8 @@ Copy the folder to keep it. If you delete it, those settings start again from th
 | "Nothing was changed." | The question for the password was closed |
 | "This needs an administrator." | Sign in with an account that is an administrator, or ask one |
 | "Answer the question for the password first." | Another question is still open, perhaps behind a window |
-| "The protection for tools is not on this computer." <!-- not yet --> | The program that locks tools in comes with Beonux. Another Linux does not have it |
-| "This tool has changed meanwhile." <!-- not yet --> | Its program offers another tool of that name now. Look at the page again, and choose again |
+| "The protection for tools is not on this computer." | The program that locks tools in comes with Beonux. Another Linux does not have it |
+| "This tool has changed meanwhile." | Its program offers another tool of that name now. Look at the page again, and choose again |
 | A page is almost empty | You are on another desktop, or the service for it is not installed |
 
 Anything else: [report it](https://github.com/beonux/beonux-settings/issues).
