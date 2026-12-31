@@ -1,0 +1,20 @@
+#compdef beonux-system-settings
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# The program names its pages itself, so a new one needs no change here.
+local -a pages=(${(f)"$(beonux-system-settings pages 2> /dev/null)"})
+local -a commands=(
+    'pages:Print the name of each page'
+    'catalogue:Print every setting'
+    'check:Look for a setting without a control'
+    'size:Print the size of the window'
+    'guard:Put a display back'
+    'desktop-stopped:Offer help when the desktop does not start'
+)
+_arguments \
+    '-h[Show the help]' \
+    '--help[Show the help]' \
+    '-V[Show the version]' \
+    '--version[Show the version]' \
+    '1:page:{_describe page pages; _describe command commands}' \
+    && return 0

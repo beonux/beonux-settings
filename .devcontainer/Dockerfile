@@ -3,7 +3,7 @@
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends \
-        build-essential ca-certificates git groff libgtk-4-dev make pkg-config python3 rustup shellcheck xauth xvfb
+        build-essential ca-certificates fish git groff libgtk-4-dev make pkg-config python3 rustup shellcheck xauth xvfb zsh
 USER ubuntu
 ENV PATH=/home/ubuntu/.cargo/bin:$PATH
 RUN rustup toolchain install stable --profile minimal --component rustfmt,clippy,llvm-tools \

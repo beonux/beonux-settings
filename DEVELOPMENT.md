@@ -15,7 +15,7 @@
 | `make fuzz` | Sends random bytes to the core | cargo-fuzz, nightly Rust |
 | `make lean` | Checks the proofs | the Lean that `proofs/lean-toolchain` names |
 
-`.devcontainer/` has all of this but Lean, nightly Rust and beonux-core.
+`.devcontainer/` has all of this but Lean, nightly Rust and beonux-core. A job on GitHub builds it from nothing and runs `make test` in it.
 
 ## Where things are
 

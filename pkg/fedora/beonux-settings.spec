@@ -47,6 +47,9 @@ make install PREFIX=%{_prefix} DESTDIR=%{buildroot}
 %{_prefix}/libexec/beonux-share-choice
 %{_datadir}/applications/org.beonux.Settings.desktop
 %{_datadir}/polkit-1/actions/org.beonux.settings.policy
+%{_datadir}/bash-completion/completions/beonux-system-settings
+%{_datadir}/fish/vendor_completions.d/beonux-system-settings.fish
+%{_datadir}/zsh/site-functions/_beonux-system-settings
 %{_mandir}/man1/beonux-system-settings.1*
 
 %changelog

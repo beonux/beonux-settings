@@ -23,6 +23,9 @@ check:
 	@echo "[check] beonux-settings checks passed."
 
 test: check
+	@test -d "$(BEONUX_CORE)/mkosi.extra" || { \
+		echo "make test needs the files of the image: git clone https://github.com/beonux/beonux-core $(BEONUX_CORE)" >&2; \
+		echo "or name the folder of your copy: make test BEONUX_CORE=/the/folder" >&2; exit 1; }
 	@python3 -m unittest discover -s tests -v
 	@echo "[test] beonux-settings tests passed."
 
@@ -62,6 +65,9 @@ install:
 	@install -Dm0644 usr/share/polkit-1/actions/org.beonux.settings.policy "$(SHARE)/polkit-1/actions/org.beonux.settings.policy"
 	@sed -i 's|>/usr/libexec/beonux-settings-helper<|>$(HELPER)<|' "$(SHARE)/polkit-1/actions/org.beonux.settings.policy"
 	@install -Dm0644 man/beonux-system-settings.1 "$(SHARE)/man/man1/beonux-system-settings.1"
+	@install -Dm0644 completions/beonux-system-settings.bash "$(SHARE)/bash-completion/completions/beonux-system-settings"
+	@install -Dm0644 completions/beonux-system-settings.fish "$(SHARE)/fish/vendor_completions.d/beonux-system-settings.fish"
+	@install -Dm0644 completions/_beonux-system-settings "$(SHARE)/zsh/site-functions/_beonux-system-settings"
 	@install -Dm0644 -t "$(SHARE)/licenses/beonux-settings" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
 
 # The image builds and installs in one step.
@@ -73,6 +79,9 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/libexec/beonux-share-choice" \
 		"$(SHARE)/applications/org.beonux.Settings.desktop" \
 		"$(SHARE)/polkit-1/actions/org.beonux.settings.policy" \
+		"$(SHARE)/bash-completion/completions/beonux-system-settings" \
+		"$(SHARE)/fish/vendor_completions.d/beonux-system-settings.fish" \
+		"$(SHARE)/zsh/site-functions/_beonux-system-settings" \
 		"$(SHARE)/man/man1/beonux-system-settings.1" \
 		"$(SHARE)/licenses/beonux-settings/MIT.txt" "$(SHARE)/licenses/beonux-settings/Apache-2.0.txt"
 	@[ ! -d "$(SHARE)/licenses/beonux-settings" ] || rmdir --ignore-fail-on-non-empty "$(SHARE)/licenses/beonux-settings"
@@ -85,6 +94,7 @@ verify-prefix:
 	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage $(PREFIX)
 	@python3 -I scripts/check_manual.py man/beonux-system-settings.1 target/stage$(PREFIX)/bin/beonux-system-settings
+	@python3 -I scripts/check_completions.py target/stage$(PREFIX)/bin/beonux-system-settings
 	@$(MAKE) --no-print-directory uninstall DESTDIR="$(CURDIR)/target/stage"
 	@test -z "$$(find target/stage -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }
 

@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- bash, fish and zsh offer the pages, commands and options on Tab.
+- `make test` says what to do when the files of the image are not there. CI reads them at one commit that somebody has chosen.
+- [VERIFYING.md](docs/VERIFYING.md) shows how to check a signature, with the keys in `KEYS.asc`. A job builds the development container from nothing and runs every test in it.
 - The list of parts of a release names every crate in it. It named files of the source.
 - Gone: a table of texts in six languages, a report about the repository and two proofs that were not about this app. No part of the app used them.
 - Only one window asks for the password at a time. A second click on a switch such as Private lookups opened a second one.

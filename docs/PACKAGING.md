@@ -22,15 +22,7 @@ The built files need the GTK and the C library of the system that built them, Ub
 
 ## Check where it comes from
 
-The tag is signed with the owner's key. The keys that count are those of [the owner's account on GitHub](https://github.com/sebastienrousseau.keys).
-
-```sh
-git tag -v v0.0.1
-sha256sum -c SHA256SUMS
-gh attestation verify beonux-settings-0.0.1.tar.gz --repo beonux/beonux-settings
-```
-
-The last line asks GitHub whether our release workflow built the file.
+The owner's signature, the checksums and the build on GitHub can each be checked: [VERIFYING.md](VERIFYING.md) shows how, and [KEYS.asc](../KEYS.asc) has the keys.
 
 ## Licence
 
@@ -67,6 +59,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 | `/usr/share/polkit-1/actions/org.beonux.settings.policy` | Who may do what, and the questions in English and French |
 | `/usr/share/applications/org.beonux.Settings.desktop` | The entry in the menu |
 | `/usr/share/man/man1/beonux-system-settings.1` | The manual page |
+| `/usr/share/bash-completion/completions/`, `/usr/share/fish/vendor_completions.d/`, `/usr/share/zsh/site-functions/` | What each shell offers on Tab |
 | `/usr/share/licenses/beonux-settings/` | The licences |
 
 `make verify-install` compares an installation with this list, and looks that `make uninstall` leaves nothing behind.

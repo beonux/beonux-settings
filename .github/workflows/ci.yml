@@ -22,11 +22,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The tests hold the pages to the settings files of the image. The branches of the family have the same names.
+      # The tests hold the pages to the settings files of the image, at a commit that somebody has read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: beonux/beonux-core
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: bfa5e3d3ad590646598e81f1f82f48787974b4f8 # night/2026-12-31
           path: build/beonux-core
           persist-credentials: false
       - name: Check README structure and links
@@ -50,7 +50,7 @@ jobs:
       - name: Install the GTK 4 files for developers
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends groff libgtk-4-dev
+          sudo apt-get install -y --no-install-recommends fish groff libgtk-4-dev zsh
       - name: Lint and test
         run: make app-check
       - name: Install under two prefixes, compare the manual page, and take it away again

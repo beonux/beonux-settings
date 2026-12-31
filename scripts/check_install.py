@@ -25,6 +25,9 @@ WANTED = {
     "share/licenses/beonux-settings/Apache-2.0.txt",
     "share/licenses/beonux-settings/MIT.txt",
     "share/man/man1/beonux-system-settings.1",
+    "share/bash-completion/completions/beonux-system-settings",
+    "share/fish/vendor_completions.d/beonux-system-settings.fish",
+    "share/zsh/site-functions/_beonux-system-settings",
 }
 
 
