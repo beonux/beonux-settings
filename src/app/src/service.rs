@@ -106,7 +106,10 @@ fn again<T: Send + 'static>(
 
 /// Run a program and return what it wrote. The error is what it complained about.
 pub fn run<S: AsRef<std::ffi::OsStr>>(program: &str, words: &[S]) -> Result<String, String> {
-    let output = Command::new(program).args(words).output();
+    let mut command = Command::new(program);
+    command.args(words);
+    crate::portal::give_back(&mut command);
+    let output = command.output();
     answer(output.map_err(|_| format!("{program} is not on this computer."))?)
 }
 

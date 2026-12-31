@@ -244,7 +244,7 @@ pub fn texts(body: &Body, files: &[PathBuf]) {
 
 /// Open a website in the browser.
 pub fn open(backend: &Rc<Backend>, address: &str) {
-    let done = gio::AppInfo::launch_default_for_uri(address, gio::AppLaunchContext::NONE);
+    let done = gio::AppInfo::launch_default_for_uri(address, Some(&crate::portal::context()));
     backend.tell(done.map_err(|_| "No app could open the website.".to_owned()));
 }
 

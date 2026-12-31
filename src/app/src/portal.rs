@@ -18,7 +18,7 @@ use gtk::{gio, glib};
 pub const PATIENCE: Duration = Duration::from_secs(1);
 /// Where GTK looks for what it should leave out.
 const GDK: &str = "GDK_DEBUG";
-/// What stood there before. The terminal gives it back to its programs.
+/// What stood there before, for the programs that we start.
 const BEFORE: &str = "BEONUX_GDK_DEBUG";
 
 /// Asks a service of the desktop.
@@ -85,4 +85,49 @@ pub fn pass_by(app: &str, words: &[OsString]) {
     // It only comes back when that did not work. Then GTK waits, as it always did.
     let error = again.exec();
     eprintln!("beonux-system-settings: {error}");
+}
+
+/// What a program that we start should find in `GDK_DEBUG` when we go without portals: a value, or nothing.
+fn for_others(before: Option<OsString>) -> Option<Option<OsString>> {
+    before.map(|before| Some(before).filter(|before| !before.is_empty()))
+}
+
+/// Programs that we start use the portals as they would without us.
+pub fn give_back(command: &mut Command) {
+    let Some(before) = for_others(env::var_os(BEFORE)) else {
+        return;
+    };
+    command.env_remove(BEFORE);
+    match before {
+        Some(before) => command.env(GDK, before),
+        None => command.env_remove(GDK),
+    };
+}
+
+/// The same for an app that the desktop chooses, such as the browser for an address.
+pub fn context() -> gio::AppLaunchContext {
+    let context = gio::AppLaunchContext::new();
+    if let Some(before) = for_others(env::var_os(BEFORE)) {
+        context.unsetenv(BEFORE);
+        match before {
+            Some(before) => context.setenv(GDK, before),
+            None => context.unsetenv(GDK),
+        }
+    }
+    context
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn others_get_what_stood_there_before() {
+        assert_eq!(for_others(None), None);
+        assert_eq!(for_others(Some("".into())), Some(None));
+        assert_eq!(
+            for_others(Some("events".into())),
+            Some(Some("events".into()))
+        );
+    }
 }
