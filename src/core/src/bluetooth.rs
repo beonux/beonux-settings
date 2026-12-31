@@ -65,22 +65,27 @@ pub fn read(state: &Value) -> Bluetooth {
 impl Device {
     /// What is said below its name.
     pub fn about(&self) -> String {
-        let kind = match self.kind.as_str() {
-            "audio-headset" | "audio-headphones" => "Headphones",
-            "audio-card" => "Speaker",
-            "input-keyboard" => "Keyboard",
-            "input-mouse" => "Mouse",
-            "input-gaming" => "Game controller",
-            "phone" => "Phone",
-            "computer" => "Computer",
-            _ => "Device",
-        };
+        let kind = called(&self.kind);
         let state = match (self.connected, self.paired) {
             (true, _) => "connected",
             (_, true) => "not connected",
             _ => "ready to pair",
         };
         format!("{kind}, {state}")
+    }
+}
+
+/// What people call a device of this kind.
+fn called(kind: &str) -> &'static str {
+    match kind {
+        "audio-headset" | "audio-headphones" => "Headphones",
+        "audio-card" => "Speaker",
+        "input-keyboard" => "Keyboard",
+        "input-mouse" => "Mouse",
+        "input-gaming" => "Game controller",
+        "phone" => "Phone",
+        "computer" => "Computer",
+        _ => "Device",
     }
 }
 

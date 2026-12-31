@@ -174,6 +174,23 @@ pub fn network(said: &str) -> Vec<Near> {
     all
 }
 
+/// One of the details that a printer says of itself. Empty when it does not say it.
+fn told<'a>(details: &'a str, key: &str) -> &'a str {
+    let all = details.trim_matches('"').split("\" \"");
+    let found = all
+        .filter_map(|d| d.split_once('='))
+        .find(|(k, _)| *k == key);
+    found.map(|(_, value)| value).unwrap_or_default()
+}
+
+/// Where a printer listens, or the usual place. None when there are signs in it that no address should have.
+fn path(said: &str) -> Option<&str> {
+    let path = said.trim_start_matches('/');
+    let safe = |c: char| c.is_ascii_alphanumeric() || "/._-".contains(c);
+    let path = if path.is_empty() { "ipp/print" } else { path };
+    path.chars().all(safe).then_some(path)
+}
+
 fn announced(line: &str) -> Option<Near> {
     let parts: Vec<_> = line.splitn(10, ';').collect();
     let &["=", _, "IPv4", name, kind, _, _, address, port, details] = parts.as_slice() else {
@@ -186,21 +203,12 @@ fn announced(line: &str) -> Option<Near> {
     };
     let address: std::net::Ipv4Addr = address.parse().ok()?;
     let port: u16 = port.parse().ok()?;
-    let detail = |key: &str| {
-        let all = details.trim_matches('"').split("\" \"");
-        let found = all
-            .filter_map(|d| d.split_once('='))
-            .find(|(k, _)| *k == key);
-        found.map(|(_, value)| value).unwrap_or_default()
-    };
-    let path = detail("rp").trim_start_matches('/');
-    let safe = |c: char| c.is_ascii_alphanumeric() || "/._-".contains(c);
-    let path = if path.is_empty() { "ipp/print" } else { path };
-    let formats = detail("pdl").to_lowercase();
+    let path = path(told(details, "rp"))?;
+    let formats = told(details, "pdl").to_lowercase();
     let own = ["image/urf", "image/pwg-raster", "application/pdf"];
-    path.chars().all(safe).then(|| Near {
+    Some(Near {
         name: unescape(name),
-        place: detail("note").to_owned(),
+        place: told(details, "note").to_owned(),
         uri: format!("{scheme}://{address}:{port}/{path}"),
         cable: false,
         ready: own.iter().any(|format| formats.contains(format)),
@@ -311,16 +319,18 @@ const SHARP: u32 = 600;
 /// `said` is what the print service knows about the printer, its PPD file. "Normal" is only 300 dots to an inch
 /// on some printers. "High" costs time and ink, so it is taken for those alone.
 pub fn sharpen(queue: &str, said: &str) -> Option<[String; 4]> {
-    let dots = |quality: &str| -> Option<u32> {
-        let start = format!("*cupsPrintQuality {quality}: ");
-        let line = said.lines().find_map(|line| line.strip_prefix(&start))?;
-        let (_, size) = line.split_once("HWResolution[")?;
-        let (size, _) = size.split_once(']')?;
-        size.split(' ').filter_map(|dots| dots.parse().ok()).min()
-    };
-    let (normal, high) = (dots("Normal")?, dots("High")?);
+    let (normal, high) = (dots(said, "Normal")?, dots(said, "High")?);
     (normal < SHARP && high > normal)
         .then(|| ["-p", queue, "-o", "cupsPrintQuality=High"].map(str::to_owned))
+}
+
+/// How many dots to an inch a quality has, the fewer of the two directions.
+fn dots(said: &str, quality: &str) -> Option<u32> {
+    let start = format!("*cupsPrintQuality {quality}: ");
+    let line = said.lines().find_map(|line| line.strip_prefix(&start))?;
+    let (_, size) = line.split_once("HWResolution[")?;
+    let (size, _) = size.split_once(']')?;
+    size.split(' ').filter_map(|dots| dots.parse().ok()).min()
 }
 
 /// Where a printer with this address may be reached, the encrypted way first.

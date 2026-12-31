@@ -55,34 +55,59 @@ fn number(text: &str) -> Result<u16, String> {
     text.parse().map_err(wrong)
 }
 
+/// One address with the length of its network. Without a length it is the address alone.
+fn network(text: &str) -> Option<String> {
+    let (address, length) = text
+        .split_once('/')
+        .map_or((text, None), |(a, l)| (a, Some(l)));
+    let address: IpAddr = address.parse().ok()?;
+    let most = if address.is_ipv4() { 32 } else { 128 };
+    let length = length.map_or(Some(most), |l| l.parse::<u8>().ok())?;
+    (length <= most).then(|| format!("{address}/{length}"))
+}
+
 /// Addresses with commas between them, each with the length of its network.
 fn networks(text: &str) -> Result<Vec<String>, String> {
-    let one = |part: &str| {
-        let (address, length) = part
-            .split_once('/')
-            .map_or((part, None), |(a, l)| (a, Some(l)));
-        let address: IpAddr = address.parse().ok()?;
-        let most = if address.is_ipv4() { 32 } else { 128 };
-        let length = length.map_or(Some(most), |l| l.parse::<u8>().ok())?;
-        (length <= most).then(|| format!("{address}/{length}"))
-    };
     let parts = text.split(',').map(str::trim).filter(|p| !p.is_empty());
     let wrong = |part| format!("“{part}” is not an address.");
-    parts.map(|p| one(p).ok_or_else(|| wrong(p))).collect()
+    parts.map(|p| network(p).ok_or_else(|| wrong(p))).collect()
+}
+
+/// The servers that know the names of computers. Names of networks may stand here too, and are left out.
+fn servers(text: &str) -> Vec<String> {
+    let all = text
+        .split(',')
+        .filter_map(|s| s.trim().parse::<IpAddr>().ok());
+    all.map(|a| a.to_string()).collect()
+}
+
+/// Keep a value that was read. A later one takes its place.
+fn keep<T>(place: &mut T, read: Result<T, String>) -> Result<(), String> {
+    *place = read?;
+    Ok(())
+}
+
+/// Add to a list what was read. The same name may stand in a file several times.
+fn add(list: &mut Vec<String>, read: Result<Vec<String>, String>) -> Result<(), String> {
+    list.extend(read?);
+    Ok(())
+}
+
+/// Whether this is a name, or an address of the newer kind in its brackets.
+fn is_host(text: &str) -> bool {
+    let letter = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
+    match text.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        Some(address) => address.parse::<std::net::Ipv6Addr>().is_ok(),
+        None => !text.is_empty() && text.chars().all(letter),
+    }
 }
 
 /// A name or an address, and a port.
 fn endpoint(text: &str) -> Result<String, String> {
     let wrong = || format!("“{text}” is not the address of a server.");
     let (host, port) = text.rsplit_once(':').ok_or_else(wrong)?;
-    let inside = host.strip_prefix('[').and_then(|h| h.strip_suffix(']'));
-    let letter = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
-    let good = match inside {
-        Some(address) => address.parse::<std::net::Ipv6Addr>().is_ok(),
-        None => !host.is_empty() && host.chars().all(letter),
-    };
     let port = port.parse::<u16>().ok().filter(|p| *p > 0);
-    port.filter(|_| good)
+    port.filter(|_| is_host(host))
         .map(|p| format!("{host}:{p}"))
         .ok_or_else(wrong)
 }
@@ -90,37 +115,37 @@ fn endpoint(text: &str) -> Result<String, String> {
 impl Tunnel {
     fn own(&mut self, name: &str, value: &str) -> Result<(), String> {
         match name {
-            "privatekey" => self.key = key(value)?,
-            "address" => self.addresses.extend(networks(value)?),
-            // Names of networks may stand here too. The servers are enough.
-            "dns" => {
-                let all = value
-                    .split(',')
-                    .filter_map(|s| s.trim().parse::<IpAddr>().ok());
-                self.servers.extend(all.map(|a| a.to_string()));
-            }
-            "mtu" => self.size = Some(number(value)?),
-            "listenport" => self.port = Some(number(value)?),
+            "privatekey" => keep(&mut self.key, key(value)),
+            "address" => add(&mut self.addresses, networks(value)),
+            "dns" => add(&mut self.servers, Ok(servers(value))),
+            "mtu" => keep(&mut self.size, number(value).map(Some)),
+            "listenport" => keep(&mut self.port, number(value).map(Some)),
             "preup" | "postup" | "predown" | "postdown" => {
-                return Err("It wants to run commands on this computer, so it is refused.".into());
+                Err("It wants to run commands on this computer, so it is refused.".into())
             }
-            _ => {}
+            _ => Ok(()),
         }
-        Ok(())
+    }
+
+    /// Whether nothing is missing that a tunnel needs.
+    fn is_complete(&self) -> bool {
+        let own = !self.key.is_empty() && !self.addresses.is_empty();
+        own && !self.peers.is_empty() && self.peers.iter().all(|p| !p.key.is_empty())
     }
 }
 
 impl Peer {
     fn own(&mut self, name: &str, value: &str) -> Result<(), String> {
         match name {
-            "publickey" => self.key = key(value)?,
-            "presharedkey" => self.shared = Some(key(value)?),
-            "allowedips" => self.allowed.extend(networks(value)?),
-            "endpoint" => self.endpoint = Some(endpoint(value)?),
-            "persistentkeepalive" if value != "off" => self.alive = Some(number(value)?),
-            _ => {}
+            "publickey" => keep(&mut self.key, key(value)),
+            "presharedkey" => keep(&mut self.shared, key(value).map(Some)),
+            "allowedips" => add(&mut self.allowed, networks(value)),
+            "endpoint" => keep(&mut self.endpoint, endpoint(value).map(Some)),
+            "persistentkeepalive" if value != "off" => {
+                keep(&mut self.alive, number(value).map(Some))
+            }
+            _ => Ok(()),
         }
-        Ok(())
     }
 }
 
@@ -147,9 +172,7 @@ pub fn read(text: &str) -> Result<Tunnel, String> {
             _ => {}
         }
     }
-    let whole = !tunnel.key.is_empty() && !tunnel.addresses.is_empty();
-    let peers = !tunnel.peers.is_empty() && tunnel.peers.iter().all(|p| !p.key.is_empty());
-    if whole && peers {
+    if tunnel.is_complete() {
         return Ok(tunnel);
     }
     Err("This is not a complete WireGuard file.".to_owned())

@@ -57,19 +57,25 @@ pub fn socket(named: Option<PathBuf>, folder: &Path) -> Option<PathBuf> {
     if named.as_ref().is_some_and(|path| path.exists()) {
         return named;
     }
-    let ours = |name: &str| {
-        ["dms", "danklinux"].iter().any(|id| {
-            let rest = name.strip_prefix(id).and_then(|r| r.strip_suffix(".sock"));
-            rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
-        })
-    };
     let entries = std::fs::read_dir(folder).ok()?.flatten();
     let paths = entries.map(|entry| entry.path());
     let mut found: Vec<_> = paths
-        .filter(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(ours))
+        .filter(|path| {
+            path.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(is_ours)
+        })
         .collect();
     found.sort();
     found.pop()
+}
+
+/// Whether a file with this name is a socket of the desktop.
+fn is_ours(name: &str) -> bool {
+    ["dms", "danklinux"].iter().any(|id| {
+        let rest = name.strip_prefix(id).and_then(|r| r.strip_suffix(".sock"));
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+    })
 }
 
 /// Ask the service, and wait for its answer no longer than this for each step.

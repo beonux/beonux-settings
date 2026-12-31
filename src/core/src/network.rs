@@ -107,12 +107,12 @@ pub fn read(state: &Value) -> Networks {
 impl Network {
     /// What is said below its name.
     pub fn about(&self) -> String {
-        let strength = match self.signal {
-            s if s >= 66.0 => "Strong signal",
-            s if s >= 33.0 => "Fair signal",
-            _ => "Weak signal",
-        };
-        let kind = match self {
+        format!("{}. {}", self.kind(), self.strength())
+    }
+
+    /// What a person needs to join it.
+    const fn kind(&self) -> &'static str {
+        match self {
             Self {
                 connected: true, ..
             } => "Connected",
@@ -122,8 +122,15 @@ impl Network {
             } => "Needs an account",
             Self { secured: true, .. } => "Needs a password",
             _ => "Open to everyone",
-        };
-        format!("{kind}. {strength}")
+        }
+    }
+
+    fn strength(&self) -> &'static str {
+        match self.signal {
+            s if s >= 66.0 => "Strong signal",
+            s if s >= 33.0 => "Fair signal",
+            _ => "Weak signal",
+        }
     }
 
     /// Whether a password must be asked for.
