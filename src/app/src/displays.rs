@@ -360,9 +360,11 @@ fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
     let title = gtk::Label::builder()
         .label(say("Keep these display settings?"))
         .css_classes(["title"])
+        .wrap(true)
         .build();
     let time = gtk::Label::builder()
         .label(say(&left(guard::SECONDS)))
+        .wrap(true)
         .build();
     let (buttons, back, keep) = question::buttons("Go back", "Keep");
     let parts: [&gtk::Widget; 3] = [title.upcast_ref(), time.upcast_ref(), buttons.upcast_ref()];

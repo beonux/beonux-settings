@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 
+use crate::across;
 use crate::widgets::{two_lines, weight, Body};
 
 /// What a button does.
@@ -141,7 +142,7 @@ impl Rows {
 
 fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Widget>) {
     let mut controls: Vec<gtk::Widget> = Vec::new();
-    let across = gtk::Box::builder().spacing(13).build();
+    let across = across::line(13);
     across.append(&two_lines(&line.name, &say(&line.about), "name"));
     for (word, press) in &line.buttons {
         let name = format!("{} {}", say(word), line.name);

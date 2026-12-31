@@ -117,3 +117,80 @@ pub fn faults() -> Vec<String> {
     }
     faults
 }
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use crate::question::{ask, Field, Question};
+    use crate::window::SMALL;
+    use beonux_settings_core::{cards, json::Value};
+    use gtk::prelude::*;
+
+    /// A quarter of 1280 pixels, less the gaps between the windows.
+    const QUARTER: i32 = 302;
+
+    /// By how much a page is too wide for a small window, and for the narrowest one that is not small.
+    fn too_wide(body: &Body) -> [i32; 2] {
+        let window = gtk::Window::builder().child(&body.all).build();
+        let least = [(true, QUARTER), (false, SMALL)].map(|(is_small, room)| {
+            body.make_small(is_small);
+            window.set_css_classes(if is_small {
+                &["beonux", "quarter"]
+            } else {
+                &["beonux"]
+            });
+            let (least, ..) = body.all.measure(gtk::Orientation::Horizontal, -1);
+            (least - room).max(0)
+        });
+        body.clear();
+        window.set_child(gtk::Widget::NONE);
+        window.destroy();
+        least
+    }
+
+    /// The least width of a card with every kind of field over a page.
+    fn least_card() -> i32 {
+        // No window: GTK falls over a field that has the keyboard in a window which nobody ever saw.
+        let over = gtk::Overlay::new();
+        over.set_css_classes(&["beonux", "quarter"]);
+        let question = Question {
+            title: "Add your fingerprint or security key".to_owned(),
+            about: "/a/folder/with/a/very/long/path/and/without/any/space/in/it".to_owned(),
+            fields: vec![
+                Field::Text("What it is called", String::new()),
+                Field::Secret("Password again"),
+                Field::One("Country", vec!["a long name of a place ".repeat(5)]),
+            ],
+            go: "Restart to finish",
+        };
+        ask(&over, question, |_| Ok(()));
+        let card = over.last_child().expect("the card lies over the page");
+        let (least, ..) = card.measure(gtk::Orientation::Horizontal, -1);
+        least
+    }
+
+    /// Called from the one test that has the screen.
+    pub fn every_page_fits_a_quarter_of_a_small_screen() {
+        crate::style::install();
+        let backend = Backend::new();
+        let mut wide = vec![("a card", [(least_card() - QUARTER).max(0), 0])];
+        for page in &PAGES {
+            let body = Body::new();
+            build(page, &backend, &body);
+            wide.push((page.id, too_wide(&body)));
+            // The same with every control of the shell, which does not run here.
+            let cards: Vec<_> = cards::all().filter(|card| card.page == page.id).collect();
+            let keys = cards.iter().flat_map(|card| card.entries);
+            let known = keys.map(|entry| (entry.key.to_owned(), Value::Null));
+            crate::shell::lay(
+                &cards,
+                Some(&Value::Object(known.collect())),
+                &backend,
+                &body,
+            );
+            wide.push((page.id, too_wide(&body)));
+        }
+        wide.retain(|(_, by)| *by != [0, 0]);
+        assert_eq!(wide, []);
+    }
+}

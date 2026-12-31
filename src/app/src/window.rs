@@ -28,6 +28,13 @@ const LIST: i32 = 233;
 /// Below this width the page would get less than 610, so it and the list take turns.
 const NARROW: i32 = LIST + 610;
 
+/// Below this width nothing is spent on empty sides. Every page fits into it with them, or a window that a person
+/// makes smaller would never get here.
+pub const SMALL: i32 = 520;
+
+/// Left and right of the name of the page.
+const HEAD: (i32, i32) = (55, 34);
+
 struct Window {
     window: gtk::ApplicationWindow,
     backend: Rc<Backend>,
@@ -40,6 +47,7 @@ struct Window {
     /// Where a narrow window shows what a search found.
     results: gtk::ScrolledWindow,
     main: gtk::Box,
+    head: gtk::Box,
     back: gtk::Button,
     title: gtk::Label,
     about: gtk::Label,
@@ -132,6 +140,8 @@ impl Window {
         let label = |class| {
             gtk::Label::builder()
                 .xalign(0.0)
+                .wrap(true)
+                .wrap_mode(gtk::pango::WrapMode::WordChar)
                 .css_classes([class])
                 .build()
         };
@@ -141,6 +151,7 @@ impl Window {
             side: gtk::Box::new(gtk::Orientation::Vertical, 13),
             account: account(),
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
+            head: gtk::Box::new(gtk::Orientation::Horizontal, 13),
             back: beonux_look::button::round("go-previous-symbolic", &say("Back to the list")),
             title: label("page-name"),
             about: label("quiet"),
@@ -181,16 +192,12 @@ impl Window {
             .build();
         names.append(&self.title);
         names.append(&self.about);
-        let head = gtk::Box::builder()
-            .spacing(13)
-            .height_request(89)
-            .margin_start(55)
-            .margin_end(34)
-            .build();
-        head.append(&self.back);
-        head.append(&names);
+        self.head.set_height_request(89);
+        self.head.append(&self.back);
+        self.head.append(&names);
+        self.make_small(false);
         self.main
-            .append(&gtk::WindowHandle::builder().child(&head).build());
+            .append(&gtk::WindowHandle::builder().child(&self.head).build());
         self.scroll.set_focusable(true);
         self.scroll.set_child(Some(&self.body.all));
         self.main.append(&self.scroll);
@@ -298,8 +305,21 @@ impl Window {
         });
     }
 
+    fn make_small(&self, is_small: bool) {
+        let (start, end) = if is_small { (13, 13) } else { HEAD };
+        self.head.set_margin_start(start);
+        self.head.set_margin_end(end);
+        self.body.make_small(is_small);
+        if is_small {
+            self.window.add_css_class("quarter");
+        } else {
+            self.window.remove_css_class("quarter");
+        }
+    }
+
     /// Divide the width, or let the list and the page take turns.
     fn fit(self: &Rc<Self>, width: i32) {
+        self.make_small(width < SMALL);
         let narrow = width < NARROW;
         if !narrow {
             self.side.set_width_request(LIST);

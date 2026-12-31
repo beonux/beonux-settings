@@ -11,6 +11,7 @@ use beonux_settings_core::versions::{self, Versions};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::across;
 use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
@@ -57,12 +58,14 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
 fn about(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("This computer", "Its name, and what is in it");
     let name = glib::host_name().to_string();
-    let label = gtk::Label::new(Some(&name));
+    // A name can have 63 letters without a space.
+    let label = gtk::Label::builder().label(&name).wrap(true);
+    let label = label.wrap_mode(gtk::pango::WrapMode::WordChar).build();
     let edit = gtk::Button::builder()
         .label(say("Change"))
         .css_classes(["plain"])
         .build();
-    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    let both = across::flow(13);
     both.append(&label);
     both.append(&edit);
     body.row(&group, "Computer name", &both);
@@ -122,7 +125,7 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Updates", "Beonux looks for them by itself");
     let said = gtk::Label::builder().xalign(1.0).build();
     let button = gtk::Button::builder().css_classes(["plain"]).build();
-    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    let both = across::flow(13);
     both.append(&said);
     both.append(&button);
     body.row(&group, "Software update", &both);
@@ -171,7 +174,7 @@ fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
         .max_width_chars(34)
         .build();
     let button = plain("");
-    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    let both = across::flow(13);
     both.append(&said);
     both.append(&button);
     body.row(group, "Your version", &both);

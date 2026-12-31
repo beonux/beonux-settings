@@ -6,6 +6,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
+use crate::across;
 use crate::widgets::weight;
 
 /// Something to fill in.
@@ -41,8 +42,15 @@ pub fn cover(over: &gtk::Overlay, parts: &[&gtk::Widget]) -> gtk::Box {
         .css_classes(["question"])
         .accessible_role(gtk::AccessibleRole::AlertDialog)
         .build();
-    for part in parts {
-        card.append(*part);
+    // What is asked scrolls in a low window. The buttons, which come last, are always there.
+    if let Some((buttons, asked)) = parts.split_last() {
+        let all = gtk::Box::new(gtk::Orientation::Vertical, 21);
+        asked.iter().for_each(|part| all.append(*part));
+        let scroll = gtk::ScrolledWindow::builder().child(&all);
+        let scroll = scroll.hscrollbar_policy(gtk::PolicyType::Never);
+        let scroll = scroll.propagate_natural_width(true);
+        card.append(&scroll.propagate_natural_height(true).build());
+        card.append(*buttons);
     }
     let veil = gtk::Box::builder().css_classes(["veil"]).build();
     veil.append(&card);
@@ -108,10 +116,8 @@ pub fn buttons(back: &str, go: &str) -> (gtk::Box, gtk::Button, gtk::Button) {
         button.css_classes([class]).build()
     };
     let (back, go) = (button(back, "plain"), button(go, weight(go, "main")));
-    let both = gtk::Box::builder()
-        .spacing(13)
-        .halign(gtk::Align::Center)
-        .build();
+    let both = across::flow(13);
+    both.set_halign(gtk::Align::Center);
     let (first, last) = if takes_away(&go) {
         (&go, &back)
     } else {
@@ -156,7 +162,8 @@ fn show(field: &Field) -> (&'static str, Shown) {
 
 fn label(text: &str, class: &str) -> gtk::Label {
     let label = gtk::Label::builder().label(say(text)).css_classes([class]);
-    label.wrap(true).max_width_chars(44).build()
+    let label = label.wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar);
+    label.max_width_chars(44).build()
 }
 
 /// Ask. `done` gets what was filled in, and keeps the question open by returning a reason.
@@ -166,12 +173,16 @@ pub fn ask(
     done: impl Fn(&[String]) -> Result<(), String> + 'static,
 ) {
     let form = gtk::Box::new(gtk::Orientation::Vertical, 13);
-    form.set_width_request(377);
+    form.add_css_class("form");
     let mut readers = Vec::new();
     let mut first = None;
     for field in &question.fields {
         let (name, (widget, read)) = show(field);
-        let above = gtk::Label::builder().label(say(name)).xalign(0.0).build();
+        let above = gtk::Label::builder()
+            .label(say(name))
+            .xalign(0.0)
+            .wrap(true)
+            .build();
         widget.update_property(&[gtk::accessible::Property::Label(&say(name))]);
         let both = gtk::Box::new(gtk::Orientation::Vertical, 5);
         both.append(&above);

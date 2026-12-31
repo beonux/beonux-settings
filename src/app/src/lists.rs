@@ -10,6 +10,8 @@ pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> g
     let list = gtk::DropDown::from_strings(names);
     if names.len() > 12 {
         with_search(&list);
+    } else {
+        with_rows(&list);
     }
     list.set_selected(chosen);
     list.connect_selected_notify(move |l| changed(l.selected() as usize));
@@ -26,8 +28,7 @@ pub fn with_search(list: &gtk::DropDown) {
     list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
     list.set_enable_search(true);
     // GTK would show what is searched, which is the name twice.
-    list.set_factory(Some(&rows(None)));
-    list.set_list_factory(Some(&rows(Some(list))));
+    with_rows(list);
     let Some(panel) = within::<gtk::Popover>(list.upcast_ref()) else {
         return;
     };
@@ -57,6 +58,12 @@ pub fn with_search(list: &gtk::DropDown) {
             panel.popdown();
         }
     });
+}
+
+/// The open list shows each name whole. The closed one shortens the chosen name in a small window.
+fn with_rows(list: &gtk::DropDown) {
+    list.set_factory(Some(&rows(None)));
+    list.set_list_factory(Some(&rows(Some(list))));
 }
 
 /// Where the marked hit stands among all choices. Without a mark it is the first hit.
@@ -113,6 +120,9 @@ fn rows(list: Option<&gtk::DropDown>) -> gtk::SignalListItemFactory {
         row.property_expression("item")
             .chain_property::<gtk::StringObject>("string")
             .bind(&name, "label", gtk::Widget::NONE);
+        if list.is_none() {
+            name.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        }
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.append(&name);
         if let Some(list) = list.as_ref().and_then(glib::WeakRef::upgrade) {

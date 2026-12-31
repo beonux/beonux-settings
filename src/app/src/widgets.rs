@@ -1,5 +1,6 @@
 //! The parts every page is built from.
 
+use crate::across;
 pub use crate::lists::list;
 use beonux_settings_core::texts::say;
 use std::cell::{Cell, RefCell};
@@ -88,6 +89,8 @@ pub fn two_lines(name: &str, about: &str, class: &str) -> gtk::Box {
             .label(text)
             .xalign(0.0)
             .wrap(true)
+            // The name of a network or a folder can be one long word.
+            .wrap_mode(gtk::pango::WrapMode::WordChar)
             .css_classes([class])
             .build();
         label.set_visible(!text.is_empty());
@@ -95,6 +98,9 @@ pub fn two_lines(name: &str, about: &str, class: &str) -> gtk::Box {
     }
     both
 }
+
+/// Left and right of a page.
+const SIDES: i32 = 34;
 
 /// What is done when a person leaves a page.
 type Leave = Box<dyn FnOnce()>;
@@ -114,8 +120,8 @@ impl Body {
         let all = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(21)
-            .margin_start(34)
-            .margin_end(34)
+            .margin_start(SIDES)
+            .margin_end(SIDES)
             .margin_bottom(34)
             .build();
         Self {
@@ -193,6 +199,13 @@ impl Body {
         list
     }
 
+    /// Keep more of a small window for what is on the page.
+    pub fn make_small(&self, is_small: bool) {
+        let sides = if is_small { 13 } else { SIDES };
+        self.all.set_margin_start(sides);
+        self.all.set_margin_end(sides);
+    }
+
     /// Add a setting to a group. Its name and description come from the catalogue.
     pub fn row(&self, list: &gtk::ListBox, title: &str, control: &impl IsA<gtk::Widget>) {
         let Some(setting) = pages::settings().find(|s| s.title == title) else {
@@ -209,7 +222,7 @@ impl Body {
         setting: &'static Setting,
         control: &impl IsA<gtk::Widget>,
     ) {
-        let line = gtk::Box::builder().spacing(21).build();
+        let line = across::line(21);
         control.set_valign(gtk::Align::Center);
         self.line(list, &line, setting, control);
     }
@@ -289,7 +302,7 @@ pub fn plain(word: &str) -> gtk::Button {
 
 /// Two buttons side by side.
 pub fn pair(first: &gtk::Button, second: &gtk::Button) -> gtk::Box {
-    let both = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    let both = across::flow(13);
     both.append(first);
     both.append(second);
     both
@@ -339,7 +352,6 @@ pub fn slider(
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, span.from, span.to, span.step);
     scale.set_value(value);
     scale.set_draw_value(false);
-    scale.set_width_request(144);
     let said = gtk::Label::builder()
         .label(say(&words(value)))
         // Wide enough for the longest words, so that the sliders of a group stand under each other.
@@ -364,10 +376,12 @@ pub fn choice(
     chosen: Option<usize>,
     changed: impl Fn(usize) + 'static,
 ) -> gtk::Box {
-    let both = gtk::Box::builder()
-        .css_classes(["toggles"])
-        .accessible_role(gtk::AccessibleRole::RadioGroup)
-        .build();
+    let both = across::flow_of(
+        gtk::Box::builder()
+            .css_classes(["toggles"])
+            .accessible_role(gtk::AccessibleRole::RadioGroup)
+            .build(),
+    );
     let changed = Rc::new(changed);
     let mut first: Option<gtk::ToggleButton> = None;
     for (i, name) in names.iter().enumerate() {

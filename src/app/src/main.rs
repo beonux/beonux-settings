@@ -10,6 +10,7 @@
 #![warn(missing_docs)]
 
 mod about;
+mod across;
 mod agents;
 mod asked;
 mod assistant;

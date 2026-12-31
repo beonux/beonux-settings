@@ -140,9 +140,17 @@ impl Rhythm {
 pub fn build(page: &str, backend: &Rc<Backend>, body: &Body) {
     let cards: Vec<&Card> = cards::all().filter(|card| card.page == page).collect();
     let answer = shell::values(&ask(&shell::question(&cards)));
-    let known = answer.as_ref().ok();
+    lay(&cards, answer.as_ref().ok(), backend, body);
+    // Another part of the page may have said something already, so only a problem is told.
+    if let Err(reason) = answer {
+        backend.tell(Err(reason));
+    }
+}
+
+/// Put these cards on the page, each setting with the value that the shell has.
+pub fn lay(cards: &[&Card], known: Option<&Value>, backend: &Rc<Backend>, body: &Body) {
     let rhythm = Rc::new(Rhythm::default());
-    for card in &cards {
+    for card in cards {
         let group = body.group(card.name, card.about);
         for entry in card.entries {
             let value = known.and_then(|all| all.get(entry.key));
@@ -160,9 +168,5 @@ pub fn build(page: &str, backend: &Rc<Backend>, body: &Body) {
             rhythm.find(entry.key, &control);
             rhythm.take(entry.key, value.and_then(Value::number));
         }
-    }
-    // Another part of the page may have said something already, so only a problem is told.
-    if let Err(reason) = answer {
-        backend.tell(Err(reason));
     }
 }

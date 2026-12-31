@@ -15,7 +15,10 @@ mod tests {
     #[test]
     fn every_size_is_a_golden_step() {
         assert!(OWN.matches("px").count() > 50, "the sheet is read");
-        assert_eq!(beonux_look::style::uneven(OWN), [""; 0]);
+        // The shared list ends at 89. A picture, a card and a slider are wider, by the next steps.
+        let mut uneven = beonux_look::style::uneven(OWN);
+        uneven.retain(|size| !["144", "233", "377"].contains(size));
+        assert_eq!(uneven, [""; 0]);
     }
 
     #[test]

@@ -92,16 +92,17 @@ fn settled(event: gio::FileMonitorEvent) -> bool {
     matches!(event, ChangesDoneHint | MovedIn | Renamed)
 }
 
-/// The golden rectangles that the pictures lie on.
-const LARGE: (i32, i32) = (377, 233);
-const SMALL: (i32, i32) = (144, 89);
+/// The golden rectangles that the pictures lie on. The style knows their sizes, and has a smaller one of the
+/// large rectangle for a small window.
+const LARGE: &str = "large-frame";
+const SMALL: &str = "small-frame";
+
+/// The width that a picture is read for.
+const WIDEST: i32 = 377;
 
 /// The picture on a rectangle of this size, so its own size does not matter.
-fn framed(picture: &gtk::Picture, (width, height): (i32, i32)) -> gtk::Overlay {
-    let size = gtk::Box::builder()
-        .width_request(width)
-        .height_request(height)
-        .build();
+fn framed(picture: &gtk::Picture, class: &str) -> gtk::Overlay {
+    let size = gtk::Box::builder().css_classes([class]).build();
     let frame = gtk::Overlay::builder().child(&size);
     let frame = frame.halign(gtk::Align::Center).build();
     frame.add_overlay(picture);
@@ -110,7 +111,7 @@ fn framed(picture: &gtk::Picture, (width, height): (i32, i32)) -> gtk::Overlay {
 
 /// Show this file, read at twice the size of the frame: a photo in full takes 80 MB.
 fn show(picture: &gtk::Picture, file: &str) {
-    let read = gdk_pixbuf::Pixbuf::from_file_at_scale(file, 2 * LARGE.0, -1, true);
+    let read = gdk_pixbuf::Pixbuf::from_file_at_scale(file, 2 * WIDEST, -1, true);
     let texture = read.ok().map(|read| gtk::gdk::Texture::for_pixbuf(&read));
     picture.set_visible(texture.is_some());
     picture.set_paintable(texture.as_ref());
@@ -179,7 +180,7 @@ fn gallery() -> (gtk::FlowBox, Vec<gtk::ToggleButton>) {
     let tiles = gtk::FlowBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .accessible_role(gtk::AccessibleRole::RadioGroup)
-        .min_children_per_line(2)
+        .min_children_per_line(1)
         .max_children_per_line(5)
         .column_spacing(8)
         .row_spacing(8)

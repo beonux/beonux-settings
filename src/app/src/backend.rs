@@ -42,6 +42,7 @@ impl Backend {
     pub fn new() -> Rc<Self> {
         let message = gtk::Label::builder()
             .wrap(true)
+            .wrap_mode(gtk::pango::WrapMode::WordChar)
             .xalign(0.0)
             .visible(false)
             .css_classes(["message"])

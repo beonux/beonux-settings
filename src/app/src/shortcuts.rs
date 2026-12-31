@@ -104,7 +104,8 @@ fn hold_back(over: &gtk::Overlay, hold: bool) {
 fn listen(backend: &Rc<Backend>, rows: &Rows, old: &str, name: &str) {
     let text = |words: &str, class: &str| {
         let label = gtk::Label::builder().label(say(words)).css_classes([class]);
-        label.wrap(true).max_width_chars(34).build()
+        let label = label.wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar);
+        label.max_width_chars(34).build()
     };
     let title = text(&format!("New keys for “{name}”"), "title");
     let about = text("Press them together, such as Super and a letter.", "");
