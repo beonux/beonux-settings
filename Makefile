@@ -1,4 +1,4 @@
-.PHONY: check test install app app-check app-install test-page
+.PHONY: check test install app app-check app-install test-page complexity
 
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
@@ -84,3 +84,7 @@ CHROME ?= google-chrome-stable
 test-page:
 	uv run --no-project --with fonttools==4.69.1 --with brotli==1.2.1 python scripts/draw_test_page.py \
 		../beonux-fonts/fonts/web ../beonux-icons/brand/logo/beonux-symbol-black.svg src/app/src/test-page.pdf --chrome "$(CHROME)"
+
+# It needs rust-code-analysis-cli 0.0.25.
+complexity:
+	@python3 -I scripts/complexity_check.py

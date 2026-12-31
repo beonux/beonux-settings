@@ -1,0 +1,59 @@
+# Functions and files over a limit of the standard. This list may only shrink.
+scripts/check_unsafe.py::main cyclomatic=13
+scripts/i18n_catalog.py::validate_sha256_manifest cyclomatic=15
+scripts/sbom.py::list_tracked_files cyclomatic=14
+src/app/src/card.rs::focus cyclomatic=11
+src/app/src/connections.rs::<anonymous> cyclomatic=11
+src/app/src/connections.rs::bluetooth cyclomatic=16
+src/app/src/displays.rs::show_picture cyclomatic=13 halstead=33.8571
+src/app/src/general.rs::opener cyclomatic=11
+src/app/src/input.rs::keyboard cyclomatic=13
+src/app/src/lists.rs::with_search halstead=33.4286
+src/app/src/main.rs::open cyclomatic=12
+src/app/src/pages.rs::build cyclomatic=17
+src/app/src/reach.rs::collect halstead=33.4286
+src/app/src/reach.rs::missed cyclomatic=15
+src/app/src/rows.rs::show cyclomatic=14 halstead=30.4286
+src/app/src/shell.rs::control cyclomatic=12
+src/app/src/wallpaper.rs::by_arrows cyclomatic=12
+src/app/src/window.rs::connect cyclomatic=16
+src/app/src/window.rs::connect_keys cyclomatic=11
+src/app/src/window.rs::turn_page cyclomatic=12 halstead=31.7778
+src/app/src/windows.rs::build cyclomatic=11
+src/core/src/agents.rs::one cyclomatic=16
+src/core/src/attributions.rs::kind cyclomatic=15
+src/core/src/bluetooth.rs::about cyclomatic=12
+src/core/src/computer.rs::updates cyclomatic=19
+src/core/src/displays.rs::places halstead=31.5
+src/core/src/displays.rs::read_display cyclomatic=22
+src/core/src/entries.rs::find cyclomatic=14
+src/core/src/kdl.rs::node cyclomatic=11
+src/core/src/kdl.rs::skip cognitive=16 cyclomatic=16 halstead=31.3846
+src/core/src/keys.rs::make cyclomatic=12 halstead=30.8594
+src/core/src/layouts.rs::renamed cyclomatic=16
+src/core/src/more.rs::states cyclomatic=11
+src/core/src/network.rs::about cyclomatic=11
+src/core/src/people.rs::read cyclomatic=11
+src/core/src/places.rs::place cyclomatic=12
+src/core/src/printers.rs::announced cyclomatic=15
+src/core/src/printers.rs::sharpen cyclomatic=11
+src/core/src/search.rs::search_in cyclomatic=14
+src/core/src/search.rs::weight cyclomatic=19
+src/core/src/service.rs::socket cyclomatic=12
+src/core/src/share.rs::<anonymous> cyclomatic=15
+src/core/src/share.rs::rows cyclomatic=17
+src/core/src/shortcuts.rs::<anonymous> cyclomatic=17
+src/core/src/shortcuts.rs::change cyclomatic=15 halstead=32.6154
+src/core/src/shortcuts.rs::shown cyclomatic=19
+src/core/src/texts.rs::everything_in_the_catalogue_has_a_french_text cyclomatic=11
+src/core/src/versions.rs::from cyclomatic=12 halstead=30.1765
+src/core/src/vpn.rs::endpoint cyclomatic=13
+src/core/src/vpn.rs::networks cyclomatic=12
+src/core/src/vpn.rs::own cyclomatic=13
+src/core/src/vpn.rs::read cyclomatic=14
+src/helper/src/main.rs::act cyclomatic=20
+src/helper/src/main.rs::add_vpn cyclomatic=13
+src/helper/src/main.rs::remove_person cyclomatic=14
+src/share/src/main.rs::ask cyclomatic=14
+tests/stand_in_niri.py::change cyclomatic=12
+tests/test_quality_assurance.py::test_every_python_function_has_a_docstring cognitive=21
