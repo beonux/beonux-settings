@@ -123,17 +123,21 @@ fn check() -> glib::ExitCode {
     }
 }
 
+/// Why there is nothing to open, if there is no such page or no such setting on it.
+fn unknown(page: Option<&str>, setting: Option<&str>) -> Option<String> {
+    if let Some(name) = page.filter(|p| catalogue::find(p).is_none()) {
+        return Some(format!("there is no page called {name}"));
+    }
+    let on_page =
+        |title: &str| catalogue::settings().any(|s| s.title == title && Some(s.page) == page);
+    let title = setting.filter(|title| !on_page(title))?;
+    Some(format!("this page has no setting called {title}"))
+}
+
 /// Open the window, or show the one that is already open: at a page, and at a setting of it.
 fn open(page: Option<String>, setting: Option<&str>) -> glib::ExitCode {
-    if let Some(name) = page.as_deref().filter(|p| catalogue::find(p).is_none()) {
-        eprintln!("beonux-system-settings: there is no page called {name}");
-        return glib::ExitCode::FAILURE;
-    }
-    let on_page = |title: &str| {
-        catalogue::settings().any(|s| s.title == title && Some(s.page) == page.as_deref())
-    };
-    if let Some(title) = setting.filter(|title| !on_page(title)) {
-        eprintln!("beonux-system-settings: this page has no setting called {title}");
+    if let Some(reason) = unknown(page.as_deref(), setting) {
+        eprintln!("beonux-system-settings: {reason}");
         return glib::ExitCode::FAILURE;
     }
     let app = gtk::Application::builder()

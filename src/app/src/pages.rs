@@ -24,30 +24,40 @@ pub fn ready() -> impl Iterator<Item = &'static Page> {
     PAGES.iter().filter(|p| p.ready)
 }
 
+/// What builds a page.
+type Build = fn(&Rc<Backend>, &Body);
+
+/// The pages with code of their own. The shell knows the others.
+const OWN: [(&str, Build); 15] = [
+    ("wifi", connections::wifi),
+    ("bluetooth", connections::bluetooth),
+    ("network", connections::network),
+    ("general", general::build),
+    ("about", about::build),
+    ("users", people::users),
+    ("passkeys", passkeys::build),
+    ("ai", assistant::build),
+    ("apps", more::build),
+    ("plugins", people::plugins),
+    ("printers", printers::build),
+    ("displays", displays::build),
+    ("keyboard", keyboard),
+    ("mouse", input::pointers),
+    ("windows", windows::build),
+];
+
 /// Build a page.
 pub fn build(page: &Page, backend: &Rc<Backend>, body: &Body) {
-    match page.id {
-        "wifi" => connections::wifi(backend, body),
-        "bluetooth" => connections::bluetooth(backend, body),
-        "network" => connections::network(backend, body),
-        "general" => general::build(backend, body),
-        "about" => about::build(backend, body),
-        "users" => people::users(backend, body),
-        "passkeys" => passkeys::build(backend, body),
-        "ai" => assistant::build(backend, body),
-        "apps" => more::build(backend, body),
-        "plugins" => people::plugins(backend, body),
-        "printers" => printers::build(backend, body),
-        "displays" => displays::build(backend, body),
-        "keyboard" => {
-            input::keyboard(backend, body);
-            shell::build(page.id, backend, body);
-            shortcuts::build(backend, body);
-        }
-        "mouse" => input::pointers(backend, body),
-        "windows" => windows::build(backend, body),
-        id => shared(id, backend, body),
+    match OWN.iter().find(|(id, _)| *id == page.id) {
+        Some((_, own)) => own(backend, body),
+        None => shared(page.id, backend, body),
     }
+}
+
+fn keyboard(backend: &Rc<Backend>, body: &Body) {
+    input::keyboard(backend, body);
+    shell::build("keyboard", backend, body);
+    shortcuts::build(backend, body);
 }
 
 /// The pages of the shell. Some of them also show something that is not a plain setting of it.

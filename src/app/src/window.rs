@@ -6,9 +6,9 @@ use std::rc::Rc;
 use beonux_settings_core::pages::{self as catalogue, Page, PAGES};
 use beonux_settings_core::search::{search, Found};
 use beonux_settings_core::texts::say;
+use gtk::glib;
 use gtk::glib::ControlFlow::{Break, Continue};
 use gtk::prelude::*;
-use gtk::{gdk, glib};
 
 use crate::backend::Backend;
 use crate::lists::open_first;
@@ -16,6 +16,8 @@ use crate::menu;
 use crate::pages::{build, ready};
 use crate::people::account;
 use crate::widgets::{found_row, tile, two_lines, Body};
+
+mod by_keys;
 
 /// The golden rectangle of the design.
 pub const SIZE: (i32, i32) = (1165, 720);
@@ -216,6 +218,25 @@ impl Window {
     }
 
     fn connect(self: &Rc<Self>) {
+        self.connect_list();
+        self.connect_search();
+        let this = self.clone();
+        let people = catalogue::find("users").unwrap_or(&PAGES[0]);
+        self.account
+            .connect_clicked(move |_| this.show(people, true));
+        let this = self.clone();
+        self.back.connect_clicked(move |_| {
+            this.turn(false);
+            // The search would take the focus, and open the keyboard of the screen for a finger.
+            if let Some(row) = this.list.selected_row() {
+                row.grab_focus();
+            }
+        });
+        self.connect_window();
+        self.connect_keys();
+    }
+
+    fn connect_list(self: &Rc<Self>) {
         let this = self.clone();
         self.list.connect_row_activated(move |_, row| {
             if let Some(page) = ready().nth(row.index() as usize) {
@@ -228,6 +249,9 @@ impl Window {
                 this.follow(row.clone());
             }
         });
+    }
+
+    fn connect_search(self: &Rc<Self>) {
         let this = self.clone();
         self.find
             .connect_changed(move |entry| this.show_results(&entry.text()));
@@ -241,18 +265,9 @@ impl Window {
                 });
             }
         });
-        let this = self.clone();
-        let people = catalogue::find("users").unwrap_or(&PAGES[0]);
-        self.account
-            .connect_clicked(move |_| this.show(people, true));
-        let this = self.clone();
-        self.back.connect_clicked(move |_| {
-            this.turn(false);
-            // The search would take the focus, and open the keyboard of the screen for a finger.
-            if let Some(row) = this.list.selected_row() {
-                row.grab_focus();
-            }
-        });
+    }
+
+    fn connect_window(self: &Rc<Self>) {
         let this = self.clone();
         self.window.connect_realize(move |window| {
             let this = this.clone();
@@ -267,7 +282,6 @@ impl Window {
             OPEN.set(None);
             glib::Propagation::Proceed
         });
-        self.connect_keys();
     }
 
     /// The arrow keys move through the list, and the page follows. A key that is held down
@@ -282,54 +296,6 @@ impl Window {
                 this.show(page, true);
             }
         });
-    }
-
-    /// Page Up, Page Down, Home and End move the page, whatever on it has the focus.
-    /// In a list and on a slider they keep their own meaning.
-    fn turn_page(&self, key: gdk::Key, typing: bool) -> bool {
-        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
-        let own = focus.is_some_and(|w| {
-            let in_menu = w.ancestor(gtk::Popover::static_type()).is_some();
-            in_menu || w.is::<gtk::Range>() || w.is_ancestor(&self.list)
-        });
-        let bar = self.scroll.vadjustment();
-        let to = match key {
-            gdk::Key::Page_Up | gdk::Key::KP_Page_Up => bar.value() - bar.page_increment(),
-            gdk::Key::Page_Down | gdk::Key::KP_Page_Down => bar.value() + bar.page_increment(),
-            // In a field these go to its first and last letter.
-            gdk::Key::Home | gdk::Key::End | gdk::Key::KP_Home | gdk::Key::KP_End if typing => {
-                return false
-            }
-            gdk::Key::Home | gdk::Key::KP_Home => bar.lower(),
-            gdk::Key::End | gdk::Key::KP_End => bar.upper(),
-            _ => return false,
-        };
-        if !own {
-            bar.set_value(to);
-        }
-        !own
-    }
-
-    /// `/` or Ctrl+F searches and Escape clears the search.
-    fn connect_keys(self: &Rc<Self>) {
-        let this = self.clone();
-        let keys = gtk::EventControllerKey::new();
-        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        keys.connect_key_pressed(move |_, key, _, held| {
-            let find = key == gdk::Key::f && held.contains(gdk::ModifierType::CONTROL_MASK);
-            let typing = gtk::prelude::GtkWindowExt::focus(&this.window)
-                .is_some_and(|w| w.is::<gtk::Text>());
-            if find || (key == gdk::Key::slash && !typing) {
-                this.turn(false);
-                this.find.grab_focus();
-            } else if key == gdk::Key::Escape && !this.find.text().is_empty() {
-                this.find.set_text("");
-            } else if !held.is_empty() || !this.turn_page(key, typing) {
-                return glib::Propagation::Proceed;
-            }
-            glib::Propagation::Stop
-        });
-        self.window.add_controller(keys);
     }
 
     /// Divide the width, or let the list and the page take turns.

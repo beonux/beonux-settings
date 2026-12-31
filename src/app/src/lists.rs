@@ -52,17 +52,24 @@ pub fn with_search(list: &gtk::DropDown) {
         let (Some(list), Some(hits)) = (list.upgrade(), hits.model()) else {
             return;
         };
-        let marked = (0..hits.n_items()).find(|at| hits.is_selected(*at));
-        let hit = hits.item(marked.unwrap_or(0));
-        let all = list
-            .model()
-            .into_iter()
-            .flat_map(|all| all.iter::<glib::Object>().flatten().collect::<Vec<_>>());
-        if let Some(at) = all.enumerate().find(|(_, one)| Some(one) == hit.as_ref()) {
-            list.set_selected(u32::try_from(at.0).unwrap_or(0));
+        if let Some(at) = place_of_hit(&list, &hits) {
+            list.set_selected(u32::try_from(at).unwrap_or(0));
             panel.popdown();
         }
     });
+}
+
+/// Where the marked hit stands among all choices. Without a mark it is the first hit.
+fn place_of_hit(list: &gtk::DropDown, hits: &gtk::SelectionModel) -> Option<usize> {
+    let marked = (0..hits.n_items()).find(|at| hits.is_selected(*at));
+    let hit = hits.item(marked.unwrap_or(0));
+    let all = list
+        .model()
+        .into_iter()
+        .flat_map(|all| all.iter::<glib::Object>().flatten().collect::<Vec<_>>());
+    let mut all = all.enumerate();
+    all.find(|(_, one)| Some(one) == hit.as_ref())
+        .map(|(at, _)| at)
 }
 
 /// An empty list looks broken, so a line stands there.

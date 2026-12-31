@@ -30,10 +30,7 @@ mod inside {
                 return true;
             }
             let rows = self.obj().rows();
-            // The row with the keyboard, unless Tab comes in from outside.
-            let list = self.obj().last_child();
-            let used = list.and_then(|list| list.focus_child());
-            let at = used.and_then(|used| rows.iter().position(|row| *row == used));
+            let at = self.obj().used(&rows);
             match way {
                 DirectionType::TabForward => {
                     let next = at.map_or(0, |at| at + 1);
@@ -65,6 +62,13 @@ impl Card {
         card.append(heading);
         card.append(list);
         card
+    }
+
+    /// The place of the row with the keyboard. None when Tab comes in from outside.
+    fn used(&self, rows: &[gtk::Widget]) -> Option<usize> {
+        let list = self.last_child();
+        let used = list.and_then(|list| list.focus_child())?;
+        rows.iter().position(|row| *row == used)
     }
 
     /// The rows of the list, from the top.

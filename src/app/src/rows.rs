@@ -80,22 +80,28 @@ impl Rows {
         }
         self.seen.replace(seen);
         let used = self.used();
-        while let Some(child) = self.list.first_child() {
-            self.list.remove(&child);
-        }
-        let mut again = None;
-        for line in lines {
-            let (row, buttons) = row(&line);
-            self.list.append(&row);
-            let same = |b: &gtk::Button| used.as_deref() == Some(b.widget_name().as_str());
-            again = again.or_else(|| buttons.into_iter().find(same));
-        }
+        let again = self.fill(&lines, used.as_deref());
         // The button in use was made again, so it gets the keyboard back.
         match again {
             Some(button) => drop(button.grab_focus()),
             None if used.is_some() => drop(self.list.child_focus(gtk::DirectionType::TabForward)),
             None => {}
         }
+    }
+
+    /// Put these lines in the place of the old ones. Returns the button with the name that was in use.
+    fn fill(&self, lines: &[Line], used: Option<&str>) -> Option<gtk::Button> {
+        while let Some(child) = self.list.first_child() {
+            self.list.remove(&child);
+        }
+        let mut again = None;
+        for line in lines {
+            let (row, buttons) = row(line);
+            self.list.append(&row);
+            let same = |b: &gtk::Button| used == Some(b.widget_name().as_str());
+            again = again.or_else(|| buttons.into_iter().find(same));
+        }
+        again
     }
 
     /// Show the group with its heading, or neither.

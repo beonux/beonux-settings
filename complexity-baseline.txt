@@ -1,19 +1,9 @@
 # Functions and files over a limit of the standard. This list may only shrink.
-src/app/src/card.rs::focus cyclomatic=11
 src/app/src/connections.rs::<anonymous> cyclomatic=11
 src/app/src/connections.rs::bluetooth cyclomatic=16
 src/app/src/displays.rs::show_picture cyclomatic=13 halstead=33.8571
 src/app/src/general.rs::opener cyclomatic=11
 src/app/src/input.rs::keyboard cyclomatic=13
-src/app/src/lists.rs::with_search halstead=33.4286
-src/app/src/main.rs::open cyclomatic=12
-src/app/src/pages.rs::build cyclomatic=17
-src/app/src/reach.rs::collect halstead=33.4286
-src/app/src/reach.rs::missed cyclomatic=15
-src/app/src/rows.rs::show cyclomatic=14 halstead=30.4286
 src/app/src/shell.rs::control cyclomatic=12
 src/app/src/wallpaper.rs::by_arrows cyclomatic=12
-src/app/src/window.rs::connect cyclomatic=16
-src/app/src/window.rs::connect_keys cyclomatic=11
-src/app/src/window.rs::turn_page cyclomatic=12 halstead=31.7778
 src/app/src/windows.rs::build cyclomatic=11

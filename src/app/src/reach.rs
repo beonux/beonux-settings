@@ -12,6 +12,28 @@ const STEPS: usize = 2000;
 /// Longer than any page needs to get its place on the screen.
 const LONG: Duration = Duration::from_secs(5);
 
+/// Until a control has its place, Tab goes past it.
+fn wait_for(controls: &[gtk::Widget]) {
+    let start = Instant::now();
+    let placed = |w: &gtk::Widget| w.is_mapped() && w.width() > 0;
+    while !controls.iter().all(placed) && start.elapsed() < LONG {
+        glib::MainContext::default().iteration(false);
+    }
+}
+
+/// What has the keyboard after each Tab, until it comes back to where it was.
+fn walk(window: &gtk::Window) -> Vec<gtk::Widget> {
+    let mut seen = Vec::new();
+    for _ in 0..STEPS {
+        window.child_focus(gtk::DirectionType::TabForward);
+        match gtk::prelude::GtkWindowExt::focus(window) {
+            Some(here) if !seen.contains(&here) => seen.push(here),
+            _ => break,
+        }
+    }
+    seen
+}
+
 /// The controls of a page that Tab does not reach, in words.
 pub fn missed(page: &Page, body: &Body) -> Vec<String> {
     let window = gtk::Window::builder().child(&body.all).build();
@@ -19,20 +41,8 @@ pub fn missed(page: &Page, body: &Body) -> Vec<String> {
     window.set_visible(true);
     let mut wanted = Vec::new();
     collect(body.all.upcast_ref(), &mut wanted);
-    // Until a control has its place, Tab goes past it.
-    let start = Instant::now();
-    let placed = |w: &gtk::Widget| w.is_mapped() && w.width() > 0;
-    while !wanted.iter().all(placed) && start.elapsed() < LONG {
-        glib::MainContext::default().iteration(false);
-    }
-    let mut seen: Vec<gtk::Widget> = Vec::new();
-    for _ in 0..STEPS {
-        window.child_focus(gtk::DirectionType::TabForward);
-        match gtk::prelude::GtkWindowExt::focus(&window) {
-            Some(here) if !seen.contains(&here) => seen.push(here),
-            _ => break,
-        }
-    }
+    wait_for(&wanted);
+    let seen = walk(&window);
     let steps = seen.len();
     let state = |w: &gtk::Widget| {
         format!(
@@ -65,9 +75,14 @@ pub fn loud(page: &Page, body: &Body) -> Option<String> {
     (main > 1).then(|| format!("{}: {main} buttons stand out", page.title))
 }
 
+/// Whether a person can use it now. A menu is closed until somebody opens it.
+fn can_be_used(widget: &gtk::Widget) -> bool {
+    widget.get_visible() && widget.get_sensitive() && !widget.is::<gtk::Popover>()
+}
+
 /// Everything under this widget that takes the keyboard.
 fn collect(widget: &gtk::Widget, found: &mut Vec<gtk::Widget>) {
-    if !widget.get_visible() || !widget.get_sensitive() || widget.is::<gtk::Popover>() {
+    if !can_be_used(widget) {
         return;
     }
     // A list has the keyboard for its rows, and a button for what is drawn on it.
