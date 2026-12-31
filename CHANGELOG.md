@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Only one window asks for the password at a time. A second click on a switch such as Private lookups opened a second one.
+- `beonux-system-settings` has `--help`, `--version` and a manual page. `make install` takes a `PREFIX`, `make uninstall` takes everything away again, and there are recipes for the packages of Debian, Fedora and Arch Linux.
 - A write of security keys, people or a VPN that was cut off, as by a power cut, no longer stops every write after it.
 - Buttons, fields, choices and switches are the ones that all apps of Beonux share, as `docs/CONTROLS.md` of beonux-common says.
 - Light and dark can follow the sun, and the wallpaper changes with them. The warmth of the night light is a slider now, down to deep red.

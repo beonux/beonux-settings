@@ -1,0 +1,69 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: MIT OR Apache-2.0
+.TH BEONUX-SYSTEM-SETTINGS 1 2026-12-31 "beonux-settings 0.0.1" "User Commands"
+.SH NAME
+beonux-system-settings \- change how Beonux looks, sounds, connects and behaves
+.SH SYNOPSIS
+.B beonux-system-settings
+.RI [ PAGE " [" SETTING ]]
+.SH DESCRIPTION
+Opens System Settings, or shows the window that is already open.
+With a
+.I PAGE
+it opens there, and with the title of a
+.I SETTING
+it leads to that one.
+.PP
+What concerns only you is changed at once.
+What concerns the whole computer asks for the password of an administrator.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Show the options and commands.
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.SH COMMANDS
+These are for the desktop and for scripts.
+.TP
+.B pages
+Print the name of each page, one on a line, in the order of the window.
+.TP
+.B catalogue
+Print every setting, for the search of the desktop.
+.TP
+.B check
+Look for a setting without a control, a control that the Tab key does not reach, and an icon that is missing.
+It needs a screen.
+.TP
+.B size
+Print the width and the height of the window.
+.TP
+.B guard
+Put a changed display back after 15 seconds unless it is told otherwise.
+The app starts it for itself.
+.TP
+.B desktop\-stopped
+Say that the desktop stopped several times, and offer to start it again, to go back to the version before or to restart.
+.SH EXIT STATUS
+0 when all went well, and 1 when it did not.
+The reason is on the standard error.
+.SH FILES
+.TP
+.I ~/.config/niri/beonux/
+Your choices about windows, keys and displays.
+Only System Settings writes here.
+.TP
+.I ~/.config/niri/config.kdl
+Your own file. System Settings adds the lines that load its files, and changes nothing else.
+.SH EXAMPLES
+.EX
+beonux\-system\-settings wallpaper
+.EE
+.SH REPORTING BUGS
+https://github.com/beonux/beonux\-settings/issues
+.PP
+Report a weakness privately, as SECURITY.md says.
+.SH SEE ALSO
+.BR pkexec (1),
+.BR beonux\-terminal (1)

@@ -1,0 +1,17 @@
+Source: beonux-settings
+Section: gnome
+Priority: optional
+Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Build-Depends: cargo (>= 1.92) | rustup, libgtk-4-dev (>= 4.16), pkgconf
+Standards-Version: 4.7.2
+Homepage: https://github.com/beonux/beonux-settings
+Rules-Requires-Root: no
+
+Package: beonux-settings
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, passwd, pkexec, systemd
+Description: System Settings for the Beonux desktop
+ One app in which a person changes how Beonux looks, sounds, connects and
+ behaves, in English and French. What concerns the whole computer goes through
+ a small helper that takes only named changes, after polkit has asked for an
+ administrator. Most pages need the window manager and the shell of Beonux.

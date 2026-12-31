@@ -1,0 +1,38 @@
+#!/usr/bin/make -f
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Only dpkg-dev and make. Unpack the source of a release and the archive of its crates into a new
+# folder, copy pkg/debian to debian there, then: dpkg-buildpackage -b -us -uc -nc
+# It removes nothing, so begin with a new folder each time.
+
+NAME := $(shell dpkg-parsechangelog -S Source)
+TREE := $(CURDIR)/debian/tree
+export CARGO_NET_OFFLINE = true
+export PREFIX = /usr
+export RUSTFLAGS = --remap-path-prefix=$(CURDIR)=/usr/src/$(NAME)
+
+clean:
+
+build build-arch:
+	$(MAKE) build
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	$(MAKE) test-package
+endif
+
+build-indep binary-indep:
+
+binary binary-arch: build-arch
+	$(MAKE) install DESTDIR=$(TREE)
+	gzip -n -9 $$(find $(TREE)/usr/share/man -type f)
+	install -Dm0644 debian/copyright $(TREE)/usr/share/doc/$(NAME)/copyright
+	gzip -n -9 -c debian/changelog > $(TREE)/usr/share/doc/$(NAME)/changelog.Debian.gz
+	install -d $(TREE)/DEBIAN
+	for script in postinst postrm; do \
+		[ ! -f debian/$$script ] || install -m0755 debian/$$script $(TREE)/DEBIAN/$$script; \
+	done
+	dpkg-shlibdeps -Tdebian/substvars $$(find $(TREE)/usr/bin $(TREE)/usr/lib -type f -perm -u+x 2>/dev/null)
+	dpkg-gencontrol -P$(TREE) -Tdebian/substvars
+	dpkg-deb --root-owner-group --build $(TREE) ..
+
+.PHONY: clean build build-arch build-indep binary binary-arch binary-indep

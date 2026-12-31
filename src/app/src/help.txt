@@ -1,0 +1,17 @@
+System Settings: change how Beonux looks, sounds, connects and behaves.
+
+Usage: beonux-system-settings [PAGE [SETTING]]
+
+PAGE is a name that the command pages prints, SETTING the title of a setting on it.
+
+For the desktop and for scripts:
+  beonux-system-settings pages            print the name of each page
+  beonux-system-settings catalogue        print every setting, for the search
+  beonux-system-settings check            look for a setting without a control
+  beonux-system-settings size             print the size of the window
+  beonux-system-settings guard            put a display back unless told otherwise
+  beonux-system-settings desktop-stopped  offer help when the desktop does not start
+
+Options:
+  -h, --help     show this text
+  -V, --version  show the version

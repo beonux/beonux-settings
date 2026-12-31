@@ -53,24 +53,30 @@ use std::time::Duration;
 
 const ID: &str = "org.beonux.Settings";
 
+const HELP: &str = include_str!("help.txt");
+
 fn main() -> glib::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("-h" | "--help") => print(HELP.trim_end()),
+        Some("-V" | "--version") => print(concat!(
+            "beonux-system-settings ",
+            env!("CARGO_PKG_VERSION")
+        )),
         Some("guard") => stand_guard(),
         Some("check") => check(),
         // Started by a unit of the image when the desktop has stopped too often.
         Some("desktop-stopped") => stopped::open(),
         Some("pages") => list_pages(),
-        Some("size") => {
-            println!("{} {}", window::SIZE.0, window::SIZE.1);
-            glib::ExitCode::SUCCESS
-        }
-        Some("catalogue") => {
-            println!("{}", search::catalogue());
-            glib::ExitCode::SUCCESS
-        }
+        Some("size") => print(&format!("{} {}", window::SIZE.0, window::SIZE.1)),
+        Some("catalogue") => print(&search::catalogue()),
         page => open(page.map(str::to_owned), args.get(1).map(String::as_str)),
     }
+}
+
+fn print(text: &str) -> glib::ExitCode {
+    println!("{text}");
+    glib::ExitCode::SUCCESS
 }
 
 /// Hold the old display settings and put them back unless told otherwise.

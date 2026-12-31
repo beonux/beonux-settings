@@ -3,6 +3,9 @@
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPYCACHEPREFIX := /tmp/beonux-settings-pycache
 DESTDIR ?=
+PREFIX ?= /usr
+HELPER = $(PREFIX)/libexec/beonux-settings-helper
+SHARE = $(DESTDIR)$(PREFIX)/share
 # The settings files of the image are in beonux-core. Two tests hold the pages and those files together.
 export BEONUX_CORE ?= $(CURDIR)/../beonux-core
 
@@ -23,11 +26,16 @@ test: check
 	@python3 -m unittest discover -s tests -v
 	@echo "[test] beonux-settings tests passed."
 
-install: app-install
-
 # System Settings needs Linux with the GTK 4 files for developers, version 4.16 or later to run.
 app:
-	@cargo build --release --locked
+	@BEONUX_SETTINGS_HELPER="$(HELPER)" cargo build --release --locked
+
+# Recipes for packages call it like this in every repository.
+build: app
+
+# What a package can test while it is built: no screen, no network and no other repository.
+test-package:
+	@cargo test --locked --offline -p beonux-settings-core -p beonux-settings-helper -p beonux-share-choice
 
 # The core has no dependencies, so it is checked on any computer with Rust.
 core-check:
@@ -43,12 +51,44 @@ app-check: core-check
 	@# One test follows the Tab key, on a screen that nobody sees.
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none xvfb-run -a cargo test --locked --workspace
 
-app-install: app
-	@install -Dm0755 target/release/beonux-system-settings "$(DESTDIR)/usr/bin/beonux-system-settings"
-	@install -Dm0755 target/release/beonux-settings-helper "$(DESTDIR)/usr/libexec/beonux-settings-helper"
-	@install -Dm0755 target/release/beonux-share-choice "$(DESTDIR)/usr/libexec/beonux-share-choice"
-	@install -Dm0644 usr/share/applications/org.beonux.Settings.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Settings.desktop"
-	@install -Dm0644 usr/share/polkit-1/actions/org.beonux.settings.policy "$(DESTDIR)/usr/share/polkit-1/actions/org.beonux.settings.policy"
+# The app holds the place of its helper, so `make install` builds again when it was built for another prefix.
+# After `make app` with the same prefix it builds nothing, and root needs no Rust.
+install:
+	@grep -qaF "$(HELPER)" target/release/beonux-system-settings 2>/dev/null || $(MAKE) --no-print-directory app
+	@install -Dm0755 target/release/beonux-system-settings "$(DESTDIR)$(PREFIX)/bin/beonux-system-settings"
+	@install -Dm0755 target/release/beonux-settings-helper "$(DESTDIR)$(HELPER)"
+	@install -Dm0755 target/release/beonux-share-choice "$(DESTDIR)$(PREFIX)/libexec/beonux-share-choice"
+	@install -Dm0644 usr/share/applications/org.beonux.Settings.desktop "$(SHARE)/applications/org.beonux.Settings.desktop"
+	@install -Dm0644 usr/share/polkit-1/actions/org.beonux.settings.policy "$(SHARE)/polkit-1/actions/org.beonux.settings.policy"
+	@sed -i 's|>/usr/libexec/beonux-settings-helper<|>$(HELPER)<|' "$(SHARE)/polkit-1/actions/org.beonux.settings.policy"
+	@install -Dm0644 man/beonux-system-settings.1 "$(SHARE)/man/man1/beonux-system-settings.1"
+	@install -Dm0644 -t "$(SHARE)/licenses/beonux-settings" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+
+# The image builds and installs in one step.
+app-install: app install
+
+# Takes away what `make install` has put there, and no file of anybody else.
+uninstall:
+	@rm -f "$(DESTDIR)$(PREFIX)/bin/beonux-system-settings" "$(DESTDIR)$(HELPER)" \
+		"$(DESTDIR)$(PREFIX)/libexec/beonux-share-choice" \
+		"$(SHARE)/applications/org.beonux.Settings.desktop" \
+		"$(SHARE)/polkit-1/actions/org.beonux.settings.policy" \
+		"$(SHARE)/man/man1/beonux-system-settings.1" \
+		"$(SHARE)/licenses/beonux-settings/MIT.txt" "$(SHARE)/licenses/beonux-settings/Apache-2.0.txt"
+	@[ ! -d "$(SHARE)/licenses/beonux-settings" ] || rmdir --ignore-fail-on-non-empty "$(SHARE)/licenses/beonux-settings"
+
+verify-install:
+	@$(MAKE) --no-print-directory verify-prefix PREFIX=/usr/local
+	@$(MAKE) --no-print-directory verify-prefix PREFIX=/usr
+
+verify-prefix:
+	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
+	@python3 -I scripts/check_install.py target/stage $(PREFIX)
+	@python3 -I scripts/check_manual.py man/beonux-system-settings.1 target/stage$(PREFIX)/bin/beonux-system-settings
+	@$(MAKE) --no-print-directory uninstall DESTDIR="$(CURDIR)/target/stage"
+	@test -z "$$(find target/stage -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }
+
+.PHONY: build test-package uninstall verify-install verify-prefix
 
 .PHONY: bench
 bench:

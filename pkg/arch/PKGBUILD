@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+pkgname=beonux-settings
+pkgver=0.0.1
+pkgrel=1
+pkgdesc='System Settings for the Beonux desktop'
+arch=('x86_64' 'aarch64')
+url='https://github.com/beonux/beonux-settings'
+license=('MIT OR Apache-2.0')
+depends=('cairo' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc' 'graphene' 'gtk4>=1:4.16' 'pango' 'polkit' 'shadow' 'systemd')
+makedepends=('cargo')
+checkdepends=()
+# The image of Beonux builds the same files under this name.
+provides=("beonux-system-settings=$pkgver")
+conflicts=('beonux-system-settings')
+# Cargo strips the programs.
+options=('!debug' '!lto')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
+        "$url/releases/download/v$pkgver/$pkgname-$pkgver-crates.tar.gz")
+# scripts/release.sh writes the checksums of a release into its own copy of this file.
+sha256sums=('SKIP' 'SKIP')
+
+export CARGO_NET_OFFLINE=true
+
+# What the program says of its source does not name the folder of the build.
+_enter() {
+    cd "$srcdir/$pkgname-$pkgver" || return
+    export RUSTFLAGS="--remap-path-prefix=$srcdir=/usr/src"
+}
+
+build() {
+    _enter
+    make build
+}
+
+check() {
+    _enter
+    make test-package
+}
+
+package() {
+    _enter
+    make install DESTDIR="$pkgdir"
+}
