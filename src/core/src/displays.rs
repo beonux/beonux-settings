@@ -201,7 +201,7 @@ impl Display {
 
 impl Display {
     /// How much room it takes beside the others, as niri counts it. Nothing when it is off.
-    fn room(&self) -> Option<(i64, i64)> {
+    pub(crate) fn room(&self) -> Option<(i64, i64)> {
         let mode = self.modes[self.mode?];
         let part = |pixels: u32| (f64::from(pixels) / self.scale).round() as i64;
         let (width, height) = (part(mode.width), part(mode.height));
@@ -265,7 +265,7 @@ pub fn requests(all: &[Display], which: usize) -> Vec<String> {
     places.chain(all[which].requests()).collect()
 }
 
-/// Put the current displays in the file and keep those that are not plugged in.
+/// Put the current displays in the file. Those that are not plugged in stay, and what is about none.
 pub fn save(displays: &[Display], file: &[Node]) -> Vec<Node> {
     let here = |node: &Node| {
         let name = node.args.first();
@@ -275,7 +275,7 @@ pub fn save(displays: &[Display], file: &[Node]) -> Vec<Node> {
     };
     let away = file
         .iter()
-        .filter(|n| n.name == "output" && !here(n))
+        .filter(|n| n.name != "output" || !here(n))
         .cloned();
     displays.iter().map(Display::node).chain(away).collect()
 }
@@ -395,10 +395,12 @@ mod tests {
 
     #[test]
     fn saving_replaces_these_displays_and_keeps_the_others() {
-        let old = "output \"eDP-1\" { scale 3; }\noutput \"Other\" { off; }\nlayout\n";
+        let old = "output \"eDP-1\" { scale 3; }\noutput \"Other\" { off; }\n\
+            layout { row-across-screens false; }";
         let nodes = save(&displays(), &kdl::parse(old).unwrap());
-        let names: Vec<_> = nodes.iter().map(|n| n.args[0].as_str()).collect();
+        let names: Vec<_> = nodes[..3].iter().map(|n| n.args[0].as_str()).collect();
         assert_eq!(names, ["eDP-1", "Acme Wide \"27\" A1", "Other"]);
+        assert!(!crate::one_row::is_on(&nodes), "the choice stays");
         assert!(nodes[0].child("off").is_some() && nodes[0].child("scale").is_none());
         assert_eq!(nodes[1].value("mode"), Some("3840x2160@59.997"));
         assert_eq!(nodes[1].child("position").unwrap().prop("x"), Some("1920"));

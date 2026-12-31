@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 67] = [
+pub(crate) const SETTINGS: [Setting; 68] = [
     set(
         "ai",
         "Read your files",
@@ -118,6 +118,12 @@ pub(crate) const SETTINGS: [Setting; 67] = [
         "Place",
         "Which side of another screen it is on",
         "arrange left right second monitor side",
+    ),
+    set(
+        "displays",
+        "One row across both screens",
+        "Windows go on from one screen to the next",
+        "span second monitor continue scroll",
     ),
     set(
         "printers",

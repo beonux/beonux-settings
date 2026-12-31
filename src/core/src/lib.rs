@@ -41,6 +41,7 @@ pub mod more;
 pub mod names;
 pub mod network;
 pub mod niri;
+pub mod one_row;
 pub mod pages;
 pub mod passkeys;
 pub mod people;

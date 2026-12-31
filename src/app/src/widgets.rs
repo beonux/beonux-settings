@@ -198,6 +198,16 @@ impl Body {
             debug_assert!(false, "{title} is not in the catalogue");
             return;
         };
+        self.row_of(list, setting, control);
+    }
+
+    /// Add a setting whose words depend on the computer, so that the catalogue has others.
+    pub fn row_of(
+        &self,
+        list: &gtk::ListBox,
+        setting: &'static Setting,
+        control: &impl IsA<gtk::Widget>,
+    ) {
         let line = gtk::Box::builder().spacing(21).build();
         control.set_valign(gtk::Align::Center);
         self.line(list, &line, setting, control);

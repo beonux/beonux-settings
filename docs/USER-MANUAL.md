@@ -46,6 +46,7 @@ A page that your computer cannot use yet is not shown. `beonux-system-settings p
 
 - What concerns only you counts at once. There is no button to save.
 - What concerns the whole computer asks for the password of an administrator. One such question is open at a time. If you close it, nothing is changed.
+- Two screens side by side share one row of windows. Turn off **One row across both screens** in Displays, and each has its own row.
 - A new place or size of a display asks whether to keep it. Without an answer it goes back after 15 seconds.
 
 ## Ask what Beonux is made of

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use beonux_settings_core::displays::{self, Display, Mode, SCALES, TURNS};
 use beonux_settings_core::store::FILES;
-use beonux_settings_core::{guard, niri};
+use beonux_settings_core::{guard, niri, one_row};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
@@ -43,6 +43,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
             for place in 0..page.now.len() {
                 show(&page, place);
             }
+            show_row(&page);
         }
         Ok(_) => backend.tell(Err("No display is connected.".to_owned())),
         Err(reason) => backend.tell(Err(reason)),
@@ -142,6 +143,34 @@ fn show(page: &Rc<Page>, place: usize) {
         show_place(page, place, &group);
         show_picture(page, place, &group, mode);
     }
+}
+
+/// One row of windows across the screens. Where they do not stand side by side it would do nothing.
+fn show_row(page: &Page) {
+    if !one_row::is_possible(&page.now) {
+        return;
+    }
+    let loaded = page.backend.store.load(FILES[2]);
+    let on = loaded.ok().is_none_or(|nodes| one_row::is_on(&nodes));
+    let backend = page.backend.clone();
+    let control = switch(on, move |on| {
+        backend.later("one row", Box::new(move |backend| choose_row(backend, on)));
+    });
+    let group = page
+        .body
+        .group("Together", "How the screens share your windows");
+    if page.now.iter().filter(|d| d.mode.is_some()).count() > 2 {
+        page.body.row_of(&group, &one_row::ACROSS_ALL, &control);
+    } else {
+        page.body
+            .row(&group, "One row across both screens", &control);
+    }
+}
+
+fn choose_row(backend: &Backend, on: bool) -> Result<(), String> {
+    let store = &backend.store;
+    let nodes = one_row::choose(on, &store.load_main()?, store.load_own(FILES[2])?);
+    store.save(FILES[2], &nodes, &backend::accepted)
 }
 
 /// Where it is beside the others. With one display there is nothing to choose.
