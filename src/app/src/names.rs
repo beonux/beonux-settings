@@ -4,9 +4,10 @@ use std::path::Path;
 use std::rc::Rc;
 
 use beonux_settings_core::names;
+use gtk::prelude::*;
 
 use crate::backend::Backend;
-use crate::service::{as_administrator, repeat};
+use crate::service::{as_administrator, is_asking, repeat};
 use crate::widgets::{switch, Body};
 
 fn private() -> bool {
@@ -31,5 +32,12 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         }
     });
     body.row(&group, "Private lookups", &control);
-    repeat(body, private, move |on| control.set_active(on));
+    // It stays where the person has put it until the question for the password is answered.
+    control.connect_active_notify(|control| control.set_sensitive(!is_asking()));
+    repeat(body, private, move |on| {
+        if !is_asking() {
+            control.set_active(on);
+            control.set_sensitive(true);
+        }
+    });
 }

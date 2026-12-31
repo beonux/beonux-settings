@@ -155,6 +155,11 @@ thread_local! {
     static ASKING: Cell<bool> = const { Cell::new(false) };
 }
 
+/// Whether the question for the password is open.
+pub fn is_asking() -> bool {
+    ASKING.get()
+}
+
 /// Like `beside`, for work that asks for the password. It says no while another such work goes on, so that a
 /// second click never opens a second question.
 fn alone<T: Send + 'static>(
@@ -240,11 +245,13 @@ mod tests {
                     move || question.recv().unwrap(),
                     move |more| ended.set(more)
                 ));
+                assert!(is_asking());
                 assert!(!alone(|| 5, |_| panic!("the second one was asked")));
                 answer.send(1).unwrap();
                 while open.get() != 1 {
                     context.iteration(true);
                 }
+                assert!(!is_asking());
                 let last = open.clone();
                 assert!(
                     alone(|| 2, move |more| last.set(more)),
