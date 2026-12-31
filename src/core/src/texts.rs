@@ -156,6 +156,16 @@ mod tests {
     }
 
     #[test]
+    fn a_reason_of_the_guard_is_said_in_french() {
+        let said = french().say("/home/me/x: there is no such program");
+        assert_eq!(said, "/home/me/x\u{a0}: ce programme n’existe pas");
+        let home = "/home/me: a server may not see your whole home, the system's sockets or the guard's own files";
+        assert!(french()
+            .say(home)
+            .starts_with("/home/me\u{a0}: un programme ne peut pas"));
+    }
+
+    #[test]
     fn a_size_has_its_french_unit_and_comma() {
         let french = french();
         for (english, said) in [

@@ -15,8 +15,8 @@ NOT_FOR_PEOPLE = re.compile(
     r"""^(?:(?:GET|HWResolution|Description|Alerts|Loader|Mod\+|Ctrl\+|Alt\+|Shift|Flipped|IPv4|Print$|
     Enable|Charge\w+Supported|Charge\w+Enabled|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
     Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|
-    \w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
-    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
+    NameHasOwner$|ReadAll$|\w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
+    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|no-portals$|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
     re.VERBOSE,
 )
 
@@ -38,6 +38,18 @@ COMPOSED = {
     **{f"{{}}, {area}": "list-timezones" for area in AREAS},
     # The place that the weather of the desktop starts with, which gives its name.
     "London": "weatherPlace",
+}
+
+# The guard for tools is another program. Its reasons come in English, and a person reads them on our page.
+OF_THE_GUARD = {
+    "{}: a server may not see your whole home, the system's sockets or the guard's own files",
+    "{}: there is no such program",
+    "{}: No such file or directory (os error 2)",
+    "{}: Permission denied (os error 13)",
+    "the server has two tools called {}",
+    "the server refuses {}",
+    "the server's list of tools does not end",
+    "the server does not answer",
 }
 
 
@@ -98,7 +110,7 @@ class TextTests(unittest.TestCase):
         said = "\n".join([*(text for file in files for text in texts(file)), *titles()])
         gone = [
             english
-            for english in table()
+            for english in table().keys() - OF_THE_GUARD
             if COMPOSED.get(english, english) not in said and not re.search(re.escape(english).replace(r"\{\}", ".+"), said)
         ]
         self.assertEqual(gone, [])

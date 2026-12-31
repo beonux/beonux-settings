@@ -32,6 +32,7 @@ mod pages;
 mod passkeys;
 mod people;
 mod place;
+mod portal;
 mod printers;
 mod question;
 mod quiet;
@@ -62,6 +63,7 @@ const HELP: &str = include_str!("help.txt");
 
 fn main() -> glib::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let words = std::env::args_os().collect::<Vec<_>>();
     match args.first().map(String::as_str) {
         Some("-h" | "--help") => print(HELP.trim_end()),
         Some("-V" | "--version") => print(concat!(
@@ -69,13 +71,22 @@ fn main() -> glib::ExitCode {
             env!("CARGO_PKG_VERSION")
         )),
         Some("guard") => stand_guard(),
-        Some("check") => check(),
+        Some("check") => {
+            portal::pass_by(ID, &words);
+            check()
+        }
         // Started by a unit of the image when the desktop has stopped too often.
-        Some("desktop-stopped") => stopped::open(),
+        Some("desktop-stopped") => {
+            portal::pass_by(stopped::ID, &words);
+            stopped::open()
+        }
         Some("pages") => list_pages(),
         Some("size") => print(&format!("{} {}", window::SIZE.0, window::SIZE.1)),
         Some("catalogue") => print(&search::catalogue()),
-        page => open(page.map(str::to_owned), args.get(1).map(String::as_str)),
+        page => {
+            portal::pass_by(ID, &words);
+            open(page.map(str::to_owned), args.get(1).map(String::as_str))
+        }
     }
 }
 

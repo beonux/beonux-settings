@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The window comes also when the portal of the desktop does not answer. It waited for it without a word.
+- The code of conduct names an address for a private report.
+- The reasons why a program cannot be looked at for agents are in French too.
 - The question whether agents may use a program: "Cancel" stands out, and Return gives no permission. The lines of a question start at the same edge as its fields.
 - A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.

@@ -17,7 +17,7 @@ use crate::style;
 use crate::widgets::plain;
 
 /// Another name than that of System Settings, whose window may be open.
-const ID: &str = "org.beonux.DesktopStopped";
+pub const ID: &str = "org.beonux.DesktopStopped";
 /// The service that draws the bar, the launcher and the messages.
 const DESKTOP: &str = "dms.service";
 /// A golden rectangle.
