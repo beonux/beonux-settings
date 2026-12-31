@@ -11,6 +11,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::backend::Backend;
+use crate::inventory;
 use crate::rows::{Line, Rows};
 use crate::widgets::{list_said, plain, Body};
 
@@ -35,11 +36,11 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     let show = plain("Show");
     body.row(&group, "Attributions", &show);
     let (to, page) = (backend.clone(), body.clone());
-    show.connect_clicked(move |_| everyone(&to, &page, Wish::new()));
+    show.connect_clicked(move |_| attributions(&to, &page));
 }
 
 /// Empty the page for something that is read on it, with the way back at its top.
-fn turn(body: &Body, word: &str, back: impl Fn() + 'static) {
+pub fn turn(body: &Body, word: &str, back: impl Fn() + 'static) {
     body.clear();
     let button = plain(word);
     button.set_halign(gtk::Align::Start);
@@ -53,12 +54,28 @@ fn turn(body: &Body, word: &str, back: impl Fn() + 'static) {
     });
 }
 
-fn turn_from_about(backend: &Rc<Backend>, body: &Body) {
+pub fn turn_from_about(backend: &Rc<Backend>, body: &Body) {
     let (to, page) = (backend.clone(), body.clone());
     turn(body, "Back to About", move || {
         page.clear();
         build(&to, &page);
     });
+}
+
+/// Show the list of everyone, with the search if the image has what it needs.
+fn attributions(backend: &Rc<Backend>, body: &Body) {
+    match inventory::read() {
+        Some(all) => inventory::show(backend, body, &all, inventory::Wish::default()),
+        None => everyone(backend, body, Wish::new()),
+    }
+}
+
+/// The part or the words that the search of the desktop asks for.
+pub fn look_for(backend: &Rc<Backend>, body: &Body, wanted: &str) {
+    match inventory::read() {
+        Some(all) => inventory::look_for(backend, body, &all, wanted),
+        None => everyone(backend, body, Wish::new()),
+    }
 }
 
 /// A text of ours, in the language of the person if there is one.
@@ -209,7 +226,12 @@ fn licence(backend: &Rc<Backend>, body: &Body, part: &Part, wish: &Wish) {
         lines.push(website.button("Open", move || open(&to, &address)));
     }
     Rows::new(body, &part.name, part.kind).show(lines, "");
-    for file in &part.texts {
+    texts(body, &part.texts);
+}
+
+/// The whole text of each licence.
+pub fn texts(body: &Body, files: &[PathBuf]) {
+    for file in files {
         let words = fs::read(Path::new(TEXTS).join(file)).unwrap_or_default();
         // Some of these texts are older than UTF-8.
         let words = String::from_utf8_lossy(&words).replace('\0', "");
@@ -218,7 +240,8 @@ fn licence(backend: &Rc<Backend>, body: &Body, part: &Part, wish: &Wish) {
     }
 }
 
-fn open(backend: &Rc<Backend>, address: &str) {
+/// Open a website in the browser.
+pub fn open(backend: &Rc<Backend>, address: &str) {
     let done = gio::AppInfo::launch_default_for_uri(address, gio::AppLaunchContext::NONE);
     backend.tell(done.map_err(|_| "No app could open the website.".to_owned()));
 }

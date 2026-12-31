@@ -3,6 +3,7 @@ System Settings: change how Beonux looks, sounds, connects and behaves.
 Usage: beonux-system-settings [PAGE [SETTING]]
 
 PAGE is a name that the command pages prints, SETTING the title of a setting on it.
+"about Attributions" also takes part=package/NAME or find=WORDS, and shows that part or what is found.
 
 For the desktop and for scripts:
   beonux-system-settings pages            print the name of each page

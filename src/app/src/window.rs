@@ -72,6 +72,16 @@ pub fn present(app: &gtk::Application, page: Option<&str>, setting: Option<&str>
     open.window.present();
 }
 
+/// Lead to a part in the list of everyone, or to what these words find. The search of the desktop asks for it.
+pub fn look_for(page: Option<&str>, setting: Option<&str>, wanted: Option<&str>) {
+    let (Some("about"), Some("Attributions"), Some(wanted)) = (page, setting, wanted) else {
+        return;
+    };
+    if let Some(open) = OPEN.with_borrow(Clone::clone) {
+        crate::about::look_for(&open.backend, &open.body, wanted);
+    }
+}
+
 /// The page a new window opens on.
 fn first() -> &'static Page {
     ready().next().unwrap_or(&PAGES[0])

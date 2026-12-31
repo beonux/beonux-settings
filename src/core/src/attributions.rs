@@ -8,6 +8,9 @@ use std::path::{Component, Path, PathBuf};
 /// The list in the image.
 pub const LIST: &str = "/usr/share/beonux/attributions.tsv";
 
+/// The list with what each part does, which the search needs. An older image does not have it.
+pub const INVENTORY: &str = "/usr/share/beonux/inventory.json";
+
 /// The folder of the texts that the list names.
 pub const TEXTS: &str = "/usr/share/licenses";
 
@@ -68,7 +71,8 @@ fn kind(word: &str, name: &str) -> &'static str {
 }
 
 /// A path that stays inside its folder.
-fn inside(path: &str) -> Option<PathBuf> {
+#[must_use]
+pub fn inside(path: &str) -> Option<PathBuf> {
     let path = Path::new(path);
     let stays = path
         .components()

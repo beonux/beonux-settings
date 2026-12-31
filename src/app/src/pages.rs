@@ -93,6 +93,7 @@ pub fn faults() -> Vec<String> {
         faults.extend(crate::reach::loud(page, &body));
         body.clear();
     }
+    crate::inventory::try_out(&backend, &Body::new());
     faults.extend(about::faults());
     let Some(display) = gdk::Display::default() else {
         return faults;

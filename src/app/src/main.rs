@@ -19,6 +19,7 @@ mod connections;
 mod displays;
 mod general;
 mod input;
+mod inventory;
 mod keys;
 mod lists;
 mod menu;
@@ -143,6 +144,7 @@ fn open(page: Option<String>, setting: Option<&str>) -> glib::ExitCode {
         let args = line.arguments();
         let word = |at: usize| args.get(at).and_then(|a| a.to_str());
         window::present(app, word(1), word(2));
+        window::look_for(word(1), word(2), word(3));
         glib::ExitCode::SUCCESS
     });
     app.run()

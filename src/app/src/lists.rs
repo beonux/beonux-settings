@@ -19,7 +19,7 @@ pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> g
 
 /// A field above the choices. It finds them without their accents too, for
 /// nobody can type a ç on an English keyboard, and Enter takes the hit.
-fn with_search(list: &gtk::DropDown) {
+pub fn with_search(list: &gtk::DropDown) {
     let none: [gtk::Expression; 0] = [];
     let text = glib::closure!(|name: gtk::StringObject| found_by(&name.string()));
     list.set_expression(Some(gtk::ClosureExpression::new::<String>(none, text)));

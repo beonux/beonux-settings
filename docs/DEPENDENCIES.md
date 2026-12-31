@@ -9,6 +9,7 @@
 | Name | Version | Why |
 | :--- | :--- | :--- |
 | `gtk4` | 0.11.5 | Draws the window. Every other foreign crate in `Cargo.lock` comes with it |
+| `beonux-inventory` | a commit of beonux-inventory | Searches everything Beonux is made of, as the website does. Our own, without a foreign crate |
 | `beonux-look` | a commit of beonux-common | Colours, type and buttons that all apps of Beonux share. Our own |
 
 The core, the helper and the question before a call have no foreign crate at all. `dependency-baseline.json` holds the number of foreign crates, 62, and it only goes down. No crate is there in two versions: `deny.toml` forbids it.
