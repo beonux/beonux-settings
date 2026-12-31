@@ -21,7 +21,7 @@
 | `make fuzz` | Sends random bytes to the core | cargo-fuzz, nightly Rust |
 | `make lean` | Checks the proofs | the Lean that `proofs/lean-toolchain` names |
 
-`.devcontainer/` has all of this but Lean, nightly Rust and beonux-core. A job on GitHub builds it from nothing and runs `make test` in it.
+`.devcontainer/` has what `make test`, `make app-check` and `make coverage` need, except beonux-core. A job on GitHub builds it from nothing and runs `make test` in it.
 
 ## Where things are
 
@@ -35,6 +35,14 @@ Every English text needs a French one in `src/core/languages/fr.txt`; a test fai
 
 ```sh
 for part in source program sums; do scripts/release.sh beonux-settings "$part"; done
+scripts/release.sh beonux-settings notes
+```
+
+The package of these files is tried in a new container, here Arch Linux. Debian, Ubuntu and Fedora are in `release.yml`:
+
+```sh
+docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/scripts:/scripts:ro" archlinux:base-devel \
+  /scripts/try_package.sh /dist beonux-settings "$(python3 -I scripts/check_versions.py --print)" beonux-system-settings
 ```
 
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).
