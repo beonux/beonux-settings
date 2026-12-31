@@ -60,55 +60,81 @@ pub struct Known<'a, S, E> {
     pub again: bool,
 }
 
+/// What the launcher shows of one choice.
+struct Row {
+    name: String,
+    about: String,
+    icon: String,
+}
+
+impl Row {
+    /// The row as the launcher reads it.
+    fn written(&self) -> String {
+        let (name, about, icon) = (plain(&self.name), plain(&self.about), plain(&self.icon));
+        format!("{name}\0display\u{1f}{name}\n{about}\u{1f}icon\u{1f}{icon}")
+    }
+}
+
+impl<S, E> Known<'_, S, E>
+where
+    S: Fn(&str) -> String,
+    E: Fn(&str) -> Option<Entry>,
+{
+    /// A screen. When it is the only one, nobody needs its name.
+    fn screen(&self, screen: &str, only: bool) -> Row {
+        let of = screen.split_once(' ').map_or(screen, |(_, more)| more);
+        Row {
+            name: (self.say)(WHOLE),
+            about: if only {
+                (self.say)("Every window on it")
+            } else {
+                of.to_owned()
+            },
+            icon: DISPLAY.to_owned(),
+        }
+    }
+
+    /// The window at this place among the choices.
+    fn window(&self, choices: &[&str], at: usize) -> Row {
+        let line = choices[at];
+        let (title, _) = line[WINDOW.len()..].rsplit_once(" (").unwrap_or_default();
+        let window = window_of(self.windows, line, title);
+        let app = window.and_then(|w| text(w, "app_id")).unwrap_or_default();
+        let entry = (self.entry)(app).unwrap_or_default();
+        let about = if self.again && at == 0 {
+            (self.say)("The window you chose a moment ago")
+        } else {
+            // Two of one name are told apart by where they are.
+            let place = window
+                .filter(|_| twins(choices, title))
+                .and_then(|w| place_of(w, self.spaces));
+            (self.say)(place.as_deref().unwrap_or("This window and nothing else"))
+        };
+        Row {
+            name: called(title, app, &entry.name, &(self.say)(BOTH)),
+            about,
+            icon: if entry.icon.is_empty() {
+                app.to_owned()
+            } else {
+                entry.icon
+            },
+        }
+    }
+}
+
 /// The rows for the launcher, in the order of `choices`.
 pub fn rows<S, E>(choices: &[&str], known: &Known<'_, S, E>) -> String
 where
     S: Fn(&str) -> String,
     E: Fn(&str) -> Option<Entry>,
 {
-    let say = &known.say;
-    let one = choices.iter().filter(|c| c.starts_with(SCREEN)).count() == 1;
-    let row = |(at, line): (usize, &&str)| {
-        let (name, about, icon) = match line.strip_prefix(SCREEN) {
-            Some(_) if one => (say(WHOLE), say("Every window on it"), DISPLAY.to_owned()),
-            Some(screen) => {
-                let of = screen.split_once(' ').map_or(screen, |(_, more)| more);
-                (say(WHOLE), of.to_owned(), DISPLAY.to_owned())
-            }
-            None => {
-                let (title, _) = line[WINDOW.len()..].rsplit_once(" (").unwrap_or_default();
-                let window = window_of(known.windows, line, title);
-                let app = window.and_then(|w| text(w, "app_id")).unwrap_or_default();
-                let entry = (known.entry)(app).unwrap_or_default();
-                let about = match known.again && at == 0 {
-                    true => say("The window you chose a moment ago"),
-                    // Two of one name are told apart by where they are.
-                    false => window
-                        .filter(|_| twins(choices, title))
-                        .and_then(|w| place_of(w, known.spaces))
-                        .map_or_else(|| say("This window and nothing else"), |at| say(&at)),
-                };
-                let icon = if entry.icon.is_empty() {
-                    app
-                } else {
-                    &entry.icon
-                };
-                (
-                    called(title, app, &entry.name, &say(BOTH)),
-                    about,
-                    icon.to_owned(),
-                )
-            }
-        };
-        let (name, about, icon) = (plain(&name), plain(&about), plain(&icon));
-        format!("{name}\0display\u{1f}{name}\n{about}\u{1f}icon\u{1f}{icon}")
+    let only = choices.iter().filter(|c| c.starts_with(SCREEN)).count() == 1;
+    let row = |(at, line): (usize, &&str)| match line.strip_prefix(SCREEN) {
+        Some(screen) => known.screen(screen, only).written(),
+        None => known.window(choices, at).written(),
     };
-    choices
-        .iter()
-        .enumerate()
-        .map(row)
-        .collect::<Vec<_>>()
-        .join(BETWEEN)
+    let rows: Vec<_> = choices.iter().enumerate().map(row).collect();
+    rows.join(BETWEEN)
 }
 
 /// What a person calls a window. "Home" alone does not say that it is of Files.

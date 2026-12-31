@@ -1,6 +1,6 @@
 //! The names and pictures of apps, from the files that put them in a launcher.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// More apps than any computer has, so that a strange folder cannot hold us up.
 const MOST: usize = 5000;
@@ -22,15 +22,8 @@ pub fn find<'a>(
     app: &str,
     language: &str,
 ) -> Option<Entry> {
-    let files = folders.filter_map(|folder| std::fs::read_dir(folder).ok());
-    let mut paths: Vec<_> = files
-        .flatten()
-        .flatten()
-        .map(|f| f.path())
-        .take(MOST)
-        .collect();
-    paths.retain(|path| path.extension().is_some_and(|e| e == "desktop"));
-    let by_file = |path: &&std::path::PathBuf| {
+    let paths = files(folders);
+    let by_file = |path: &&PathBuf| {
         let stem = path.file_stem().unwrap_or_default().to_string_lossy();
         stem.eq_ignore_ascii_case(app)
     };
@@ -47,6 +40,19 @@ pub fn find<'a>(
     };
     let mut texts = paths.iter().filter_map(|path| of(path));
     texts.find(says).and_then(|text| read(&text, language))
+}
+
+/// The files in these folders that put an app in a launcher.
+fn files<'a>(folders: impl Iterator<Item = &'a Path>) -> Vec<PathBuf> {
+    let files = folders.filter_map(|folder| std::fs::read_dir(folder).ok());
+    let mut paths: Vec<_> = files
+        .flatten()
+        .flatten()
+        .map(|f| f.path())
+        .take(MOST)
+        .collect();
+    paths.retain(|path| path.extension().is_some_and(|e| e == "desktop"));
+    paths
 }
 
 /// The name and the picture in one file.

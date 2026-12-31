@@ -263,9 +263,9 @@ mod tests {
         }
     }
 
-    #[test]
-    fn everything_in_the_catalogue_has_a_french_text() {
-        let mut texts: Vec<&str> = Vec::new();
+    /// Every text of the pages, the settings and the cards.
+    fn catalogue() -> Vec<&'static str> {
+        let mut texts = Vec::new();
         for page in &pages::PAGES {
             texts.extend([page.title, page.about, page.words]);
         }
@@ -280,6 +280,12 @@ mod tests {
                 }
             }
         }
+        texts
+    }
+
+    #[test]
+    fn everything_in_the_catalogue_has_a_french_text() {
+        let texts = catalogue();
         let french = french();
         let known = |text: &str| {
             french.whole.contains_key(text)

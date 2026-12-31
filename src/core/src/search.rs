@@ -1,5 +1,7 @@
 //! Find a setting from a few words or a plain question.
 
+use std::cmp::Reverse;
+
 use crate::json::quote;
 use crate::pages::{self, Page, Setting, PAGES};
 use crate::texts::{self, Language};
@@ -71,15 +73,15 @@ fn stems(words: &[String]) -> Vec<String> {
 fn weight(word: &str, title: &[String], about: &[String], words: &[String]) -> u32 {
     let exact = |list: &[String]| list.iter().any(|w| w == word);
     let begins = |list: &[String]| word.len() > 1 && list.iter().any(|w| w.starts_with(word));
-    match () {
-        () if exact(title) => 6,
-        () if begins(title) => 5,
-        () if exact(words) => 4,
-        () if begins(words) => 3,
-        () if exact(about) => 2,
-        () if begins(about) => 1,
-        () => 0,
+    for (list, whole, start) in [(title, 6, 5), (words, 4, 3), (about, 2, 1)] {
+        if exact(list) {
+            return whole;
+        }
+        if begins(list) {
+            return start;
+        }
     }
+    0
 }
 
 /// The title, the description and the other words. Someone who reads another
@@ -118,14 +120,30 @@ pub fn search(text: &str) -> Vec<Found> {
     search_in(texts::language(), text)
 }
 
-fn search_in(language: &Language, text: &str) -> Vec<Found> {
-    let all = split(text);
+/// The words that say something. If none does, all of them count.
+fn question(language: &Language, all: &[String]) -> Vec<String> {
     let kept: Vec<_> = all
         .iter()
         .filter(|w| !says_nothing(w, language))
         .cloned()
         .collect();
-    let question = stems(if kept.is_empty() { &all } else { &kept });
+    stems(if kept.is_empty() { all } else { &kept })
+}
+
+/// Of two that fit as well, the one with the word exactly as it was typed, so that "agents" is
+/// not "agent". Then the shorter title, which says more of what was asked.
+fn rank(language: &Language, typed: &[String], found: &Found) -> (Reverse<usize>, usize) {
+    let title = split(&language.say(match found {
+        Found::Page(p) => p.title,
+        Found::Setting(s) => s.title,
+    }));
+    let as_typed = title.iter().filter(|word| typed.contains(word)).count();
+    (Reverse(as_typed), title.len())
+}
+
+fn search_in(language: &Language, text: &str) -> Vec<Found> {
+    let all = split(text);
+    let question = question(language, &all);
     let fits = |title, about, words| score(&question, &both(language, title, about, words));
     let pages = PAGES.iter().filter(|p| p.ready);
     let pages = pages.map(|p| (fits(p.title, p.about, p.words), Found::Page(p)));
@@ -134,17 +152,7 @@ fn search_in(language: &Language, text: &str) -> Vec<Found> {
         .chain(settings)
         .filter(|((hits, _), _)| *hits > 0)
         .collect();
-    // Of two that fit as well, the one with the word exactly as it was typed, so that "agents" is
-    // not "agent". Then the shorter title, which says more of what was asked.
-    let rank = |found: &Found| {
-        let title = split(&language.say(match found {
-            Found::Page(p) => p.title,
-            Found::Setting(s) => s.title,
-        }));
-        let as_typed = title.iter().filter(|word| all.contains(word)).count();
-        (std::cmp::Reverse(as_typed), title.len())
-    };
-    found.sort_by_key(|(score, what)| (std::cmp::Reverse(*score), rank(what)));
+    found.sort_by_key(|(score, what)| (Reverse(*score), rank(language, &all, what)));
     found.into_iter().map(|(_, found)| found).collect()
 }
 
