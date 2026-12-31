@@ -1,5 +1,6 @@
 //! Questions to the desktop and to the system, without keeping the window waiting.
 
+use std::cell::Cell;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
@@ -119,8 +120,12 @@ fn answer(output: Output) -> Result<String, String> {
     Err(format!("The system refused it: {last}"))
 }
 
-/// The program that may do a few things as the administrator.
-const HELPER: &str = "/usr/libexec/beonux-settings-helper";
+/// The program that may do a few things as the administrator. `make install` writes the same place into
+/// the policy of polkit. It is fixed when the program is built, so that nobody can name another one later.
+const HELPER: &str = match option_env!("BEONUX_SETTINGS_HELPER") {
+    Some(place) => place,
+    None => "/usr/libexec/beonux-settings-helper",
+};
 
 fn help(words: &[String], secret: &str) -> Result<(), String> {
     let failed = |_| "The administrator could not be asked.".to_owned();
@@ -145,6 +150,27 @@ fn help(words: &[String], secret: &str) -> Result<(), String> {
     }
 }
 
+thread_local! {
+    /// Whether a window asks for the password now.
+    static ASKING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Like `beside`, for work that asks for the password. It says no while another such work goes on, so that a
+/// second click never opens a second question.
+fn alone<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+    then: impl FnOnce(T) + 'static,
+) -> bool {
+    if ASKING.replace(true) {
+        return false;
+    }
+    beside(work, move |done| {
+        ASKING.set(false);
+        then(done);
+    });
+    true
+}
+
 /// Ask the helper to change the system. `secret` goes through a pipe, never in a command.
 pub fn as_administrator(
     backend: &Rc<Backend>,
@@ -163,16 +189,19 @@ pub fn as_administrator_or(
     then: impl FnOnce() + 'static,
     denied: impl FnOnce(String) -> String + 'static,
 ) {
-    let backend = backend.clone();
-    beside(
+    let to = backend.clone();
+    let asked = alone(
         move || help(&words, &secret),
         move |done| {
             if done.is_ok() {
                 then();
             }
-            backend.tell(done.map_err(denied));
+            to.tell(done.map_err(denied));
         },
     );
+    if !asked {
+        backend.tell(Err("Answer the question for the password first.".to_owned()));
+    }
 }
 
 /// Run a program that changes the system. It may first ask who you are, so the window does not wait.
@@ -192,4 +221,33 @@ pub fn change(
             backend.tell(done.map(|_| ()));
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc::channel;
+
+    #[test]
+    fn one_password_is_asked_for_at_a_time() {
+        let context = glib::MainContext::new();
+        let open = Rc::new(Cell::new(0));
+        let ended = open.clone();
+        context
+            .with_thread_default(|| {
+                let (answer, question) = channel();
+                assert!(alone(
+                    move || question.recv().unwrap(),
+                    move |more| ended.set(more)
+                ));
+                assert!(!alone(|| 5, |_| panic!("the second one was asked")));
+                answer.send(1).unwrap();
+                while open.get() == 0 {
+                    context.iteration(true);
+                }
+                assert!(alone(|| (), |()| ()), "the next one may ask again");
+            })
+            .unwrap();
+        assert_eq!(open.get(), 1);
+    }
 }

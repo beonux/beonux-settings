@@ -817,6 +817,7 @@ Silence = Faire taire
 The desktop did not answer. = Le bureau n’a pas répondu.
 This did not work: {}. = Cela n’a pas fonctionné : {}.
 The system refused it: {} = Le système l’a refusé : {}
+Answer the question for the password first. = Répondez d’abord à la demande de mot de passe.
 The administrator could not be asked. = L’administrateur n’a pas pu être consulté.
 Nothing was changed. = Rien n’a été changé.
 This keyboard is used in your session. The sign-in screen keeps the old one: {}. = Ce clavier est utilisé dans votre session. L’écran de connexion garde l’ancien : {}.
