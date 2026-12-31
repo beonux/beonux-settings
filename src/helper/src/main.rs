@@ -60,29 +60,40 @@ fn act(words: &[&str]) -> Done {
         ["security-key", "remove", id] => {
             change_keys(|text, person, _| keys::removed(text, person, id))
         }
+        _ => set(words),
+    }
+}
+
+/// The commands that set one thing for the whole computer.
+fn set(words: &[&str]) -> Done {
+    match words {
         ["names", who] => look_up(names::wanted(who)?),
-        ["computer-name", name] => {
-            let name = computer::host_name(name)?;
-            run("hostnamectl", &["set-hostname", &name], "")
+        ["computer-name", name] => set_name(name),
+        ["language", code] => set_language(code),
+        ["keyboard", layout] => set_keyboard(layout),
+        ["version", way] => {
+            let way = versions::wanted(way)?;
+            run("/usr/local/bin/beonux-update", &[way], "").map_err(|said| versions::reason(&said))
         }
-        ["language", code] => {
-            let code = format!("LANG={}", computer::language_code(code)?);
-            run("localectl", &["set-locale", &code], "")
-        }
-        ["keyboard", layout] => {
-            let known = fs::read_to_string(layouts::FILE).unwrap_or_default();
-            let words = layouts::for_everyone(layout, &known)?;
-            let words: Vec<&str> = words.iter().map(String::as_str).collect();
-            run("localectl", &words, "")
-        }
-        ["version", way] => run(
-            "/usr/local/bin/beonux-update",
-            &[versions::wanted(way)?],
-            "",
-        )
-        .map_err(|said| versions::reason(&said)),
         _ => Err("This is not something the helper does.".to_owned()),
     }
+}
+
+fn set_name(name: &str) -> Done {
+    let name = computer::host_name(name)?;
+    run("hostnamectl", &["set-hostname", &name], "")
+}
+
+fn set_language(code: &str) -> Done {
+    let code = format!("LANG={}", computer::language_code(code)?);
+    run("localectl", &["set-locale", &code], "")
+}
+
+fn set_keyboard(layout: &str) -> Done {
+    let known = fs::read_to_string(layouts::FILE).unwrap_or_default();
+    let words = layouts::for_everyone(layout, &known)?;
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    run("localectl", &words, "")
 }
 
 /// Run a program, giving it `said` through a pipe.
@@ -148,16 +159,8 @@ fn add_person(name: &str, full: &str, role: &str) -> Done {
 }
 
 fn remove_person(name: &str, files: &str) -> Done {
-    let id = |name: &str| {
-        let users = fs::read_to_string("/etc/passwd").unwrap_or_default();
-        let line = users
-            .lines()
-            .find(|l| l.split(':').next() == Some(name))?
-            .to_owned();
-        line.split(':').nth(2).map(str::to_owned)
-    };
     people::can_go(&everyone(), name)?;
-    let number = id(name);
+    let number = number_of(name);
     if std::env::var("PKEXEC_UID").ok() == number {
         return Err("Another person has to remove you.".to_owned());
     }
@@ -172,8 +175,15 @@ fn remove_person(name: &str, files: &str) -> Done {
     }
     forget_passkeys(&number.unwrap_or_default());
     // Somebody else can get this name, and must not sign in with an old key.
-    write_keys(&keys::without(&read_keys()?, name))?;
-    Ok(())
+    write_keys(&keys::without(&read_keys()?, name))
+}
+
+/// The number of an account.
+fn number_of(name: &str) -> Option<String> {
+    let users = fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let mut users = users.lines().map(|line| line.split(':'));
+    let mut line = users.find(|line| line.clone().next() == Some(name))?;
+    line.nth(2).map(str::to_owned)
 }
 
 fn add_key() -> Done {
@@ -264,20 +274,23 @@ fn add_vpn(name: &str) -> Done {
         return Err("There is a VPN with this name already.".to_owned());
     }
     // systemd-networkd has to read the keys, and nobody else may.
-    let groups = fs::read_to_string("/etc/group").unwrap_or_default();
-    let line = groups
-        .lines()
-        .find_map(|l| l.strip_prefix("systemd-network:x:"));
-    let group = line.and_then(|l| l.split(':').next()?.parse().ok());
-    let group = Some(group.ok_or("The network service is not on this computer.")?);
-    fs::create_dir_all(vpn::FOLDER).map_err(|e| format!("It was not saved: {e}."))?;
-    let saved = write(&secret, &tunnel.netdev(&device), 0o640, group)
+    let group = network_group().ok_or("The network service is not on this computer.")?;
+    let saved = fs::create_dir_all(vpn::FOLDER)
+        .and_then(|()| write(&secret, &tunnel.netdev(&device), 0o640, Some(group)))
         .and_then(|()| write(&open, &tunnel.network(&device, name), 0o644, Some(0)));
     if let Err(e) = saved {
         let _ = remove_files(&device);
         return Err(format!("It was not saved: {e}."));
     }
     run("networkctl", &["reload"], "")
+}
+
+/// The number of the group of systemd-networkd.
+fn network_group() -> Option<u32> {
+    let groups = fs::read_to_string("/etc/group").unwrap_or_default();
+    let mut lines = groups.lines();
+    let line = lines.find_map(|line| line.strip_prefix("systemd-network:x:"))?;
+    line.split(':').next()?.parse().ok()
 }
 
 fn remove_files(device: &str) -> Done {
@@ -365,6 +378,12 @@ mod tests {
         ] {
             assert!(act(words).is_err(), "{words:?}");
         }
+    }
+
+    #[test]
+    fn an_account_is_found_by_its_whole_name() {
+        assert_eq!(number_of("root").as_deref(), Some("0"));
+        assert_eq!(number_of("roo"), None);
     }
 
     #[test]
