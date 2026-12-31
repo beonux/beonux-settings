@@ -3,3 +3,4 @@ proofs/.lake/
 target/
 fuzz/artifacts/
 fuzz/coverage/
+/dist/
