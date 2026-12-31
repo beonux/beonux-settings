@@ -1,8 +1,10 @@
 //! The page Tools for agents: what each tool may do, what it did, and one button that ends all.
 
 mod add;
+mod again;
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -39,6 +41,8 @@ struct Tools {
     /// Said when there is no program, or when nobody can tell.
     none: Rows,
     groups: RefCell<Vec<Group>>,
+    /// The programs that are looked at again now.
+    looks: RefCell<HashSet<String>>,
 }
 
 /// Build the page. It looks again every two seconds, as an agent can start or change a tool meanwhile.
@@ -64,6 +68,7 @@ fn build_with(backend: &Rc<Backend>, body: &Body, guard: &'static Path) {
         body: body.clone(),
         none,
         groups: RefCell::default(),
+        looks: RefCell::default(),
     });
     let group = page.body.group("New", "");
     let new = plain("Add");
@@ -141,7 +146,8 @@ impl Tools {
                 Line::new(say(&used), ""),
             ],
             Ok(profile) => {
-                let mut lines = vec![Line::new(say(&used), rights(profile))];
+                let mut lines: Vec<_> = again::line(self, server).into_iter().collect();
+                lines.push(Line::new(say(&used), rights(profile)));
                 let start = format!("tunnelward-guard run {}", server.name);
                 lines.push(Line::new(say("An agent starts it with"), start));
                 lines.extend(profile.tools.iter().map(|tool| self.tool(server, tool)));
@@ -195,6 +201,7 @@ fn rights(profile: &Profile) -> String {
         (!profile.locked).then(|| say(open)),
         folders("May see:", &profile.sees),
         folders("May change:", &profile.changes),
+        folders("Its program also opens:", &profile.opens),
         folders("Gets these values:", &profile.gets),
         folders("Another program asks you:", profile.asks.as_slice()),
         Some(say(network)),
@@ -248,7 +255,7 @@ pub mod tests {
         "/../core/tests/stand-in-guard.sh"
     );
     const LOG: &str = r#"{"schema":"tunnelward-guard/history.v1","whole":false,"calls":[{"time":1000,"agent":"a","tool":"<b>send</b>","decision":"passed"}]}"#;
-    const PROFILE: &str = r#"{"schema":"tunnelward-guard/profile.v1","folders":[],"network":false,"environment":[],"locked":true,"tools":{"send":{"digest":"d1","want":"ask"}}}"#;
+    const PROFILE: &str = r#"{"schema":"tunnelward-guard/profile.v1","command":["x"],"folders":[],"network":false,"environment":[],"locked":true,"tools":{"send":{"digest":"d1","want":"ask"}}}"#;
 
     pub fn all<T: IsA<gtk::Widget>>(inside: &gtk::Widget) -> Vec<T> {
         let first = inside.first_child();
@@ -338,6 +345,7 @@ pub mod tests {
         wait("the answer of somebody else", || stage.shows(2));
         // An answer that cannot be kept is not shown either.
         add::tests::a_program_is_looked_at_before_it_is_kept(&stage);
+        again::tests::what_is_new_is_shown_before_it_starts_again(&stage);
         fs::write(stage.folder.join("full"), "").unwrap();
         stage.choose(1);
         wait("the reason", || stage.backend.message.is_visible());

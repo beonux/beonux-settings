@@ -5,7 +5,7 @@ use std::path::Path;
 use super::{ask, clear, is_a, read_profile, tell, Profile, NEWER, PROFILE};
 use crate::json::Value;
 
-const LOOK: &str = "tunnelward-guard/look.v1";
+pub(super) const LOOK: &str = "tunnelward-guard/look.v1";
 
 /// So much is shown of what a program tells every agent.
 const TOLD: usize = 300;
@@ -67,7 +67,7 @@ pub fn is_name(name: &str) -> bool {
     (1..=64).contains(&name.len()) && !name.starts_with('-') && name.bytes().all(fits)
 }
 
-fn read(answer: &Value) -> Option<First> {
+pub(super) fn read(answer: &Value) -> Option<First> {
     let kept = answer.get("profile").filter(|value| is_a(value, PROFILE))?;
     let told = answer.get("instructions").and_then(Value::text);
     Some(First {

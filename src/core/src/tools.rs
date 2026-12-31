@@ -17,7 +17,10 @@ pub const PROGRAM: &str = match option_env!("BEONUX_TOOLS_GUARD") {
 
 const LIST: &str = "tunnelward-guard/list.v1";
 const PROFILE: &str = "tunnelward-guard/profile.v1";
+mod again;
 mod first;
+mod opens;
+pub use again::{keep_again, look_again, Again};
 
 pub use first::{first, is_name, keep, First, Wish};
 
@@ -30,6 +33,7 @@ const LONGEST: usize = 100;
 const WHOLE: usize = 4096;
 
 const NEWER: &str = "This version of System Settings cannot read it.";
+const CHANGED: &str = "This tool has changed meanwhile. Look at it again.";
 const MISSING: &str = "The protection for tools is not on this computer.";
 
 /// What happens when an agent wants to use a tool.
@@ -80,6 +84,8 @@ pub struct Profile {
     pub sees: Vec<String>,
     /// Folders that it can change.
     pub changes: Vec<String>,
+    /// What else is open for it, such as the folder of its program.
+    pub opens: Vec<String>,
     /// Names of values that it gets, such as a key.
     pub gets: Vec<String>,
     /// Whether it reaches the internet.
@@ -99,6 +105,8 @@ pub struct Server {
     pub name: String,
     /// How many agents use it now.
     pub running: u32,
+    /// Whether it would not start now, mostly because it would open what nobody has seen.
+    pub is_refused: bool,
     /// What it may do, or why nobody can tell.
     pub profile: Result<Profile, String>,
 }
@@ -184,13 +192,19 @@ pub fn servers(guard: &Path) -> Result<Vec<Server>, String> {
 /// It is read again first: what was chosen elsewhere meanwhile stays, and an answer for a tool that is no
 /// longer the one on the screen is not kept.
 pub fn choose(guard: &Path, server: &str, tool: &Tool, want: Want) -> Result<(), String> {
+    let profile = profile_of(guard, server)?;
+    let changed = profile.and_then(|now| with(&now, tool, want));
+    let changed = changed.ok_or(CHANGED)?;
+    tell(guard, &["allow", server], Some(&changed.to_string()))
+}
+
+/// The profile of this program as the guard has it now.
+fn profile_of(guard: &Path, server: &str) -> Result<Option<Value>, String> {
     let answer = ask(guard, &["list"], None, LIST)?;
     let all = answer.get("servers").map_or(&[][..], Value::items);
     let named = |one: &&Value| one.get("name").and_then(Value::text) == Some(server);
     let profile = all.iter().find(named).and_then(|one| one.get("profile"));
-    let changed = profile.and_then(|now| with(now, tool, want));
-    let changed = changed.ok_or("This tool has changed meanwhile. Look at it again.")?;
-    tell(guard, &["allow", server], Some(&changed.to_string()))
+    Ok(profile.cloned())
 }
 
 /// What the tools of this program did.
@@ -287,6 +301,7 @@ fn server(value: &Value) -> Option<Server> {
     Some(Server {
         name: value.get("name")?.text()?.to_owned(),
         running: value.get("running")?.number()? as u32,
+        is_refused: !matches!(value.get("refusal"), None | Some(Value::Null)),
         profile: match fault {
             Some(why) => Err(whole(why)),
             None => profile.ok_or_else(|| NEWER.to_owned()),
@@ -306,6 +321,7 @@ fn rights(known: &Value) -> Option<Profile> {
     Some(Profile {
         sees,
         changes,
+        opens: opens::beyond(known)?.into_iter().map(opens::told).collect(),
         gets: names(known.get("environment")?)?,
         network: truth(known, "network")?,
         locked: truth(known, "locked")?,

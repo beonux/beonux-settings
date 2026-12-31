@@ -41,6 +41,7 @@ Root: the account that may do everything.
 | The name of a tool pretends to be something else | It is shown as plain text, on one line, with a sign for each character that turns or hides a text | `src/core/tests/tools.rs` |
 | A tool changes between the look at it and the answer | The answer belongs to a digest of the tool, and is not kept for another one | the same |
 | A new program harms something before anybody has agreed | It is first started locked in and only to say what it offers. Agents can use it after a second question, which shows its rights and its tools | the same |
+| A program is no longer the one that the person allowed | It does not start. The page shows what is new, and asks again | the same |
 | A newer guard says something that the page does not know | The page says that it cannot read it, and never shows it as safe | the same |
 | The power goes while a file is written | A new file is written beside the old one and takes its place in one step | the tests of `src/core/src/store.rs` |
 | Memory is misused | `unsafe` is forbidden in all four crates | `scripts/check_unsafe.py` |

@@ -7,7 +7,8 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use beonux_settings_core::tools::{
-    choose, first, history, is_name, keep, servers, shown, stop, Call, End, Tool, Want, Wish,
+    choose, first, history, is_name, keep, keep_again, look_again, servers, shown, stop, Call, End,
+    Tool, Want, Wish,
 };
 
 /// A folder with the stand-in, gone at the end.
@@ -317,5 +318,136 @@ fn a_name_can_be_the_name_of_a_file() {
     }
     for name in ["", "-a", "A", "a.b", "../a", "é", &"a".repeat(65)] {
         assert!(!is_name(name), "{name}");
+    }
+}
+
+/// The guard of a program that may write to its project, and whose Python was changed for a link to the keys.
+fn changed_guard(name: &str, tools: &str) -> Guard {
+    let opens = |real: &str| {
+        let opens = format!(
+            r#""folders":[{{"path":"/p","write":true}},{{"path":"/q","write":false}}],"opens":[{{"path":"/p","real":"/p"}},{{"path":"/p/.venv","real":"/p/.venv"}},{{"path":"/p/bin","real":"{real}"}},{{"path":"/usr2","real":"/usr2"}}]"#
+        );
+        let folders = r#""folders":[{"path":"/home/ada/Notes","write":false},{"path":"/home/ada/Work","write":true}]"#;
+        PROFILE.replace(folders, &opens)
+    };
+    let guard = Guard::new(name, "");
+    guard.write("refusal", "\"It would open /k/.ssh.\"");
+    guard.write("profile", &opens("/p/bin").replace("ask", "allow"));
+    let new = opens("/k/.ssh");
+    let (new, _) = new.split_once(r#""tools":"#).unwrap();
+    let found = format!(r#"{new}"tools":{tools}}}"#);
+    guard.write("look", &look_with(&found, r#""instructions":"Be kind.","#));
+    guard
+}
+
+const FOUND: &str = r#"{"read_file":{"digest":"d1","want":"ask"},"send":{"digest":"d9","want":"ask"},"trap":{"digest":"d3","want":"refuse"}}"#;
+
+#[test]
+fn a_second_look_says_only_what_is_new() {
+    let guard = changed_guard("again", FOUND);
+    let program = guard.program();
+    let all = servers(&program).unwrap();
+    assert!(all[0].is_refused);
+    assert_eq!(all[0].profile.as_ref().unwrap().opens, ["/usr2"]);
+    let found = look_again(&program, "files").unwrap();
+    assert!(guard
+        .read("words")
+        .ends_with("look --write /p --folder /q --env KEY --network -- /usr/bin/x a b\n"));
+    assert_eq!(found.opens, ["/p/bin \u{2192} /k/.ssh"]);
+    assert_eq!(found.profile.opens, ["/p/bin \u{2192} /k/.ssh", "/usr2"]);
+    let names = |all: &[Tool]| all.iter().map(|t| t.name.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&found.tools), ["send"]);
+    assert_eq!(names(&found.hides), ["trap"]);
+    // The words for agents are the same as before.
+    assert_eq!(found.told, "");
+    keep_again(&program, "files", &found).unwrap();
+    let all = servers(&program).unwrap();
+    assert!(!all[0].is_refused);
+    let kept = all[0].profile.as_ref().unwrap();
+    assert_eq!(kept, &found.profile);
+    let wants: Vec<_> = kept.tools.iter().map(|tool| tool.want).collect();
+    assert_eq!(wants, [Want::Allow, Want::Ask, Want::Refuse]);
+}
+
+#[test]
+fn a_tool_that_hides_something_is_refused_though_it_was_allowed() {
+    let hides = FOUND.replace(r#""d1","want":"ask""#, r#""d1","want":"refuse""#);
+    let guard = changed_guard("hides", &hides);
+    let found = look_again(&guard.program(), "files").unwrap();
+    assert_eq!(found.profile.tools[0].want, Want::Refuse);
+    assert_eq!(found.hides.len(), 2);
+}
+
+#[test]
+fn another_program_that_asks_and_new_words_are_kept_and_told() {
+    let guard = changed_guard("words", FOUND);
+    let own = guard.read("profile");
+    let own = own.replace(r#""locked""#, r#""ask":"/opt/ask","locked""#);
+    guard.write("profile", &own.replace("d0", "d5"));
+    let found = look_again(&guard.program(), "files").unwrap();
+    assert_eq!(found.profile.asks.as_deref(), Some("/opt/ask"));
+    assert_eq!(found.told, "Be kind.");
+    keep_again(&guard.program(), "files", &found).unwrap();
+    assert!(guard.read("profile").contains(r#""ask":"/opt/ask""#));
+}
+
+#[test]
+fn nothing_is_kept_when_the_rights_have_changed_meanwhile() {
+    let guard = changed_guard("race", FOUND);
+    let program = guard.program();
+    let found = look_again(&program, "files").unwrap();
+    let before = guard.read("profile");
+    // An answer for a tool is no other right: the newest one counts.
+    let send = r#""digest":"d1","want":"allow""#;
+    guard.write(
+        "profile",
+        &before.replace(send, r#""digest":"d1","want":"refuse""#),
+    );
+    keep_again(&program, "files", &found).unwrap();
+    assert!(guard
+        .read("profile")
+        .contains(r#""digest":"d1","want":"refuse""#));
+    let other = before.replace(r#""network":true"#, r#""network":false"#);
+    guard.write("profile", &other);
+    let done = keep_again(&program, "files", &found);
+    assert_eq!(done, Err(CHANGED.to_owned()));
+    assert_eq!(guard.read("profile"), other);
+    assert_eq!(look_again(&program, "gone"), Err(CHANGED.to_owned()));
+    fs::remove_file(guard.0.join("look")).unwrap();
+    let silent = "The program does not answer.".to_owned();
+    assert_eq!(look_again(&program, "files"), Err(silent));
+    let missing = "The protection for tools is not on this computer.".to_owned();
+    let nowhere = Path::new("/nowhere/guard");
+    assert_eq!(look_again(nowhere, "files"), Err(missing.clone()));
+    assert_eq!(keep_again(nowhere, "files", &found), Err(missing));
+}
+
+#[test]
+fn a_second_look_that_is_not_understood_shows_nothing() {
+    let guard = changed_guard("odd", FOUND);
+    let program = guard.program();
+    let (profile, look) = (guard.read("profile"), guard.read("look"));
+    let faults = [
+        (r#""opens":["#, r#""opens":7,"more":["#),
+        (r#"{"path":"/usr2""#, r#"{"place":"/usr2""#),
+        (r#""real":"/usr2""#, r#""real":2"#),
+        (r#""folders":"#, r#""places":"#),
+        (r#""environment":["KEY"]"#, r#""environment":[1]"#),
+        (r#""environment":"#, r#""values":"#),
+        (r#""network":true"#, r#""network":1"#),
+        (r#""write":true"#, r#""write":1"#),
+        (r#""digest":"d1""#, r#""digest":1"#),
+    ];
+    for (from, to) in faults {
+        guard.write("profile", &profile.replace(from, to));
+        assert_eq!(look_again(&program, "files"), Err(NEWER.to_owned()), "{to}");
+        guard.write("profile", &profile);
+        guard.write("look", &look.replace(from, to));
+        assert_eq!(look_again(&program, "files"), Err(NEWER.to_owned()), "{to}");
+        guard.write("look", &look);
+    }
+    for (from, to) in [(r#""command":"#, r#""order":"#), (r#""a b""#, "3")] {
+        guard.write("profile", &profile.replace(from, to));
+        assert_eq!(look_again(&program, "files"), Err(NEWER.to_owned()), "{to}");
     }
 }

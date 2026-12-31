@@ -120,7 +120,7 @@ fn about(found: &First) -> String {
     all.join("\n\n")
 }
 
-fn names(what: &str, tools: &[&Tool]) -> Option<String> {
+pub fn names(what: &str, tools: &[&Tool]) -> Option<String> {
     let mut names: Vec<_> = tools.iter().take(NAMED).map(|t| shown(&t.name)).collect();
     if let Some(more) = tools.len().checked_sub(NAMED).filter(|more| *more > 0) {
         names.push(say(&format!("and {more} more")));
@@ -134,9 +134,9 @@ pub mod tests {
     use super::*;
     use std::fs;
 
-    const LOOK: &str = r#"{"schema":"tunnelward-guard/look.v1","instructions":"Be kind.","profile":{"schema":"tunnelward-guard/profile.v1","folders":[],"network":false,"environment":[],"locked":true,"tools":{"peek":{"digest":"d","want":"ask"},"trap":{"digest":"d","want":"refuse"}}}}"#;
+    const LOOK: &str = r#"{"schema":"tunnelward-guard/look.v1","instructions":"Be kind.","profile":{"schema":"tunnelward-guard/profile.v1","folders":[{"path":"/p","write":false}],"opens":[{"path":"/p","real":"/p"},{"path":"/k/.venv","real":"/k/.venv"}],"network":false,"environment":[],"locked":true,"tools":{"peek":{"digest":"d","want":"ask"},"trap":{"digest":"d","want":"refuse"}}}}"#;
 
-    fn says(stage: &Stage, text: &str) -> bool {
+    pub fn says(stage: &Stage, text: &str) -> bool {
         let labels = all::<gtk::Label>(stage.backend.over.upcast_ref());
         labels.iter().any(|label| label.text().contains(text))
     }
@@ -144,6 +144,10 @@ pub mod tests {
     fn fill(stage: &Stage, text: &str, go: &str) {
         let entries = all::<gtk::Entry>(stage.backend.over.upcast_ref());
         entries[0].set_text(text);
+        press(stage, go);
+    }
+
+    pub fn press(stage: &Stage, go: &str) {
         let buttons = all::<gtk::Button>(stage.backend.over.upcast_ref());
         let button = buttons.iter().find(|b| b.label().as_deref() == Some(go));
         button.unwrap().emit_clicked();
@@ -165,6 +169,10 @@ pub mod tests {
         assert!(add.is_sensitive());
         assert!(says(stage, "Asks you before each use of: peek"));
         assert!(says(stage, "to the agent: trap"));
+        assert!(says(
+            stage,
+            "May see: /p\nIts program also opens: /k/.venv\n"
+        ));
         assert!(says(stage, "It tells every agent: Be kind."));
         fill(stage, "files", "Let them");
         assert!(says(stage, "Another program has this name."));

@@ -7,7 +7,7 @@ echo "$*" >> words
 case "$1" in
 list)
     if [ -e profile ]; then
-        printf '{"schema":"tunnelward-guard/list.v1","servers":[{"name":"files","running":1,"profile":%s}]}' "$(cat profile)"
+        printf '{"schema":"tunnelward-guard/list.v1","servers":[{"name":"files","running":1,"refusal":%s,"profile":%s}]}' "$(cat refusal 2> /dev/null || echo null)" "$(cat profile)"
     else
         cat list
     fi
@@ -27,6 +27,7 @@ allow)
         exit 1
     fi
     cat > kept
+    rm -f refusal
     [ ! -e profile ] || mv kept profile
     ;;
 stop)

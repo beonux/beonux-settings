@@ -16,7 +16,7 @@ All notable changes to this project will be documented in this file.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - **Reduce motion** says that it stops the movement of windows too.
-- **Tools for agents**: a page says what each tool of an agent may see, change and reach. Each tool can ask, be allowed or be refused, a list says what the tools did, and one button stops all. You add a program there too, and see what it offers before an agent may use it.
+- **Tools for agents**: a page says what each tool of an agent may see, change and reach. Each tool can ask, be allowed or be refused, a list says what the tools did, and one button stops all. You add a program there too, and see what it offers and what its program opens before an agent may use it. A program that has changed is looked at again, and the page shows what is new.
 - Every page and every question fits into a quarter of a small screen. A button stands below its words when both do not fit, a long question scrolls above its buttons, and a test opens every page that narrow. Buttons were cut off at the right before.
 - **Apps** and every other list: when the button you pressed gets another word, the keyboard waits on that line. It went to the first line, and Return there installed a program that nobody had chosen.
 - The checks of names, of length and of unsafe code see a new file before git knows it.
