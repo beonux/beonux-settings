@@ -238,7 +238,7 @@ The window runs as you. What concerns the whole computer goes through a small he
 
 ## Documentation
 
-- [User manual](docs/USER-MANUAL.md)
+- [User manual](docs/USER-MANUAL.md). Its page in the Beonux handbook is prepared and has no address yet.
 - [Architecture](docs/ARCHITECTURE.md), and [decisions](docs/adr)
 - [Packaging, for distributions](docs/PACKAGING.md)
 - [Dependencies, each with its reason](docs/DEPENDENCIES.md)

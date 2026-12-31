@@ -57,4 +57,4 @@ Copy the folder to keep it. If you delete it, those settings start again from th
 | "Answer the question for the password first." | Another question is still open, perhaps behind a window |
 | A page is almost empty | You are on another desktop, or the service for it is not installed |
 
-Anything else: [how to report it](../SUPPORT.md).
+Anything else: [report it](https://github.com/beonux/beonux-settings/issues).

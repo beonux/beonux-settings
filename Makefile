@@ -95,6 +95,7 @@ verify-prefix:
 	@python3 -I scripts/check_install.py target/stage $(PREFIX)
 	@python3 -I scripts/check_manual.py man/beonux-system-settings.1 target/stage$(PREFIX)/bin/beonux-system-settings
 	@python3 -I scripts/check_completions.py target/stage$(PREFIX)/bin/beonux-system-settings
+	@python3 -I scripts/check_snippets.py "beonux-system-settings=target/stage$(PREFIX)/bin/beonux-system-settings --help" "beonux-system-settings=target/stage$(PREFIX)/bin/beonux-system-settings pages"
 	@$(MAKE) --no-print-directory uninstall DESTDIR="$(CURDIR)/target/stage"
 	@test -z "$$(find target/stage -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }
 
