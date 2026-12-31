@@ -54,7 +54,9 @@ try_arch() {
     # makepkg refuses to be root.
     chown -R nobody "$work"
     (cd "$work" && runuser -u nobody -- env HOME="$work" makepkg)
-    pacman -U --noconfirm "$work/$name-$version"-*.pkg.tar.*
+    # The container leaves manual pages out, and a person does not.
+    sed '/^NoExtract/d' /etc/pacman.conf > "$work/pacman.conf"
+    pacman --config "$work/pacman.conf" -U --noconfirm "$work/$name-$version"-*.pkg.tar.*
     ask
     pacman -Qkk "$name"
     pacman -Rn --noconfirm "$name"
