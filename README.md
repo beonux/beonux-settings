@@ -65,7 +65,7 @@ System Settings is part of the Beonux image. Open it from the launcher, or with 
 Nothing is released yet. On another Linux, build it yourself:
 
 ```sh
-git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-settings.git
+git clone https://github.com/beonux/beonux-settings.git
 cd beonux-settings
 make app
 sudo make install
@@ -197,7 +197,7 @@ A new place or size of a display asks whether to keep it, and goes back by itsel
 
 System Settings writes your choices about windows and keys into files of its own, in `~/.config/niri/beonux/`. In your own `config.kdl` it adds only the lines that load them.
 
-What a new account starts with is in beonux-core, with all settings files of the image: [shortcuts](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/share/beonux/niri/config.kdl), [shell settings](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/share/beonux/dms/settings.json) and [protection of the kernel](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/mkosi.extra/usr/lib/sysctl.d/99-beonux-hardening.conf).
+What a new account starts with is in beonux-core, with all settings files of the image: [shortcuts](https://github.com/beonux/beonux-core/blob/main/mkosi.extra/usr/share/beonux/niri/config.kdl), [shell settings](https://github.com/beonux/beonux-core/blob/main/mkosi.extra/usr/share/beonux/dms/settings.json) and [protection of the kernel](https://github.com/beonux/beonux-core/blob/main/mkosi.extra/usr/lib/sysctl.d/99-beonux-hardening.conf).
 
 ---
 
@@ -220,7 +220,7 @@ Do not use it on GNOME, Plasma or another desktop: most pages speak to the windo
 ## Development
 
 ```sh
-git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-core.git ../beonux-core
+git clone https://github.com/beonux/beonux-core.git ../beonux-core
 make test
 make app-check
 ```

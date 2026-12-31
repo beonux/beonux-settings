@@ -7,4 +7,4 @@
 
 ## Typography
 
-The app is set in Beonux Sans. [Beonux typography standard](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/docs/TYPOGRAPHY.md).
+The app is set in Beonux Sans. [Beonux typography standard](https://github.com/beonux/beonux-core/blob/main/docs/TYPOGRAPHY.md).
