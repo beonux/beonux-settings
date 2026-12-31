@@ -242,12 +242,19 @@ mod tests {
                 ));
                 assert!(!alone(|| 5, |_| panic!("the second one was asked")));
                 answer.send(1).unwrap();
-                while open.get() == 0 {
+                while open.get() != 1 {
                     context.iteration(true);
                 }
-                assert!(alone(|| (), |()| ()), "the next one may ask again");
+                let last = open.clone();
+                assert!(
+                    alone(|| 2, move |more| last.set(more)),
+                    "the next one may ask again"
+                );
+                // A worker lets go of the loop last, now and then. Nothing may wait in it by then.
+                while open.get() != 2 {
+                    context.iteration(true);
+                }
             })
             .unwrap();
-        assert_eq!(open.get(), 1);
     }
 }
