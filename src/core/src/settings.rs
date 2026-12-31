@@ -32,7 +32,7 @@ pub(crate) const SETTINGS: [Setting; 68] = [
     set(
         "tools",
         "Stop all tools",
-        "Ends every tool that an agent uses now",
+        "An agent can start a tool again. To keep it off, choose Refuse.",
         "agent end kill mcp emergency",
     ),
     set(

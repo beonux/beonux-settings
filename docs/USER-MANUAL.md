@@ -58,7 +58,7 @@ The page has two lists for each program. The first one says which folders it may
 
 The second list says what the tools did. If somebody has changed that list, the page tells you.
 
-**Stop all** ends every tool at once. An agent that can run commands by itself can go around this protection.
+**Stop all** ends every tool at once. An agent can start one again; to keep it off, choose **Refuse**. An agent that can run commands by itself can go around this protection.
 
 ## Ask what Beonux is made of
 

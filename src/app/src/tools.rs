@@ -129,7 +129,10 @@ impl Tools {
             count => format!("{count} agents use it now"),
         };
         match &server.profile {
-            Err(why) => vec![Line::new(say(&used), why)],
+            Err(why) => vec![
+                Line::new("This file cannot be read", why),
+                Line::new(say(&used), ""),
+            ],
             Ok(profile) => {
                 let mut lines = vec![Line::new(say(&used), rights(profile))];
                 lines.extend(profile.tools.iter().map(|tool| self.tool(server, tool)));
@@ -211,7 +214,7 @@ fn call(call: &Call) -> Line {
     let time = glib::DateTime::from_unix_local(call.time);
     let time = time.and_then(|time| time.format("%x, %H:%M"));
     let time = time.map(String::from).unwrap_or_default();
-    let all = [say(end), time, call.agent.clone(), say(&call.why)];
+    let all = [say(end), time, call.agent.clone(), say(call.reason())];
     let all: Vec<_> = all.into_iter().filter(|text| !text.is_empty()).collect();
     Line::new(&call.tool, all.join(" \u{b7} "))
 }

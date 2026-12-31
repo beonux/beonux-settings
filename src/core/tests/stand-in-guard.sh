@@ -23,7 +23,7 @@ allow)
     ;;
 stop)
     if [ -e stuck ]; then
-        echo "It does not stop." >&2
+        echo "tunnelward-guard: It does not stop." >&2
         exit 1
     fi
     ;;

@@ -22,7 +22,7 @@ pub(super) const CARDS: &[Card] = &[
             text: set(
                 "accessibility",
                 "Reduce motion",
-                "Panels and menus appear without sliding or growing",
+                "Windows, panels and menus appear without sliding or growing",
                 "animation dizzy effects",
             ),
             key: "reduceMotion",

@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use beonux_settings_core::tools::{choose, history, servers, shown, stop, End, Tool, Want};
+use beonux_settings_core::tools::{choose, history, servers, shown, stop, Call, End, Tool, Want};
 
 /// A folder with the stand-in, gone at the end.
 struct Guard(PathBuf);
@@ -76,6 +76,14 @@ fn a_program_says_what_it_may_do() {
     // One that cannot be read does not hide the others.
     let fault = "The file is cut\u{fffd} off.".to_owned();
     assert_eq!((all[1].running, all[1].profile.clone()), (0, Err(fault)));
+}
+
+#[test]
+fn a_long_folder_is_shown_whole() {
+    let long = format!("/home/ada/{}/.ssh", "x".repeat(500));
+    let guard = Guard::new("long", &list(&PROFILE.replace("/home/ada/Notes", &long)));
+    let all = servers(&guard.program()).unwrap();
+    assert_eq!(all[0].profile.as_ref().unwrap().sees, [long]);
 }
 
 #[test]
@@ -182,6 +190,12 @@ fn the_newest_call_comes_first() {
     let first = &found.calls[2];
     assert_eq!(first.time, 1_798_700_000);
     assert_eq!((&*first.agent, &*first.why), ("claude-code", "allowed"));
+    assert_eq!(first.reason(), "You allow it");
+    let new = Call {
+        why: "a new word".to_owned(),
+        ..first.clone()
+    };
+    assert_eq!(new.reason(), "a new word");
     guard.write("log", &log("").replace("true", "false"));
     assert!(!history(&program, "files").unwrap().whole);
     for text in [

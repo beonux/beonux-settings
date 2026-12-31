@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
+- **Reduce motion** says that it stops the movement of windows too.
 - **Tools for agents**: a page says what each tool of an agent may see, change and reach. Each tool can ask, be allowed or be refused, a list says what the tools did, and one button stops all.
 - The checks of names, of length and of unsafe code see a new file before git knows it.
 - The accent by day and the quiet text by night are a shade further from their ground, so words reach 7 to 1 under the pointer too.

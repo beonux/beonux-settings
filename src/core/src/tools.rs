@@ -22,6 +22,9 @@ const HISTORY: &str = "tunnelward-guard/history.v1";
 /// More letters of a name are cut off.
 const LONGEST: usize = 100;
 
+/// No path of Linux is longer than this, so that no part of a permission is ever cut off.
+const WHOLE: usize = 4096;
+
 const NEWER: &str = "This version of System Settings cannot read it.";
 const MISSING: &str = "The protection for tools is not on this computer.";
 
@@ -131,6 +134,28 @@ pub struct Call {
     pub why: String,
 }
 
+impl Call {
+    /// Why, in a sentence. A word that is not known stays as it is.
+    pub fn reason(&self) -> &str {
+        let known = REASONS.iter().find(|(word, _)| *word == self.why);
+        known.map_or(&self.why, |(_, sentence)| sentence)
+    }
+}
+
+/// The words of the guard for the end of a call.
+const REASONS: [(&str, &str); 10] = [
+    ("allowed", "You allow it"),
+    ("once", "You said yes, once"),
+    ("session", "You said yes, until the agent ends"),
+    ("refused", "You do not allow it"),
+    ("no", "You said no"),
+    ("unanswered", "Nobody answered the question"),
+    ("changed", "The tool is not the one that you saw"),
+    ("hidden_unicode", "The answer hid some of its text"),
+    ("instructions", "The answer gave orders to the agent"),
+    ("asks", "The answer asked for something"),
+];
+
 /// What the tools of a program did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct History {
@@ -176,8 +201,17 @@ pub fn stop(guard: &Path) -> Result<(), String> {
 /// A name from outside as it may be shown: on one line, not too long, and with a sign in the place of
 /// each character that turns or hides a text.
 pub fn shown(text: &str) -> String {
-    let mut out: String = text.chars().take(LONGEST).map(visible).collect();
-    if text.chars().nth(LONGEST).is_some() {
+    clear(text, LONGEST)
+}
+
+/// The same for a path or a reason, which has to be whole to be of use.
+fn whole(text: &str) -> String {
+    clear(text, WHOLE)
+}
+
+fn clear(text: &str, longest: usize) -> String {
+    let mut out: String = text.chars().take(longest).map(visible).collect();
+    if text.chars().nth(longest).is_some() {
         out.push('\u{2026}');
     }
     out
@@ -234,7 +268,7 @@ fn said(output: &Output) -> Result<String, String> {
     let why = String::from_utf8_lossy(&output.stderr);
     match why.trim() {
         "" => Err("The protection for tools gave no reason.".to_owned()),
-        why => Err(shown(why)),
+        why => Err(whole(why.strip_prefix("tunnelward-guard: ").unwrap_or(why))),
     }
 }
 
@@ -245,7 +279,7 @@ fn server(value: &Value) -> Option<Server> {
         name: value.get("name")?.text()?.to_owned(),
         running: value.get("running")?.number()? as u32,
         profile: match fault {
-            Some(why) => Err(shown(why)),
+            Some(why) => Err(whole(why)),
             None => profile.ok_or_else(|| NEWER.to_owned()),
         },
     })
@@ -276,13 +310,13 @@ fn folders(value: &Value) -> Option<[Vec<String>; 2]> {
     let all: Vec<_> = all.collect::<Option<_>>()?;
     Some([false, true].map(|write| {
         let wanted = all.iter().filter(|(_, may)| *may == write);
-        wanted.map(|(path, _)| shown(path)).collect()
+        wanted.map(|(path, _)| whole(path)).collect()
     }))
 }
 
 fn names(value: &Value) -> Option<Vec<String>> {
     let all = value.items().iter();
-    all.map(|name| name.text().map(shown)).collect()
+    all.map(|name| name.text().map(whole)).collect()
 }
 
 fn read_tools(value: &Value) -> Option<Vec<Tool>> {
