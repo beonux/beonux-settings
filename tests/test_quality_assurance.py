@@ -12,6 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def without_docstring(path: Path) -> list[str]:
+    """The module, the classes and the functions of a file that do not say what they are for."""
+    short = path.relative_to(ROOT).as_posix()
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=short)
+    kinds = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    named = [node for node in ast.walk(tree) if isinstance(node, kinds) and not node.name.startswith("_")]
+    missing = [] if ast.get_docstring(tree) else [f"{short}:<module>"]
+    return missing + [f"{short}:{node.name}" for node in named if not ast.get_docstring(node)]
+
+
 class TestQualityAssurance(unittest.TestCase):
     """What every change of this repository has to keep."""
 
@@ -42,20 +52,8 @@ class TestQualityAssurance(unittest.TestCase):
 
     def test_every_python_function_has_a_docstring(self):
         """Verify every module, class, and public function in scripts/, tests/, and fuzz/ has a docstring."""
-        missing = []
-        for folder in ("scripts", "tests"):
-            d = ROOT / folder
-            if not d.is_dir():
-                continue
-            for p in sorted(d.glob("*.py")):
-                rel = p.relative_to(ROOT).as_posix()
-                tree = ast.parse(p.read_text(encoding="utf-8"), filename=rel)
-                if not ast.get_docstring(tree):
-                    missing.append(f"{rel}:<module>")
-                for node in ast.walk(tree):
-                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                        if not node.name.startswith("_") and not ast.get_docstring(node):
-                            missing.append(f"{rel}:{node.name}")
+        files = [path for folder in ("scripts", "tests") for path in sorted((ROOT / folder).glob("*.py"))]
+        missing = [name for path in files for name in without_docstring(path)]
         self.assertEqual(missing, [], f"Missing Python docstrings: {missing}")
 
 

@@ -34,6 +34,16 @@ def display(name: str, model: str, serial: str | None, left: int) -> dict:
     }
 
 
+def change_mode(output: dict, want: dict) -> str | None:
+    """Take one of the modes of a display. Returns the reason of a refusal."""
+    for place, mode in enumerate(output["modes"]):
+        size = (mode["width"], mode["height"], mode["refresh_rate"])
+        if size == (want["width"], want["height"], round(want["refresh"] * 1000)):
+            output["current_mode"] = place
+            return None
+    return "no such mode"
+
+
 def change(output: dict, action: object) -> str | None:
     """Carry out one action. Returns the reason of a refusal."""
     if action == "Off":
@@ -45,13 +55,7 @@ def change(output: dict, action: object) -> str | None:
         return None
     ((kind, values),) = action.items()
     if kind == "Mode":
-        want = values["mode"]["Specific"]
-        for place, mode in enumerate(output["modes"]):
-            size = (mode["width"], mode["height"], mode["refresh_rate"])
-            if size == (want["width"], want["height"], round(want["refresh"] * 1000)):
-                output["current_mode"] = place
-                return None
-        return "no such mode"
+        return change_mode(output, values["mode"]["Specific"])
     if kind == "Scale":
         if values["scale"]["Specific"] == 3:
             return "this scale is too large"

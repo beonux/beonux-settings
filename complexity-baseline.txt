@@ -1,5 +1,4 @@
 # Functions and files over a limit of the standard. This list may only shrink.
-scripts/check_unsafe.py::main cyclomatic=13
 src/app/src/card.rs::focus cyclomatic=11
 src/app/src/connections.rs::<anonymous> cyclomatic=11
 src/app/src/connections.rs::bluetooth cyclomatic=16
@@ -19,6 +18,3 @@ src/app/src/window.rs::connect_keys cyclomatic=11
 src/app/src/window.rs::turn_page cyclomatic=12 halstead=31.7778
 src/app/src/windows.rs::build cyclomatic=11
 src/core/src/keys.rs::make cyclomatic=12 halstead=30.8594
-src/share/src/main.rs::ask cyclomatic=14
-tests/stand_in_niri.py::change cyclomatic=12
-tests/test_quality_assurance.py::test_every_python_function_has_a_docstring cognitive=21

@@ -36,7 +36,6 @@ fn main() -> ExitCode {
 fn ask() -> std::io::Result<bool> {
     let mut list = String::new();
     std::io::stdin().take(MOST).read_to_string(&mut list)?;
-    let socket = std::env::var_os("NIRI_SOCKET").map(PathBuf::from);
     let mut choices = choices(&list);
     let note =
         std::env::var_os("XDG_RUNTIME_DIR").map(|at| PathBuf::from(at).join("beonux-share-choice"));
@@ -44,15 +43,34 @@ fn ask() -> std::io::Result<bool> {
         &mut choices,
         &note.as_deref().and_then(recent).unwrap_or_default(),
     );
-    // Without an answer, the windows have no picture of their app.
-    let told = |what| {
-        socket
-            .as_ref()
-            .and_then(|path| niri::ask(path, what).ok())
-            .unwrap_or(Value::Null)
-    };
-    let (windows, spaces) = (told("\"Windows\""), told("\"Workspaces\""));
-    let mut launcher = Command::new("dms")
+    let desktop = [told("\"Windows\""), told("\"Workspaces\"")];
+    let mut launcher = launcher().spawn()?;
+    if let Some(mut pipe) = launcher.stdin.take() {
+        pipe.write_all(shown(&choices, &desktop, again).as_bytes())?;
+    }
+    let place = String::from_utf8_lossy(&launcher.wait_with_output()?.stdout)
+        .trim()
+        .parse::<usize>();
+    let chosen = place.ok().and_then(|place| choices.get(place));
+    if let Some(line) = chosen {
+        println!("{line}");
+        // Without this note the window is only not the first one next time.
+        let _ = note.map(|note| std::fs::write(note, line));
+    }
+    Ok(chosen.is_some())
+}
+
+/// What the window manager says. Without an answer, the windows have no picture of their app.
+fn told(what: &str) -> Value {
+    let socket = std::env::var_os("NIRI_SOCKET").map(PathBuf::from);
+    let said = socket.and_then(|path| niri::ask(&path, what).ok());
+    said.unwrap_or(Value::Null)
+}
+
+/// The launcher of the desktop. It says the place of the chosen row.
+fn launcher() -> Command {
+    let mut launcher = Command::new("dms");
+    launcher
         .args(["dmenu", "--sync", "--no-custom", "--no-run-if-empty"])
         .args(["--format", "i"])
         .args([
@@ -65,30 +83,22 @@ fn ask() -> std::io::Result<bool> {
         .args(["--prompt", &texts::say("Share")])
         .args(["--placeholder", &texts::say("What may the others see?")])
         .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    if let Some(mut pipe) = launcher.stdin.take() {
-        let (folders, language) = (folders(), texts::chosen(|name| std::env::var(name).ok()));
-        let language = language.split(['_', '.', '@']).next().unwrap_or_default();
-        let known = Known {
-            windows: &windows,
-            spaces: &spaces,
-            say: texts::say,
-            entry: |app: &str| entries::find(folders.iter().map(PathBuf::as_path), app, language),
-            again,
-        };
-        pipe.write_all(rows(&choices, &known).as_bytes())?;
-    }
-    let place = String::from_utf8_lossy(&launcher.wait_with_output()?.stdout)
-        .trim()
-        .parse::<usize>();
-    let chosen = place.ok().and_then(|place| choices.get(place));
-    if let Some(line) = chosen {
-        println!("{line}");
-        // Without this note the window is only not the first one next time.
-        let _ = note.map(|note| std::fs::write(note, line));
-    }
-    Ok(chosen.is_some())
+        .stdout(Stdio::piped());
+    launcher
+}
+
+/// The rows, in the language of the person and with the apps of this computer.
+fn shown(choices: &[&str], [windows, spaces]: &[Value; 2], again: bool) -> String {
+    let (folders, language) = (folders(), texts::chosen(|name| std::env::var(name).ok()));
+    let language = language.split(['_', '.', '@']).next().unwrap_or_default();
+    let known = Known {
+        windows,
+        spaces,
+        say: texts::say,
+        entry: |app: &str| entries::find(folders.iter().map(PathBuf::as_path), app, language),
+        again,
+    };
+    rows(choices, &known)
 }
 
 /// What was chosen, if that was a moment ago.
