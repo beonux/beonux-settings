@@ -112,3 +112,15 @@ jobs:
           persist-credentials: false
       - run: cargo install --locked rust-code-analysis-cli --version =0.0.25
       - run: python3 -I scripts/complexity_check.py
+
+  licences:
+    name: make licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install reuse==6.3.0
+      - run: pipx inject reuse chardet==7.8.0
+      - run: make licences

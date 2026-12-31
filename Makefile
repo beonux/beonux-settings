@@ -137,3 +137,8 @@ test-page:
 # It needs rust-code-analysis-cli 0.0.25.
 complexity:
 	@python3 -I scripts/complexity_check.py
+
+# Every file names its licence.
+.PHONY: licences
+licences:
+	@reuse lint --quiet
