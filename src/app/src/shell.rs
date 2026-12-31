@@ -1,5 +1,6 @@
 //! The pages whose settings the shell keeps.
 
+use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
 use std::process::Command;
 use std::rc::Rc;
@@ -7,6 +8,7 @@ use std::rc::Rc;
 use beonux_settings_core::cards;
 use beonux_settings_core::json::Value;
 use beonux_settings_core::shell::{self, Card, Entry, Kind};
+use beonux_settings_core::texts::say;
 use gtk::prelude::*;
 
 use crate::backend::Backend;
@@ -102,20 +104,61 @@ fn one_of(
     list_said(&names, place, chosen)
 }
 
+/// The lengths of work and break, and the line under the timer that says them.
+#[derive(Default)]
+struct Rhythm {
+    lengths: Cell<[Option<f64>; 2]>,
+    line: RefCell<Option<gtk::Label>>,
+}
+
+impl Rhythm {
+    /// Take a value of the shell, if it is one of the two lengths, and say it.
+    fn take(&self, key: &str, value: Option<f64>) {
+        let mut lengths = self.lengths.get();
+        match key {
+            "wellbeingBreakInterval" => lengths[0] = value,
+            "wellbeingBreakDuration" => lengths[1] = value.map(|kept| shell::shown(kept, 60.0)),
+            _ => return,
+        }
+        self.lengths.set(lengths);
+        let line = self.line.borrow();
+        if let (Some(line), [Some(work), Some(pause)]) = (line.as_ref(), lengths) {
+            line.set_label(&say(&shell::rhythm(work, pause)));
+        }
+    }
+
+    /// Remember the line of text that stands beside the switch of the timer.
+    fn find(&self, key: &str, switch: &gtk::Widget) {
+        if key == "wellbeingBreaksEnabled" {
+            let words = switch.prev_sibling().and_then(|words| words.last_child());
+            *self.line.borrow_mut() = words.and_downcast();
+        }
+    }
+}
+
 /// Build a page from its cards.
 pub fn build(page: &str, backend: &Rc<Backend>, body: &Body) {
     let cards: Vec<&Card> = cards::all().filter(|card| card.page == page).collect();
     let answer = shell::values(&ask(&shell::question(&cards)));
     let known = answer.as_ref().ok();
+    let rhythm = Rc::new(Rhythm::default());
     for card in &cards {
         let group = body.group(card.name, card.about);
         for entry in card.entries {
             let value = known.and_then(|all| all.get(entry.key));
             let control = match value {
-                Some(value) => control(entry, value, change(backend, entry.key)),
+                Some(value) => {
+                    let (tell, own) = (change(backend, entry.key), rhythm.clone());
+                    control(entry, value, move |chosen| {
+                        own.take(entry.key, chosen.parse().ok());
+                        tell(chosen);
+                    })
+                }
                 None => missing().upcast(),
             };
             body.row(&group, entry.text.title, &control);
+            rhythm.find(entry.key, &control);
+            rhythm.take(entry.key, value.and_then(Value::number));
         }
     }
     // Another part of the page may have said something already, so only a problem is told.

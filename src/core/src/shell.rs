@@ -100,6 +100,12 @@ pub fn counted(shown: f64, unit: &str) -> String {
     format!("{shown} {unit}").trim_end().to_owned()
 }
 
+/// The line under the break timer, with the minutes that are chosen, as the shell shows them too.
+#[must_use]
+pub fn rhythm(work: f64, pause: f64) -> String {
+    format!("{work} min of work, {pause} min of break")
+}
+
 /// A value as the shell writes it in a request. Nothing for a list or an object.
 pub fn plain(value: &Value) -> Option<String> {
     match value {
@@ -182,6 +188,18 @@ mod tests {
         assert_eq!(entry.kind, minutes);
         assert_eq!(counted(shown(300.0, 60.0), "min"), "5 min");
         assert_eq!(counted(3.0, ""), "3");
+    }
+
+    #[test]
+    fn the_break_timer_says_the_lengths_that_are_chosen() {
+        let is_timer = |entry: &&Entry| entry.key == "wellbeingBreaksEnabled";
+        let timer = entries().map(|(_, entry)| entry).find(is_timer).unwrap();
+        // The catalogue has the usual lengths.
+        assert_eq!(rhythm(25.0, shown(300.0, 60.0)), timer.text.about);
+        assert_eq!(rhythm(50.0, 10.0), "50 min of work, 10 min of break");
+        let french = crate::texts::Language::new("fr_FR.UTF-8");
+        let said = french.say(&rhythm(50.0, 10.0));
+        assert_eq!(said, "50 min de travail, 10 min de pause");
     }
 
     #[test]

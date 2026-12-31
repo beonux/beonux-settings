@@ -590,6 +590,7 @@ Breaks = Pauses
 Rest your eyes and your back = Reposer vos yeux et votre dos
 Break timer = Minuteur de pause
 25 min of work, 5 min of break = 25 min de travail, 5 min de pause
+{} min of work, {} min of break = {} min de travail, {} min de pause
 break reminders remind pause eyes health = rappels de pause rappeler yeux santé
 Time between breaks = Temps entre les pauses
 How long you work before a break = Combien de temps vous travaillez avant une pause
