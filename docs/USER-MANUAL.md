@@ -48,6 +48,12 @@ A page that your computer cannot use yet is not shown. `beonux-system-settings p
 - What concerns the whole computer asks for the password of an administrator. One such question is open at a time. If you close it, nothing is changed.
 - A new place or size of a display asks whether to keep it. Without an answer it goes back after 15 seconds.
 
+## Ask what Beonux is made of
+
+**About**, then **Attributions**, has everything that is on this computer. Type a name, such as "wifi", or ask in a sentence: "which program connects my computer to wifi". If no part has all of your words, those with the most telling ones are shown.
+
+With Beonux AI on this computer, its choice comes a few seconds later, in a group of its own. It chooses only from the list, and it can be wrong. Your question does not leave the computer.
+
 ## Keyboard
 
 Tab goes to every control, the arrow keys go through the pages and the wallpapers, and Space or Return uses what has the frame. A finger works everywhere too.

@@ -2,28 +2,33 @@
 
 use std::cell::{Cell, RefCell};
 use std::fs;
-use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
+use std::time::Duration;
 
 use beonux_inventory::{Filters, Inventory, Language, Search, Shown};
-use beonux_settings_core::attributions::{inside, INVENTORY};
+use beonux_settings_core::attributions::INVENTORY;
 use beonux_settings_core::texts::{language, say};
 use gtk::glib;
 use gtk::prelude::*;
 
-use crate::about::{open, texts, turn, turn_from_about};
+use crate::about::turn_from_about;
+use crate::asked;
 use crate::backend::Backend;
-use crate::narrow::{plain_word, Filter, Narrow, MAKERS};
+use crate::narrow::{Filter, Narrow};
 use crate::rows::{Line, Rows};
 use crate::service::beside;
 use crate::widgets::{plain, Body};
 
+mod details;
+
+use details::{details, short};
+
 /// How many parts are shown at first, and with each press of the button below them.
 const AT_ONCE: usize = 34;
 
-/// How many names are said of the parts that need one.
-const NAMES: usize = 8;
+/// How long a person has stopped typing before Beonux AI is asked.
+const STOPPED: Duration = Duration::from_millis(700);
 
 /// The list of one version of Beonux, ready to be searched.
 pub struct Parts {
@@ -74,6 +79,15 @@ pub struct Wish {
     more: usize,
 }
 
+/// What Beonux AI says to a whole sentence.
+enum Answer {
+    /// Nobody asked it.
+    None,
+    Waiting,
+    /// The parts that fit, the best first.
+    Parts(Vec<String>),
+}
+
 /// The search on the page.
 struct Page {
     backend: Rc<Backend>,
@@ -82,6 +96,11 @@ struct Page {
     wish: RefCell<Wish>,
     narrow: Vec<Narrow>,
     count: gtk::Label,
+    answer: RefCell<Answer>,
+    /// Counts the questions, so that only the answer to the last one is shown.
+    question: Cell<u32>,
+    /// What Beonux AI chose, in a group of its own.
+    chosen: Rows,
     /// The apps among the answers, in a group of their own.
     apps: Rows,
     rows: Rows,
@@ -109,9 +128,14 @@ impl Page {
     fn show(self: &Rc<Self>, change: impl FnOnce(&mut Wish)) {
         change(&mut self.wish.borrow_mut());
         let mut wish = self.wish.borrow().clone();
-        let found = self.all.find(&wish.words, &wish.filters);
+        let (found, is_near) = self.hits(&wish, asked::WEAK);
         let count = format!("{} of {} parts", found.len(), self.all.parts().len());
-        self.count.set_label(&say(&count));
+        self.count.set_label(&if is_near {
+            say("No part has all these words. These have some of them.")
+        } else {
+            say(&count)
+        });
+        self.show_answer();
         let is_app = |part: &&Shown| part.part.kind == "app";
         let (apps, mut others): (Vec<_>, Vec<_>) = found.into_iter().partition(is_app);
         let shown = AT_ONCE * (wish.more + 1);
@@ -119,17 +143,88 @@ impl Page {
         others.truncate(shown);
         self.apps.set_visible(!apps.is_empty());
         self.rows.set_visible(apps.is_empty() || !others.is_empty());
-        let lines = |parts: Vec<&Shown>| parts.into_iter().map(|part| self.line(part)).collect();
         let none = "Nothing fits. Try another word, or fewer choices.";
-        self.apps.show(lines(apps), none);
-        self.rows.show(lines(others), none);
-        let choices = self.all.choices(&wish.words, &wish.filters);
+        self.apps.show(self.lines(apps), none);
+        self.rows.show(self.lines(others), none);
+        let words = if is_near { "" } else { &wish.words };
+        let choices = self.all.choices(words, &wish.filters);
         self.changing.set(true);
         for narrow in &self.narrow {
             let chosen = narrow.filter.of(&mut wish.filters).as_ref();
             narrow.show(&self.all, &choices, chosen);
         }
         self.changing.set(false);
+    }
+
+    /// The parts that fit, and whether a sentence only comes near them.
+    fn hits(&self, wish: &Wish, share: f64) -> (Vec<&Shown>, bool) {
+        let found = self.all.find(&wish.words, &wish.filters);
+        if !found.is_empty() || !asked::is_sentence(&wish.words) {
+            return (found, false);
+        }
+        let near = asked::near(&self.all, &wish.words, &wish.filters, share);
+        let is_near = !near.is_empty();
+        (near, is_near)
+    }
+
+    fn show_answer(self: &Rc<Self>) {
+        let answer = self.answer.borrow();
+        self.chosen.set_visible(!matches!(*answer, Answer::None));
+        let (parts, none) = match &*answer {
+            Answer::Parts(ids) => (
+                ids.iter().filter_map(|id| part_of(&self.all, id)).collect(),
+                "Beonux AI chose none of the parts below.",
+            ),
+            _ => (Vec::new(), "Beonux AI is choosing…"),
+        };
+        self.chosen.show(self.lines(parts), none);
+    }
+
+    /// Ask Beonux AI about a sentence, once the person has stopped typing.
+    fn ask(self: &Rc<Self>) {
+        let question = self.question.get().wrapping_add(1);
+        self.question.set(question);
+        let page = Rc::downgrade(self);
+        let page = move || {
+            let page = page.upgrade();
+            page.filter(|page| page.question.get() == question)
+        };
+        glib::timeout_add_local_once(STOPPED, move || {
+            let Some(asking) = page() else {
+                return;
+            };
+            let wish = asking.wish.borrow().clone();
+            let (parts, _) = asking.hits(&wish, 0.0);
+            if parts.is_empty() || !asked::is_sentence(&wish.words) || !asked::is_ready() {
+                return;
+            }
+            let offered = asked::offer(&parts);
+            asking.say_answer(Answer::Waiting);
+            beside(
+                move || asked::best(&wish.words, &offered),
+                move |ids| {
+                    if let Some(page) = page() {
+                        page.say_answer(Answer::Parts(ids));
+                    }
+                },
+            );
+        });
+    }
+
+    fn say_answer(self: &Rc<Self>, answer: Answer) {
+        self.answer.replace(answer);
+        self.show_answer();
+    }
+
+    /// Another question: what was said to the last one goes.
+    fn change(self: &Rc<Self>, change: impl FnOnce(&mut Wish)) {
+        self.answer.replace(Answer::None);
+        self.show(change);
+        self.ask();
+    }
+
+    fn lines(self: &Rc<Self>, parts: Vec<&Shown>) -> Vec<Line> {
+        parts.into_iter().map(|part| self.line(part)).collect()
     }
 
     fn line(self: &Rc<Self>, shown: &Shown) -> Line {
@@ -154,7 +249,7 @@ impl Page {
         }
         let narrow = &self.narrow[at];
         let chosen = narrow.chosen();
-        self.show(|wish| {
+        self.change(|wish| {
             *narrow.filter.of(&mut wish.filters) = chosen;
             wish.more = 0;
         });
@@ -198,7 +293,7 @@ impl Page {
     fn follow(self: &Rc<Self>, field: &gtk::Entry) {
         let page = self.clone();
         field.connect_changed(move |field| {
-            page.show(|wish| (wish.words, wish.more) = (field.text().into(), 0));
+            page.change(|wish| (wish.words, wish.more) = (field.text().into(), 0));
         });
         for (at, narrow) in self.narrow.iter().enumerate() {
             let page = Rc::downgrade(self);
@@ -266,6 +361,13 @@ pub fn show(backend: &Rc<Backend>, body: &Body, all: &Rc<Parts>, wish: Wish) {
         wish: RefCell::new(wish),
         narrow,
         count,
+        answer: RefCell::new(Answer::None),
+        question: Cell::new(0),
+        chosen: Rows::new(
+            body,
+            "Beonux AI suggests",
+            "Chosen on this computer. It can be wrong.",
+        ),
         apps: Rows::new(body, "Applications", if all.is_newer { &about } else { "" }),
         rows: Rows::new(body, "Attributions", &about),
         more: plain("Show more"),
@@ -274,7 +376,7 @@ pub fn show(backend: &Rc<Backend>, body: &Body, all: &Rc<Parts>, wish: Wish) {
     });
     page.more.set_halign(gtk::Align::Center);
     body.all.append(&page.more);
-    page.show(|_| ());
+    page.change(|_| ());
     page.follow(&field);
     let asked = Rc::downgrade(&page);
     newer.connect_clicked(move |_| {
@@ -305,69 +407,6 @@ fn side_by_side(narrow: &[Narrow]) -> gtk::FlowBox {
     across
 }
 
-/// Everything about one part, with the whole text of each of its licences.
-fn details(backend: &Rc<Backend>, body: &Body, all: &Rc<Parts>, id: &str, wish: &Wish) {
-    let Some(shown) = part_of(all, id) else {
-        return;
-    };
-    let (to, page, back, wish) = (backend.clone(), body.clone(), all.clone(), wish.clone());
-    turn(body, "Back to Attributions", move || {
-        show(&to, &page, &back, wish.clone());
-    });
-    let part = &shown.part;
-    let mut lines = facts(all, shown);
-    let websites = [
-        ("Original project", &part.source),
-        ("Our copy of its source", &part.our_source),
-        ("Package", &part.package),
-    ];
-    for (name, address) in websites.into_iter().filter(|(_, there)| !there.is_empty()) {
-        let (to, there) = (backend.clone(), address.clone());
-        lines.push(Line::new(say(name), address).button("Open", move || open(&to, &there)));
-    }
-    Rows::new(body, &shown.name, &shown.kind).show(lines, "");
-    let files: Vec<PathBuf> = part.texts.iter().filter_map(|file| inside(file)).collect();
-    texts(body, &files);
-}
-
-/// What is known about a part, a line for each thing.
-fn facts(all: &Search, shown: &Shown) -> Vec<Line> {
-    let part = &shown.part;
-    let why = if language().is_other() {
-        &part.why.fr
-    } else {
-        &part.why.en
-    };
-    let maker = plain_word(&MAKERS, &part.maker);
-    let by = if MAKERS.iter().any(|(name, _)| *name == part.maker) {
-        "Built by"
-    } else {
-        "Written by"
-    };
-    let facts = [
-        ("What it does", shown.what.as_str()),
-        ("Why it is here", why),
-        ("Version", &part.version),
-        ("Licence", &part.licence),
-        (by, &maker),
-        ("Needed by", &needed_by(all, &part.needed_by)),
-    ];
-    let facts = facts.into_iter().filter(|(_, what)| !what.is_empty());
-    facts
-        .map(|(name, what)| Line::new(say(name), what))
-        .collect()
-}
-
-/// A licence for one line. Some firmware has more than twenty, and its own page names them all.
-fn short(licence: &str) -> String {
-    let count = 1 + licence.matches(" AND ").count() + licence.matches(" OR ").count();
-    if count > 4 {
-        say(&format!("{count} licences"))
-    } else {
-        licence.to_owned()
-    }
-}
-
 /// Build the search and the page of a part, for `check`. An image without the list has no fault here.
 pub fn try_out(backend: &Rc<Backend>, body: &Body) {
     if let Some(all) = read() {
@@ -377,18 +416,6 @@ pub fn try_out(backend: &Rc<Backend>, body: &Body) {
         let first = first.map_or("", |shown| &shown.part.id);
         details(backend, body, &all, first, &Wish::default());
         body.clear();
-    }
-}
-
-/// The names of the first parts of a list, and how many more there are.
-fn needed_by(all: &Search, ids: &[String]) -> String {
-    let name =
-        |id: &String| part_of(all, id).map_or_else(|| id.clone(), |shown| shown.name.clone());
-    let names: Vec<_> = ids.iter().take(NAMES).map(name).collect();
-    let names = names.join(", ");
-    match ids.len().saturating_sub(NAMES) {
-        0 => names,
-        more => format!("{names} and {more} more"),
     }
 }
 
@@ -405,20 +432,5 @@ pub(crate) mod tests {
 
     pub(crate) fn two() -> Search {
         Search::new(&Inventory::read(TWO).unwrap(), Language::English)
-    }
-
-    #[test]
-    fn a_part_says_who_needs_it() {
-        let all = two();
-        assert_eq!(needed_by(&all, &["package/look".into()]), "look");
-        let many = vec!["package/iwd".to_owned(); NAMES + 3];
-        assert!(needed_by(&all, &many).ends_with("iwd and 3 more"));
-        assert!(part_of(&all, "package/none").is_none());
-    }
-
-    #[test]
-    fn a_long_licence_is_counted_on_its_line() {
-        assert_eq!(short("MIT OR Apache-2.0"), "MIT OR Apache-2.0");
-        assert_eq!(short("A AND B AND C AND D AND E"), "5 licences");
     }
 }

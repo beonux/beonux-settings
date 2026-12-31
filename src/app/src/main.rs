@@ -11,6 +11,7 @@
 
 mod about;
 mod agents;
+mod asked;
 mod assistant;
 mod backend;
 mod battery;

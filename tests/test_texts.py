@@ -53,7 +53,7 @@ def texts(path):
 
 def sources():
     """The files that hold texts. The readers and writers of files speak to programs."""
-    files = [*(ROOT / "src/app/src").glob("*.rs"), *(ROOT / "src/core/src").glob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
+    files = [*(ROOT / "src/app/src").rglob("*.rs"), *(ROOT / "src/core/src").glob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
     return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs"})
 
 
@@ -109,7 +109,7 @@ class TextTests(unittest.TestCase):
         known = {text for file in files for text in texts(file)}
         rows = {
             title
-            for file in (ROOT / "src/app/src").glob("*.rs")
+            for file in (ROOT / "src/app/src").rglob("*.rs")
             for title in re.findall(r'\.row\(\s*&?\w+,\s*"([^"]+)"', file.read_text(encoding="utf-8"))
         }
         self.assertGreater(len(rows), 30)
