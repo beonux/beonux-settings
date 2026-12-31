@@ -10,7 +10,7 @@ The limits come from the repository standard:
     Halstead difficulty      <= 30 per function
     lines of code            <= 60 per function, <= 500 per file
 
-Every Rust and Python file that git knows is measured, so a new folder
+Every Rust and Python file that git knows or would add is measured, so a new folder
 cannot be forgotten. `complexity-baseline.txt` lists the functions and
 files that were over a limit before, one per line as
 `path::function metric=value`. They may not get worse, and any other one
@@ -46,8 +46,8 @@ def said_by(*call: str) -> str:
 
 
 def sources() -> list[str]:
-    """Every Rust and Python file that git knows and that is still there."""
-    names = said_by("git", "ls-files", "-z", "*.rs", "*.py").split("\0")
+    """Every Rust and Python file that git knows or would add, and that is still there."""
+    names = said_by("git", "ls-files", "-co", "--exclude-standard", "-z", "*.rs", "*.py").split("\0")
     return [name for name in names if name and (ROOT / name).is_file()]
 
 

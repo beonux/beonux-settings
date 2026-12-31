@@ -105,6 +105,17 @@ pub enum End {
     Withheld,
 }
 
+impl End {
+    fn read(word: &str) -> Option<Self> {
+        match word {
+            "passed" => Some(Self::Passed),
+            "refused" => Some(Self::Refused),
+            "withheld" => Some(Self::Withheld),
+            _ => None,
+        }
+    }
+}
+
 /// One use of a tool.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Call {
@@ -242,27 +253,44 @@ fn server(value: &Value) -> Option<Server> {
 
 /// Nothing is left out: a permission that is not understood makes the whole profile unknown.
 fn read_profile(value: &Value) -> Option<Profile> {
-    let folders = value.get("folders")?.items();
-    let folders: Vec<_> = folders.iter().map(folder).collect::<Option<_>>()?;
-    let of = |write: bool| {
-        let wanted = folders.iter().filter(|(_, may)| *may == write);
+    Some(value)
+        .filter(|value| is_a(value, PROFILE))
+        .and_then(rights)
+}
+
+fn rights(known: &Value) -> Option<Profile> {
+    let [sees, changes] = folders(known.get("folders")?)?;
+    Some(Profile {
+        sees,
+        changes,
+        gets: names(known.get("environment")?)?,
+        network: truth(known, "network")?,
+        locked: truth(known, "locked")?,
+        tools: read_tools(known.get("tools")?)?,
+    })
+}
+
+/// The folders that can only be read, and those that can be changed.
+fn folders(value: &Value) -> Option<[Vec<String>; 2]> {
+    let all = value.items().iter().map(folder);
+    let all: Vec<_> = all.collect::<Option<_>>()?;
+    Some([false, true].map(|write| {
+        let wanted = all.iter().filter(|(_, may)| *may == write);
         wanted.map(|(path, _)| shown(path)).collect()
-    };
-    let gets = value.get("environment")?.items().iter();
-    let Value::Object(tools) = value.get("tools")? else {
+    }))
+}
+
+fn names(value: &Value) -> Option<Vec<String>> {
+    let all = value.items().iter();
+    all.map(|name| name.text().map(shown)).collect()
+}
+
+fn read_tools(value: &Value) -> Option<Vec<Tool>> {
+    let Value::Object(tools) = value else {
         return None;
     };
     let tools = tools.iter().map(|(name, answer)| tool(name, answer));
-    is_a(value, PROFILE).then_some(Profile {
-        sees: of(false),
-        changes: of(true),
-        gets: gets
-            .map(|name| name.text().map(shown))
-            .collect::<Option<_>>()?,
-        network: truth(value, "network")?,
-        locked: truth(value, "locked")?,
-        tools: tools.collect::<Option<_>>()?,
-    })
+    tools.collect()
 }
 
 fn folder(value: &Value) -> Option<(&str, bool)> {
@@ -319,12 +347,7 @@ fn read_history(answer: &Value) -> Option<History> {
 
 fn call(value: &Value) -> Option<Call> {
     let text = |key: &str| value.get(key).and_then(Value::text).map(shown);
-    let end = match value.get("decision")?.text()? {
-        "passed" => End::Passed,
-        "refused" => End::Refused,
-        "withheld" => End::Withheld,
-        _ => return None,
-    };
+    let end = value.get("decision")?.text().and_then(End::read)?;
     Some(Call {
         time: (value.get("time")?.number()? / 1000.0) as i64,
         agent: text("agent").unwrap_or_default(),

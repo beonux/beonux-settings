@@ -221,6 +221,7 @@ pub mod tests {
     use super::*;
     use std::fs;
     use std::os::unix::fs::symlink;
+    use std::path::PathBuf;
 
     /// It answers from files, and keeps a profile as the guard does.
     const STAND_IN: &str = concat!(
@@ -250,44 +251,83 @@ pub mod tests {
         }
     }
 
+    /// The page in a window, with the files of the stand-in.
+    struct Stage {
+        folder: PathBuf,
+        backend: Rc<Backend>,
+        body: Body,
+        window: gtk::Window,
+    }
+
+    impl Stage {
+        fn new() -> Self {
+            let folder = std::env::temp_dir().join(format!("tools-page-{}", std::process::id()));
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join("profile"), PROFILE).unwrap();
+            fs::write(folder.join("log"), LOG).unwrap();
+            let program = folder.join("guard");
+            symlink(STAND_IN, &program).unwrap();
+            let (backend, body) = (Backend::new(), Body::new());
+            build_with(&backend, &body, Box::leak(program.into_boxed_path()));
+            let window = gtk::Window::builder().child(&body.all).build();
+            window.set_visible(true);
+            Self {
+                folder,
+                backend,
+                body,
+                window,
+            }
+        }
+
+        fn all<T: IsA<gtk::Widget>>(&self) -> Vec<T> {
+            all(self.body.all.upcast_ref())
+        }
+
+        fn shows(&self, at: u32) -> bool {
+            let lists = self.all::<gtk::DropDown>();
+            lists.first().is_some_and(|list| list.selected() == at)
+        }
+
+        fn choose(&self, at: u32) {
+            self.all::<gtk::DropDown>()[0].set_selected(at);
+        }
+
+        fn has(&self, file: &str, text: &str) -> bool {
+            let kept = fs::read_to_string(self.folder.join(file));
+            kept.is_ok_and(|kept| kept.contains(text))
+        }
+    }
+
+    impl Drop for Stage {
+        fn drop(&mut self) {
+            self.body.clear();
+            self.window.destroy();
+            drop(fs::remove_dir_all(&self.folder));
+        }
+    }
+
     /// Called from the one test that has the screen.
     pub fn a_choice_is_kept_and_what_is_kept_is_shown() {
-        let folder = std::env::temp_dir().join(format!("tools-page-{}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("profile"), PROFILE).unwrap();
-        let program = folder.join("guard");
-        symlink(STAND_IN, &program).unwrap();
-        fs::write(folder.join("log"), LOG).unwrap();
-        let (backend, body) = (Backend::new(), Body::new());
-        build_with(&backend, &body, Box::leak(program.into_boxed_path()));
-        let window = gtk::Window::builder().child(&body.all).build();
-        window.set_visible(true);
-        let page = body.all.upcast_ref::<gtk::Widget>();
-        let list = || all::<gtk::DropDown>(page).first().cloned();
-        let shows = |at: u32| list().is_some_and(|list| list.selected() == at);
-        let profile = || fs::read_to_string(folder.join("profile")).unwrap();
-        wait("the first answer", || shows(0));
-        list().unwrap().set_selected(1);
-        wait("the new answer is kept", || profile().contains("allow"));
+        let stage = Stage::new();
+        wait("the first answer", || stage.shows(0));
+        stage.choose(1);
+        wait("the new answer is kept", || stage.has("profile", "allow"));
         // Somebody else changes it.
-        fs::write(folder.join("profile"), PROFILE.replace("ask", "refuse")).unwrap();
-        wait("the answer of somebody else", || shows(2));
+        let refused = PROFILE.replace("ask", "refuse");
+        fs::write(stage.folder.join("profile"), refused).unwrap();
+        wait("the answer of somebody else", || stage.shows(2));
         // An answer that cannot be kept is not shown either.
-        fs::write(folder.join("full"), "").unwrap();
-        list().unwrap().set_selected(1);
-        wait("the reason", || backend.message.is_visible());
-        assert_eq!(backend.message.label(), "The disk is full.");
-        wait("the answer that is kept", || shows(2));
-        let texts = all::<gtk::Label>(page);
+        fs::write(stage.folder.join("full"), "").unwrap();
+        stage.choose(1);
+        wait("the reason", || stage.backend.message.is_visible());
+        assert_eq!(stage.backend.message.label(), "The disk is full.");
+        wait("the answer that is kept", || stage.shows(2));
+        let texts = stage.all::<gtk::Label>();
         let texts: Vec<_> = texts.iter().map(|label| label.text().to_string()).collect();
         assert!(texts.contains(&"<b>send</b>".to_owned()), "{texts:?}");
         assert!(texts.contains(&"Somebody changed this list.".to_owned()));
-        let stop = body.control("Stop all tools").and_downcast::<gtk::Button>();
-        stop.unwrap().emit_clicked();
-        let words = || fs::read_to_string(folder.join("words")).unwrap();
-        wait("the end of all", || words().contains("stop\n"));
-        body.clear();
-        window.destroy();
-        fs::remove_dir_all(folder).unwrap();
+        let stop = stage.body.control("Stop all tools");
+        stop.and_downcast::<gtk::Button>().unwrap().emit_clicked();
+        wait("the end of all", || stage.has("words", "stop\n"));
     }
 }

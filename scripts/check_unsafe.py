@@ -65,7 +65,7 @@ def file_faults(path: Path, folder: Path, named: set[Path]) -> list[str]:
 def rust_files(folder: Path) -> list[Path]:
     """Every Rust file that git knows and that is still there."""
     listed = subprocess.run(
-        ["git", "ls-files", "-z", "*.rs"], check=True, stdout=subprocess.PIPE
+        ["git", "ls-files", "-co", "--exclude-standard", "-z", "*.rs"], check=True, stdout=subprocess.PIPE
     )
     names = listed.stdout.decode().split("\0")
     return [folder / name for name in names if name and (folder / name).exists()]

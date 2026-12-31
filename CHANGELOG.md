@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - **Tools for agents**: a page says what each tool of an agent may see, change and reach. Each tool can ask, be allowed or be refused, a list says what the tools did, and one button stops all.
+- The checks of names, of length and of unsafe code see a new file before git knows it.
 - The accent by day and the quiet text by night are a shade further from their ground, so words reach 7 to 1 under the pointer too.
 - **Privacy**: the switch for private lookups waits while the question for the password is open. It jumped back after two seconds, and a second click looked as if it were needed.
 - **About**: Attributions has a search. One field finds a part while you type, forgives a wrong letter, and knows what a part does and not only its name. Four lists narrow it by kind, licence, who built it and where its source is. Each part has a page: what it does, why it is here, what needs it, its original project and its licences. It works without a network. Apps stand in a group of their own, each with its own page. **Look for a newer list** asks GitHub for the one of the newest version, only when it is pressed, and shows only what Beonux has signed.

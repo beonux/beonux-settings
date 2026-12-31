@@ -214,7 +214,7 @@ def names_of(root: Path, upstream: list[str]) -> Iterator[Name]:
     """Every name in the files that Git knows, without those of an upstream project."""
     git = shutil.which("git") or "git"
     # A fixed git argv; no shell is involved.
-    listed = subprocess.run([git, "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout  # noqa: S603
+    listed = subprocess.run([git, "ls-files", "-co", "--exclude-standard", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout  # noqa: S603
     for path in filter(None, listed.split("\0")):
         file = root / path
         if any(path.startswith(folder.rstrip("/") + "/") for folder in upstream) or not file.is_file():
