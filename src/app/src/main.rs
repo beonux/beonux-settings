@@ -25,6 +25,7 @@ mod lists;
 mod menu;
 mod more;
 mod names;
+mod narrow;
 mod pages;
 mod passkeys;
 mod people;
