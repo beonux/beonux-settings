@@ -7,7 +7,7 @@ use beonux_settings_core::tools::{first, is_name, keep, shown, First, Tool, Want
 use gtk::prelude::*;
 
 use super::{rights, Tools};
-use crate::question::{ask, Field, Question};
+use crate::question::{ask, Field, Question, ALLOWS};
 use crate::service::beside;
 
 /// So many names of tools are shown. The page has all of them once the program is added.
@@ -76,7 +76,7 @@ fn decide(page: &Rc<Tools>, found: First) {
         title: "Let agents use this program?".to_owned(),
         about: about(&found),
         fields: vec![Field::Text("Name", String::new())],
-        go: "Let them",
+        go: ALLOWS,
     };
     let page = page.clone();
     ask(&page.backend.over.clone(), question, move |filled| {
@@ -162,8 +162,12 @@ pub mod tests {
         add.emit_clicked();
         fill(stage, " ", "Look at it");
         assert!(says(stage, "Name a program first."));
-        fill(stage, "notes", "Look at it");
-        assert!(!add.is_sensitive());
+        // Return in a field does what the main button does.
+        let entries = all::<gtk::Entry>(stage.backend.over.upcast_ref());
+        entries[0].set_text("notes");
+        let inner = entries[0].delegate().and_downcast::<gtk::Text>();
+        inner.unwrap().emit_activate();
+        wait("what Return does", || !add.is_sensitive());
         let question = "Let agents use this program?";
         wait("the first look", || says(stage, question));
         assert!(add.is_sensitive());
@@ -174,6 +178,12 @@ pub mod tests {
             "May see: /p\nIts program also opens: /k/.venv\n"
         ));
         assert!(says(stage, "It tells every agent: Be kind."));
+        // The yes is not the button that stands out, and Return in the field does not press it.
+        let buttons = all::<gtk::Button>(stage.backend.over.upcast_ref());
+        let main = buttons.iter().find(|button| button.has_css_class("main"));
+        assert_eq!(main.unwrap().label().as_deref(), Some("Cancel"));
+        let window = main.unwrap().root().and_downcast::<gtk::Window>();
+        assert!(window.unwrap().default_widget().is_none());
         fill(stage, "files", "Let them");
         assert!(says(stage, "Another program has this name."));
         fill(stage, "My notes", "Let them");

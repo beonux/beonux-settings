@@ -113,16 +113,26 @@ pub fn uncover(over: &gtk::Overlay, veil: &gtk::Box) {
     over.remove_overlay(veil);
 }
 
-/// The two buttons at the foot of a card, side by side. The one that takes something away comes first, and the main one last.
+/// The word that gives somebody a right. The button that says no stands out beside it, and Enter never presses it.
+pub const ALLOWS: &str = "Let them";
+
+/// The two buttons at the foot of a card, side by side. The main one comes last: the one that goes on, unless it takes
+/// something away or gives a right.
 pub fn buttons(back: &str, go: &str) -> (gtk::Box, gtk::Button, gtk::Button) {
     let button = |label: &str, class: &str| {
         let button = gtk::Button::builder().label(say(label));
         button.css_classes([class]).build()
     };
-    let (back, go) = (button(back, "plain"), button(go, weight(go, "main")));
+    let is_wary = go == ALLOWS;
+    let (no, yes) = if is_wary {
+        ("main", "plain")
+    } else {
+        ("plain", weight(go, "main"))
+    };
+    let (back, go) = (button(back, no), button(go, yes));
     let both = across::flow(13);
     both.set_halign(gtk::Align::Center);
-    let (first, last) = if takes_away(&go) {
+    let (first, last) = if is_wary || takes_away(&go) {
         (&go, &back)
     } else {
         (&back, &go)
@@ -198,6 +208,12 @@ pub fn ask(
     let title = label(&question.title, "title");
     let about = label(&question.about, "");
     let wrong = label("", "wrong");
+    if !question.fields.is_empty() {
+        // One left edge with the fields below.
+        for text in [&title, &about, &wrong] {
+            text.set_xalign(0.0);
+        }
+    }
     wrong.set_visible(false);
     wrong.set_accessible_role(gtk::AccessibleRole::Alert);
     let (both, back, go) = buttons("Cancel", question.go);
@@ -210,7 +226,9 @@ pub fn ask(
     ];
     let veil = cover(over, &parts);
     if let Some(window) = over.root().and_downcast::<gtk::Window>() {
-        window.set_default_widget(Some(if takes_away(&go) { &back } else { &go }));
+        let main = if takes_away(&go) { &back } else { &go };
+        // Enter in a field neither gives a right nor throws away what was typed.
+        window.set_default_widget((question.go != ALLOWS).then_some(main));
     }
     first.unwrap_or_else(|| back.clone().upcast()).grab_focus();
     connect(over, &veil, (&back, &go), move || {

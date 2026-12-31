@@ -6,7 +6,7 @@ use beonux_settings_core::texts::say;
 use beonux_settings_core::tools::{keep_again, look_again, shown, Again, Server, Tool};
 
 use super::{add::names, rights, Tools};
-use crate::question::{ask, Question};
+use crate::question::{ask, Question, ALLOWS};
 use crate::rows::Line;
 use crate::service::beside;
 
@@ -51,7 +51,7 @@ fn decide(page: &Rc<Tools>, server: String, found: Again) {
         title: "Let agents use this program again?".to_owned(),
         about: about(&server, &found),
         fields: Vec::new(),
-        go: "Let them",
+        go: ALLOWS,
     };
     let page = page.clone();
     ask(&page.backend.over.clone(), question, move |_| {
