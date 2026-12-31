@@ -57,16 +57,25 @@ impl Part {
 
 /// Which kind a line of the list is, by its first word and its name.
 fn kind(word: &str, name: &str) -> &'static str {
-    let has = |parts: &[&str]| parts.iter().any(|part| name.contains(part));
     match word {
         "library" => KINDS[2],
         "picture" => KINDS[6],
-        _ if has(&["font", "ttf-", "otf-"]) && !name.starts_with("lib") && name != "fontconfig" => {
-            KINDS[3]
-        }
-        _ if has(&["icon", "cursor"]) && !name.starts_with("lib") => KINDS[4],
-        _ if has(&["firmware", "ucode", "regdb"]) => KINDS[5],
-        _ => KINDS[1],
+        _ => kind_of_package(name),
+    }
+}
+
+/// Which kind a package is. Only its name tells.
+fn kind_of_package(name: &str) -> &'static str {
+    let has = |parts: &[&str]| parts.iter().any(|part| name.contains(part));
+    let library = name.starts_with("lib");
+    if has(&["font", "ttf-", "otf-"]) && !library && name != "fontconfig" {
+        KINDS[3]
+    } else if has(&["icon", "cursor"]) && !library {
+        KINDS[4]
+    } else if has(&["firmware", "ucode", "regdb"]) {
+        KINDS[5]
+    } else {
+        KINDS[1]
     }
 }
 

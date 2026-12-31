@@ -50,18 +50,22 @@ fn place(version: &str) -> (Vec<u32>, u32) {
     (parts.collect(), build.parse().unwrap_or(u32::MAX))
 }
 
+/// The version in an entry of the start menu, if it is another one of the same system.
+fn other<'a>(name: &'a str, system: &str, now: &str) -> Option<&'a str> {
+    let (its_system, version) = entry(name)?;
+    (its_system == system && version != now).then_some(version)
+}
+
 /// Put together what the three variables say. A computer that was never updated has no default.
 fn from(selected: &[u8], default: &[u8], entries: &[u8]) -> Option<Versions> {
     let (selected, default, entries) = (texts(selected), texts(default), texts(entries));
     let (system, now) = entry(selected.first()?)?;
-    let others = |name: &String| entry(name).is_some_and(|(s, v)| s == system && v != now);
-    let next = default.first().filter(|name| others(name));
+    let next = default.first().and_then(|name| other(name, system, now));
+    let mut others = entries.iter().filter_map(|name| other(name, system, now));
     Some(Versions {
         now: now.to_owned(),
-        next: next.and_then(|name| entry(name)).map(|(_, v)| v.to_owned()),
-        older: entries
-            .iter()
-            .any(|name| others(name) && entry(name).is_some_and(|(_, v)| place(v) < place(now))),
+        next: next.map(str::to_owned),
+        older: others.any(|version| place(version) < place(now)),
         failed: None,
     })
 }

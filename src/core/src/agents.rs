@@ -33,25 +33,37 @@ pub fn did(list: &str) -> Vec<Did> {
     list.lines().rev().filter_map(one).collect()
 }
 
-fn one(line: &str) -> Option<Did> {
-    let parts: Vec<_> = line.split('\t').collect();
-    let [since, until, how, _, pictures, clicks, writings, name, apps] = parts[..] else {
-        return None;
-    };
-    let ended = match how {
+/// How it ended, or that it did not.
+fn ended(how: &str) -> Option<&'static str> {
+    Some(match how {
         "working" => "It works now",
         "refused" => "You did not allow it",
         "stopped" => "You stopped it",
         "locked" => "It ended when the screen locked",
         "gone" => "It ended by itself",
         _ => return None,
+    })
+}
+
+/// What it did and how often. What it never did is left out.
+fn done(pictures: u32, clicks: u32, writings: u32) -> impl Iterator<Item = String> {
+    let all = [
+        (pictures, format!("Views: {pictures}")),
+        (clicks, format!("Clicks: {clicks}")),
+        (writings, format!("Typing: {writings}")),
+    ];
+    let some = all.into_iter().filter(|(count, _)| *count > 0);
+    some.map(|(_, said)| said)
+}
+
+fn one(line: &str) -> Option<Did> {
+    let parts: Vec<_> = line.split('\t').collect();
+    let [since, until, how, _, pictures, clicks, writings, name, apps] = parts[..] else {
+        return None;
     };
     let count = |of: &str| of.parse::<u32>().ok();
-    let (pictures, clicks, writings) = (count(pictures)?, count(clicks)?, count(writings)?);
-    let mut about = vec![ended.to_owned()];
-    about.extend((pictures > 0).then(|| format!("Views: {pictures}")));
-    about.extend((clicks > 0).then(|| format!("Clicks: {clicks}")));
-    about.extend((writings > 0).then(|| format!("Typing: {writings}")));
+    let mut about = vec![ended(how)?.to_owned()];
+    about.extend(done(count(pictures)?, count(clicks)?, count(writings)?));
     Some(Did {
         name: name.to_owned(),
         since: since.parse().ok()?,

@@ -16,19 +16,20 @@ pub fn read(passwd: &str, group: &str) -> Vec<Person> {
     let fields = |line: &str| line.split(':').map(str::to_owned).collect::<Vec<_>>();
     let wheel = group.lines().map(fields).find(|f| f[0] == "wheel");
     let members = wheel.and_then(|f| f.get(3).cloned()).unwrap_or_default();
-    let person = |f: Vec<String>| {
-        let id: u32 = f.get(2)?.parse().ok()?;
-        let (name, full) = (
-            f[0].clone(),
-            f.get(4)?.split(',').next().unwrap_or_default().trim(),
-        );
-        (1000..60000).contains(&id).then(|| Person {
-            full: if full.is_empty() { &name } else { full }.to_owned(),
-            administrator: members.split(',').any(|m| m == name),
-            name,
-        })
-    };
+    let person = |f: Vec<String>| person(&f, &members);
     passwd.lines().map(fields).filter_map(person).collect()
+}
+
+/// The person in one line of `/etc/passwd`. `members` are the administrators.
+fn person(fields: &[String], members: &str) -> Option<Person> {
+    let id: u32 = fields.get(2)?.parse().ok()?;
+    let full = fields.get(4)?.split(',').next().unwrap_or_default().trim();
+    let name = &fields[0];
+    (1000..60000).contains(&id).then(|| Person {
+        full: if full.is_empty() { name } else { full }.to_owned(),
+        administrator: members.split(',').any(|m| m == name),
+        name: name.clone(),
+    })
 }
 
 /// The sign-in name of the person with this number. An account of a program is nobody.

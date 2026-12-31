@@ -24,21 +24,25 @@ pub fn names_file(locale: &str) -> String {
     format!("/usr/share/locale/{language}/LC_MESSAGES/xkeyboard-config.mo")
 }
 
+/// A number of four bytes.
+fn number(file: &[u8], at: usize) -> Option<usize> {
+    let four = file.get(at..)?.first_chunk()?;
+    Some(u32::from_le_bytes(*four) as usize)
+}
+
+/// A text by its row in a table. `table` is where the file says the place of that table.
+fn text(file: &[u8], table: usize, row: usize) -> Option<&str> {
+    let place = number(file, table)? + row * 8;
+    let (length, start) = (number(file, place)?, number(file, place + 4)?);
+    std::str::from_utf8(file.get(start..start + length)?).ok()
+}
+
 /// The same layouts by their names in another language, sorted by them. `file` is what gettext reads:
 /// a mark, a version, the number of texts, and the places of two tables with a length and a place for each text.
 pub fn renamed(layouts: Vec<(String, String)>, file: &[u8]) -> Vec<(String, String)> {
-    let number = |at: usize| {
-        let four = file.get(at..)?.first_chunk()?;
-        Some(u32::from_le_bytes(*four) as usize)
-    };
-    let text = |table: usize, row: usize| {
-        let place = number(table)? + row * 8;
-        let (length, start) = (number(place)?, number(place + 4)?);
-        std::str::from_utf8(file.get(start..start + length)?).ok()
-    };
-    let rows = 0..number(8).unwrap_or(0).min(file.len() / 16);
+    let rows = 0..number(file, 8).unwrap_or(0).min(file.len() / 16);
     let known: HashMap<_, _> = rows
-        .filter_map(|row| Some((text(12, row)?, text(16, row)?)))
+        .filter_map(|row| Some((text(file, 12, row)?, text(file, 16, row)?)))
         .collect();
     let said = |name: String| {
         known

@@ -133,36 +133,50 @@ pub fn space(text: &str) -> Option<(u64, u64)> {
 
 /// What the service of the desktop says about updates, and whether one can be installed.
 pub fn updates(state: &Value) -> (String, bool) {
-    let text = |value: &Value, key| {
-        value
-            .get(key)
-            .and_then(Value::text)
-            .unwrap_or("")
-            .to_owned()
-    };
+    if let Some(said) = busy(state).or_else(|| failure(state)) {
+        return (said.to_owned(), false);
+    }
     let count = state.get("count").and_then(Value::number).unwrap_or(0.0);
-    let failed = state.get("error").filter(|e| **e != Value::Null);
-    let said = match text(state, "phase").as_str() {
-        "refreshing" => "Looking for updates…",
-        "upgrading" => "Installing an update…",
-        _ if failed.is_some_and(|e| text(e, "code") == "offline") => {
-            "Connect to the internet to look for updates."
-        }
-        _ if failed.is_some() => "Updates could not be checked. Try again later.",
-        _ if count == 1.0 => return ("1 update is ready.".to_owned(), true),
-        _ if count > 1.0 => return (format!("{count} updates are ready."), true),
-        // Before the first release there is nothing that this computer could be behind.
-        _ if state.get("noRelease") == Some(&Value::Bool(true)) => "No updates yet",
-        _ if state
-            .get("lastSuccessUnix")
-            .and_then(Value::number)
-            .is_some() =>
-        {
-            "This computer is up to date."
-        }
-        _ => "Not checked yet",
-    };
-    (said.to_owned(), false)
+    if count == 1.0 {
+        ("1 update is ready.".to_owned(), true)
+    } else if count > 1.0 {
+        (format!("{count} updates are ready."), true)
+    } else {
+        (without_updates(state).to_owned(), false)
+    }
+}
+
+/// What the service does at this moment, if it does something.
+fn busy(state: &Value) -> Option<&'static str> {
+    match state.get("phase").and_then(Value::text) {
+        Some("refreshing") => Some("Looking for updates…"),
+        Some("upgrading") => Some("Installing an update…"),
+        _ => None,
+    }
+}
+
+/// Why the service does not know whether there are updates.
+fn failure(state: &Value) -> Option<&'static str> {
+    let error = state.get("error").filter(|e| **e != Value::Null)?;
+    let offline = error.get("code").and_then(Value::text) == Some("offline");
+    Some(if offline {
+        "Connect to the internet to look for updates."
+    } else {
+        "Updates could not be checked. Try again later."
+    })
+}
+
+/// What is said when there is nothing to install.
+fn without_updates(state: &Value) -> &'static str {
+    let looked = state.get("lastSuccessUnix").and_then(Value::number);
+    // Before the first release there is nothing that this computer could be behind.
+    if state.get("noRelease") == Some(&Value::Bool(true)) {
+        "No updates yet"
+    } else if looked.is_some() {
+        "This computer is up to date."
+    } else {
+        "Not checked yet"
+    }
 }
 
 #[cfg(test)]

@@ -31,6 +31,17 @@ impl Place {
     }
 }
 
+/// The name with what it lies in. Nothing is said twice.
+fn full(name: &str, around: [Option<&str>; 2]) -> String {
+    let mut parts = vec![name];
+    for part in around.into_iter().flatten() {
+        if !part.is_empty() && !parts.contains(&part) {
+            parts.push(part);
+        }
+    }
+    parts.join(", ")
+}
+
 fn place(value: &Value) -> Option<Place> {
     let text = |key| value.get(key).and_then(Value::text);
     let degrees = |key, end: f64| {
@@ -38,13 +49,7 @@ fn place(value: &Value) -> Option<Place> {
         (number.abs() <= end).then_some(number)
     };
     let name = text("name")?.trim().to_owned();
-    let mut parts = vec![name.as_str()];
-    for part in [text("admin1"), text("country")].into_iter().flatten() {
-        if !part.is_empty() && !parts.contains(&part) {
-            parts.push(part);
-        }
-    }
-    let full = parts.join(", ");
+    let full = full(&name, [text("admin1"), text("country")]);
     (!name.is_empty()).then_some(())?;
     Some(Place {
         latitude: degrees("latitude", 90.0)?,

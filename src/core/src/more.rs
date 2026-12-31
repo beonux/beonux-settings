@@ -219,15 +219,20 @@ pub fn states(apps: &str, commands: &str, jobs: &str) -> [State; 10] {
             Source::Command(_) => commands,
             _ => apps,
         };
-        let there = |line: &str| line.split_whitespace().next() == Some(program.id());
-        // While a job runs, a part of the program may be there already.
-        match jobs.next() {
-            Some("active" | "activating" | "deactivating") => State::Loading,
-            _ if list.lines().any(there) => State::There,
-            Some("failed") => State::Failed,
-            _ => State::Missing,
-        }
+        state(program.id(), list, jobs.next())
     })
+}
+
+/// What one program is doing, from the list that it would stand in and from its job.
+fn state(id: &str, list: &str, job: Option<&str>) -> State {
+    let there = |line: &str| line.split_whitespace().next() == Some(id);
+    // While a job runs, a part of the program may be there already.
+    match job {
+        Some("active" | "activating" | "deactivating") => State::Loading,
+        _ if list.lines().any(there) => State::There,
+        Some("failed") => State::Failed,
+        _ => State::Missing,
+    }
 }
 
 #[cfg(test)]
