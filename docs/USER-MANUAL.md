@@ -2,7 +2,7 @@
 
 # System Settings: the manual
 
-Open **System Settings** from the launcher, or with a click on your name. On the left are the pages; the field above them finds a setting by its name, in English or French, with or without accents.
+Open **System Settings** from the launcher, or with a click on your name. On the left are the pages. The field above them finds a setting by its name, in English or French. Accents do not matter.
 
 ## Pages
 
@@ -50,13 +50,13 @@ A page that your computer cannot use yet is not shown. `beonux-system-settings p
 
 ## Ask what Beonux is made of
 
-**About**, then **Attributions**, has everything that is on this computer. Type a name, such as "wifi", or ask in a sentence: "which program connects my computer to wifi". If no part has all of your words, those with the most telling ones are shown.
+**About**, then **Attributions**, has everything that is on this computer. Type a name, such as "wifi", or ask in a sentence: "which program connects my computer to wifi". If no part has all of your words, you see those with the most telling ones.
 
 With Beonux AI on this computer, its choice comes a few seconds later, in a group of its own. It chooses only from the list, and it can be wrong. Your question does not leave the computer.
 
 ## Keyboard
 
-Tab goes to every control, the arrow keys go through the pages and the wallpapers, and Space or Return uses what has the frame. A finger works everywhere too.
+Tab goes to every control. The arrow keys go through the pages and the wallpapers. Space or Return uses what has the frame. A finger works everywhere too.
 
 ## From a terminal
 
