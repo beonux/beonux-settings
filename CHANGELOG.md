@@ -18,6 +18,9 @@ All notable changes to this project will be documented in this file.
 - **About**: Attributions has a search. One field finds a part while you type, forgives a wrong letter, and knows what a part does and not only its name. Four lists narrow it by kind, licence, who built it and where its source is. Each part has a page: what it does, why it is here, what needs it, its original project and its licences. It works without a network. Apps stand in a group of their own, each with its own page. **Look for a newer list** asks GitHub for the one of the newest version, only when it is pressed, and shows only what Beonux has signed.
 - **About**: the search in Attributions understands a sentence, such as "which program connects my computer to wifi". It found nothing before, unless one part had every word. With Beonux AI on this computer, its own choice from the list stands above, and says that it can be wrong.
 - **Beonux AI**: the switch "Change settings when you ask" is gone. The assistant cannot change a setting, so the switch did nothing.
+- **Screen time**: breaks follow a timer: work, a short break, and a long one after some rounds. The length of a break is chosen in minutes, and so is that of the long one.
+- **About**: Attributions says "Pictures" where it said "Wallpapers", because a photo behind a break is no wallpaper.
+- The packages carry the licence texts of all crates inside the program, as most of them ask.
 - **Displays**: a switch for one row of windows across screens that stand side by side. It is on by itself, and off gives each screen its own row again. A new size or place of a display no longer erases other choices in the same file.
 - bash, fish and zsh offer the pages, commands and options on Tab.
 - `make test` says what to do when the files of the image are not there. CI reads them at one commit that somebody has chosen.

@@ -24,6 +24,8 @@ build-indep binary-indep:
 
 binary binary-arch: build-arch
 	$(MAKE) install DESTDIR=$(TREE)
+	# Most crates ask that their licence goes along with the program.
+	python3 -I scripts/crate_licences.py > $(TREE)/usr/share/licenses/$(NAME)/crates.txt
 	gzip -n -9 $$(find $(TREE)/usr/share/man -type f)
 	install -Dm0644 debian/copyright $(TREE)/usr/share/doc/$(NAME)/copyright
 	gzip -n -9 -c debian/changelog > $(TREE)/usr/share/doc/$(NAME)/changelog.Debian.gz

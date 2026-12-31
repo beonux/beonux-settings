@@ -22,7 +22,7 @@ pub const KINDS: [&str; 7] = [
     "Fonts",
     "Icons",
     "Firmware",
-    "Wallpapers",
+    "Pictures",
 ];
 
 /// One part of Beonux.
@@ -192,7 +192,7 @@ mod tests {
             ("package", "hicolor-icon-theme", "Icons"),
             ("package", "linux-firmware-intel", "Firmware"),
             ("package", "amd-ucode", "Firmware"),
-            ("picture", "Boat", "Wallpapers"),
+            ("picture", "Boat", "Pictures"),
         ];
         for (word, name, wanted) in kinds {
             assert_eq!(kind(word, name), wanted, "{name}");

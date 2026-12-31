@@ -9,7 +9,7 @@ arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-settings'
 license=('MIT OR Apache-2.0')
 depends=('cairo' 'gdk-pixbuf2' 'glib2' 'glibc' 'graphene' 'gtk4>=1:4.16' 'libgcc' 'pango' 'polkit' 'shadow' 'systemd')
-makedepends=('cargo')
+makedepends=('cargo' 'python')
 checkdepends=()
 # The image of Beonux builds the same files under this name.
 provides=("beonux-system-settings=$pkgver")
@@ -42,4 +42,6 @@ check() {
 package() {
     _enter
     make install DESTDIR="$pkgdir"
+    # Most crates ask that their licence goes along with the program.
+    python3 -I scripts/crate_licences.py > "$pkgdir/usr/share/licenses/$pkgname/crates.txt"
 }

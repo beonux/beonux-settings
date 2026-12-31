@@ -22,6 +22,8 @@ pub enum Kind {
         step: f64,
         /// What is counted, such as "%".
         unit: &'static str,
+        /// How much the shell counts for one of them, such as 60 seconds for a minute.
+        worth: f64,
     },
     /// One of a few values, each with the name people read.
     List(&'static [(&'static str, &'static str)]),
@@ -86,6 +88,18 @@ pub fn accepted(answer: &str) -> Result<(), String> {
     }
 }
 
+/// How many a slider shows for a number of the shell, such as 5 minutes for 300 seconds.
+#[must_use]
+pub fn shown(kept: f64, worth: f64) -> f64 {
+    (kept / worth).round()
+}
+
+/// What a person reads beside a slider. The unit is left out where the title says what is counted.
+#[must_use]
+pub fn counted(shown: f64, unit: &str) -> String {
+    format!("{shown} {unit}").trim_end().to_owned()
+}
+
 /// A value as the shell writes it in a request. Nothing for a list or an object.
 pub fn plain(value: &Value) -> Option<String> {
     match value {
@@ -120,8 +134,15 @@ mod tests {
         for (_, entry) in entries() {
             match entry.kind {
                 Kind::Switch => (),
-                Kind::Slider { from, to, step, .. } => {
+                Kind::Slider {
+                    from,
+                    to,
+                    step,
+                    worth,
+                    ..
+                } => {
                     assert!(from < to && (to - from) % step == 0.0, "{}", entry.key);
+                    assert_eq!(shown(to * worth, worth), to, "{}", entry.key);
                 }
                 Kind::List(choices) => {
                     for (i, (value, name)) in choices.iter().enumerate() {
@@ -145,6 +166,22 @@ mod tests {
         assert_eq!(said("e").as_deref(), Some("-1"));
         assert_eq!(request("e", "-1"), ["set", "e", " -1"]);
         assert_eq!(request("a", "0"), ["set", "a", "0"]);
+    }
+
+    #[test]
+    fn a_break_is_kept_in_seconds_and_shown_in_minutes() {
+        let is_break = |entry: &&Entry| entry.key == "wellbeingBreakDuration";
+        let entry = entries().map(|(_, entry)| entry).find(is_break).unwrap();
+        let minutes = Kind::Slider {
+            from: 1.0,
+            to: 30.0,
+            step: 1.0,
+            unit: "min",
+            worth: 60.0,
+        };
+        assert_eq!(entry.kind, minutes);
+        assert_eq!(counted(shown(300.0, 60.0), "min"), "5 min");
+        assert_eq!(counted(3.0, ""), "3");
     }
 
     #[test]

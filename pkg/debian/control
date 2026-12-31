@@ -2,7 +2,7 @@ Source: beonux-settings
 Section: gnome
 Priority: optional
 Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
-Build-Depends: cargo (>= 1.92) | rustup, libgtk-4-dev (>= 4.16), pkgconf
+Build-Depends: cargo (>= 1.92) | rustup, libgtk-4-dev (>= 4.16), pkgconf, python3
 Standards-Version: 4.7.2
 Homepage: https://github.com/beonux/beonux-settings
 Rules-Requires-Root: no

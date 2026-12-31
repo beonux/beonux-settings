@@ -54,9 +54,9 @@ pub(super) const CARDS: &[Card] = &[
             Entry {
                 text: set(
                     "screen-time",
-                    "Break reminders",
-                    "Tell you when it is time to rest",
-                    "remind pause eyes health",
+                    "Break timer",
+                    "25 min of work, 5 min of break",
+                    "break reminders remind pause eyes health",
                 ),
                 key: "wellbeingBreaksEnabled",
                 kind: Kind::Switch,
@@ -74,6 +74,7 @@ pub(super) const CARDS: &[Card] = &[
                     to: 60.0,
                     step: 5.0,
                     unit: "min",
+                    worth: 1.0,
                 },
             },
             Entry {
@@ -85,10 +86,43 @@ pub(super) const CARDS: &[Card] = &[
                 ),
                 key: "wellbeingBreakDuration",
                 kind: Kind::Slider {
-                    from: 5.0,
-                    to: 120.0,
-                    step: 5.0,
-                    unit: "s",
+                    from: 1.0,
+                    to: 30.0,
+                    step: 1.0,
+                    unit: "min",
+                    worth: 60.0,
+                },
+            },
+            Entry {
+                text: set(
+                    "screen-time",
+                    "Short breaks before a long one",
+                    "How many come first",
+                    "count rounds",
+                ),
+                key: "wellbeingBreaksBeforeLong",
+                kind: Kind::Slider {
+                    from: 1.0,
+                    to: 10.0,
+                    step: 1.0,
+                    unit: "",
+                    worth: 1.0,
+                },
+            },
+            Entry {
+                text: set(
+                    "screen-time",
+                    "Length of a long break",
+                    "How long it lasts after the short ones",
+                    "duration rest",
+                ),
+                key: "wellbeingLongBreakDuration",
+                kind: Kind::Slider {
+                    from: 1.0,
+                    to: 30.0,
+                    step: 1.0,
+                    unit: "min",
+                    worth: 1.0,
                 },
             },
             Entry {

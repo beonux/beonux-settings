@@ -23,6 +23,7 @@ pub(super) const CARDS: &[Card] = &[
                     to: 100.0,
                     step: 1.0,
                     unit: "%",
+                    worth: 1.0,
                 },
             },
             Entry {
@@ -38,6 +39,7 @@ pub(super) const CARDS: &[Card] = &[
                     to: 100.0,
                     step: 1.0,
                     unit: "%",
+                    worth: 1.0,
                 },
             },
         ],

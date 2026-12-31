@@ -62,15 +62,19 @@ fn control(entry: &Entry, value: &Value, to: impl Fn(String) + 'static) -> gtk::
             to: end,
             step,
             unit,
+            worth,
         } => {
             let span = Span {
                 from,
                 to: end,
                 step,
             };
-            let now = value.number().unwrap_or(from);
-            let words = move |v| format!("{v} {unit}");
-            slider(&span, now, words, move |v| to(v.to_string())).upcast()
+            let now = value
+                .number()
+                .map_or(from, |kept| shell::shown(kept, worth));
+            let words = move |v| shell::counted(v, unit);
+            let changed = move |v: f64| to((v * worth).to_string());
+            slider(&span, now, words, changed).upcast()
         }
         Kind::List(choices) => one_of(choices, value, to).upcast(),
     }
