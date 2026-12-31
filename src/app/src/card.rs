@@ -126,6 +126,7 @@ mod tests {
         assert_eq!(back, ["after", "three", "two", "one"]);
         window.destroy();
         // GTK takes calls from one thread only, so this test leads the others that need a screen.
+        crate::rows::tests::return_never_presses_a_button_that_nobody_chose();
         crate::across::tests::a_control_goes_below_its_words_when_both_do_not_fit();
         crate::pages::tests::every_page_fits_a_quarter_of_a_small_screen();
         crate::tools::tests::a_choice_is_kept_and_what_is_kept_is_shown();

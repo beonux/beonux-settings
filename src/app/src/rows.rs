@@ -90,14 +90,15 @@ impl Rows {
         if *self.seen.borrow() == seen {
             return;
         }
-        self.seen.replace(seen);
         let used = self.used();
-        let again = self.fill(&lines, used.as_deref());
+        self.seen.replace(seen);
+        let button = used.as_ref().map(|used| used.button.as_str());
+        let again = self.fill(&lines, button);
         // The button in use was made again, so it gets the keyboard back.
-        match again {
-            Some(button) => drop(button.grab_focus()),
-            None if used.is_some() => drop(self.list.child_focus(gtk::DirectionType::TabForward)),
-            None => {}
+        match (again, used) {
+            (Some(button), _) => drop(button.grab_focus()),
+            (None, Some(used)) => rest_on(&self.list, used.place(&lines)),
+            (None, None) => {}
         }
     }
 
@@ -128,16 +129,61 @@ impl Rows {
         }
     }
 
-    /// The name of the button or control that has the keyboard.
-    fn used(&self) -> Option<String> {
+    /// What has the keyboard.
+    fn used(&self) -> Option<Used> {
         let focus = self.list.root().and_then(|root| root.focus())?;
         if !focus.is_ancestor(&self.list) {
             return None;
         }
         // The keyboard is in a part of a list of choices, and only the whole has a name.
         let whole = focus.ancestor(gtk::DropDown::static_type());
-        Some(whole.unwrap_or(focus).widget_name().into())
+        let row = focus.ancestor(gtk::ListBoxRow::static_type());
+        let row = row.and_downcast::<gtk::ListBoxRow>()?;
+        let at = usize::try_from(row.index()).ok()?;
+        let line = self.seen.borrow().get(at).map(|line| line.0.clone());
+        Some(Used {
+            button: whole.unwrap_or(focus).widget_name().into(),
+            line: line.unwrap_or_default(),
+            at,
+        })
     }
+}
+
+/// The button or control that has the keyboard, and its line.
+struct Used {
+    button: String,
+    line: String,
+    at: usize,
+}
+
+impl Used {
+    /// Where its line is now, or the one that took its place.
+    fn place(&self, lines: &[Line]) -> usize {
+        let same = lines.iter().position(|line| line.name == self.line);
+        same.unwrap_or(self.at.min(lines.len().saturating_sub(1)))
+    }
+}
+
+/// Let the keyboard wait on the words of a row. Return does nothing there, and Tab leads on to the buttons beside
+/// them. On a button that somebody did not choose, the next Return would press it.
+pub fn rest_on(list: &gtk::ListBox, at: usize) {
+    let row = i32::try_from(at).ok().and_then(|at| list.row_at_index(at));
+    let words = row
+        .and_then(|row| row.child())
+        .and_then(|all| all.first_child());
+    let Some(words) = words else {
+        return;
+    };
+    words.add_css_class("words");
+    words.set_focusable(true);
+    words.grab_focus();
+    // Nobody walks through words with Tab, so this is only once.
+    let left = gtk::EventControllerFocus::new();
+    let weak = words.downgrade();
+    left.connect_leave(move |_| {
+        weak.upgrade().inspect(|words| words.set_focusable(false));
+    });
+    words.add_controller(left);
 }
 
 fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Widget>) {
@@ -170,4 +216,62 @@ fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Widget>) {
     }
     let row = gtk::ListBoxRow::builder().child(&across);
     (row.activatable(false).focusable(false).build(), controls)
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use gtk::{glib, DirectionType};
+
+    fn lines(all: &[(&str, &'static str)]) -> Vec<Line> {
+        let line = |(name, word): &(&str, &'static str)| Line::new(*name, "").button(word, || ());
+        all.iter().map(line).collect()
+    }
+
+    /// What has the keyboard: a button by its name, or a row by its place.
+    fn used(window: &gtk::Window) -> String {
+        let focus = gtk::prelude::GtkWindowExt::focus(window).expect("the keyboard is somewhere");
+        if !focus.has_css_class("words") {
+            return focus.widget_name().into();
+        }
+        let row = focus.ancestor(gtk::ListBoxRow::static_type());
+        let row = row.and_downcast::<gtk::ListBoxRow>().unwrap();
+        format!("row {}", row.index())
+    }
+
+    /// Called from the one test that has the screen.
+    pub fn return_never_presses_a_button_that_nobody_chose() {
+        let body = Body::new();
+        let rows = Rows::new(&body, "More programs", "");
+        rows.show(lines(&[("One", "Install"), ("Two", "Install")]), "");
+        let window = gtk::Window::builder().child(&body.all).build();
+        window.set_visible(true);
+        while rows.list.width() == 0 {
+            glib::MainContext::default().iteration(true);
+        }
+        window.child_focus(DirectionType::TabForward);
+        while used(&window) != "Install Two" {
+            window.child_focus(DirectionType::TabForward);
+        }
+        // Another line changed, so the same button keeps the keyboard.
+        rows.show(lines(&[("One", "Remove"), ("Two", "Install")]), "");
+        assert_eq!(used(&window), "Install Two");
+        // The button has another word now, so the keyboard waits on its row, wherever that is.
+        rows.show(
+            lines(&[("New", "Install"), ("One", "Remove"), ("Two", "Stop")]),
+            "",
+        );
+        assert_eq!(used(&window), "row 2");
+        rows.show(lines(&[("One", "Remove"), ("Two", "Remove")]), "");
+        assert_eq!(used(&window), "row 1");
+        window.child_focus(DirectionType::TabForward);
+        assert_eq!(used(&window), "Remove Two");
+        // The line is gone.
+        rows.show(lines(&[("One", "Remove")]), "");
+        assert_eq!(used(&window), "row 0");
+        rows.show(Vec::new(), "Nothing is here.");
+        assert_eq!(used(&window), "row 0");
+        gtk::prelude::GtkWindowExt::set_focus(&window, gtk::Widget::NONE);
+        window.destroy();
+    }
 }

@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 - **Reduce motion** says that it stops the movement of windows too.
 - **Tools for agents**: a page says what each tool of an agent may see, change and reach. Each tool can ask, be allowed or be refused, a list says what the tools did, and one button stops all. You add a program there too, and see what it offers before an agent may use it.
 - Every page and every question fits into a quarter of a small screen. A button stands below its words when both do not fit, a long question scrolls above its buttons, and a test opens every page that narrow. Buttons were cut off at the right before.
+- **Apps** and every other list: when the button you pressed gets another word, the keyboard waits on that line. It went to the first line, and Return there installed a program that nobody had chosen.
 - The checks of names, of length and of unsafe code see a new file before git knows it.
 - The accent by day and the quiet text by night are a shade further from their ground, so words reach 7 to 1 under the pointer too.
 - **Privacy**: the switch for private lookups waits while the question for the password is open. It jumped back after two seconds, and a second click looked as if it were needed.

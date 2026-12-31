@@ -41,6 +41,8 @@ list.card, box.card {
   border-radius: 13px;
 }
 list.card > row { min-height: 55px; padding: 0 21px; background: none; color: var(--bx-text); }
+/* Where the keyboard waits when its button is gone. */
+.words:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; border-radius: 5px; }
 .quarter list.card > row { padding: 0 13px; }
 list.card > row + row { border-top: 1px solid var(--bx-rim); }
 list.card > row.found:hover, list.card > row.activatable:hover { background: var(--bx-raised); }

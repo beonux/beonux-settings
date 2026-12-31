@@ -7,6 +7,7 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::across;
+use crate::rows::rest_on;
 use crate::widgets::weight;
 
 /// Something to fill in.
@@ -81,7 +82,10 @@ fn give_back(before: Option<gtk::Widget>, list: Option<gtk::Widget>) {
     let there = before.root().map(|_| before.clone());
     match (there.or_else(|| list.as_ref().and_then(named)), list) {
         (Some(button), _) => drop(button.grab_focus()),
-        (None, Some(list)) => drop(list.child_focus(gtk::DirectionType::TabForward)),
+        (None, Some(list)) => {
+            let list = list.downcast_ref::<gtk::ListBox>();
+            list.into_iter().for_each(|list| rest_on(list, 0));
+        }
         (None, None) => {}
     }
 }
