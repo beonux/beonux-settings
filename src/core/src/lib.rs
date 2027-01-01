@@ -37,6 +37,7 @@ pub mod json;
 pub mod kdl;
 pub mod keys;
 pub mod layouts;
+pub mod main_display;
 pub mod more;
 pub mod names;
 pub mod network;

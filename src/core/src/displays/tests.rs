@@ -129,6 +129,7 @@ fn screen(title: &str, size: (u32, u32), scale: f64, position: (i64, i64)) -> Di
     Display {
         connector: title.into(),
         identity: title.into(),
+        lasting: title.into(),
         title: title.into(),
         modes: vec![Mode {
             width: size.0,

@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 69] = [
+pub(crate) const SETTINGS: [Setting; 70] = [
     set(
         "tools",
         "Stop all tools",
@@ -124,6 +124,12 @@ pub(crate) const SETTINGS: [Setting; 69] = [
         "Place",
         "Which side of another screen it is on",
         "arrange left right second monitor side",
+    ),
+    set(
+        "displays",
+        "Use as",
+        "Choose whether your display extends your desktop, or acts as your main display",
+        "primary second monitor dock extended",
     ),
     set(
         "displays",

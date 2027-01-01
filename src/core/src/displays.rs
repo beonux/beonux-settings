@@ -39,6 +39,8 @@ pub struct Display {
     pub connector: String,
     /// Maker, model and serial number, which stay the same on another socket.
     pub identity: String,
+    /// The name under which the shell remembers it: maker, model and serial number, or its socket without them.
+    pub lasting: String,
     /// The name to show.
     pub title: String,
     /// Every mode it offers.
@@ -74,6 +76,18 @@ fn read_mode(value: &Value) -> Option<Mode> {
 /// What stays the same on another socket. A display that does not say what it is has only its socket.
 fn identity(connector: &str, make: &str, model: &str, serial: &str) -> String {
     if make == "Unknown" && model == "Unknown" {
+        connector.to_owned()
+    } else {
+        format!("{make} {model} {serial}")
+    }
+}
+
+/// The name for the shell. Two of the same model differ by their serial numbers, or else by their sockets.
+fn lasting(connector: &str, make: &str, model: &str, serial: &str) -> String {
+    if [model, serial]
+        .iter()
+        .any(|part| part.is_empty() || *part == "Unknown")
+    {
         connector.to_owned()
     } else {
         format!("{make} {model} {serial}")
@@ -119,6 +133,7 @@ fn read_display(value: &Value) -> Option<Display> {
     let at = |key| whole(logical.and_then(|l| l.get(key))).unwrap_or(0);
     Some(Display {
         identity: identity(&connector, make, model, serial),
+        lasting: lasting(&connector, make, model, serial),
         title: title(&connector, model),
         mode: current(value, &modes),
         scale: logical.and_then(scale).unwrap_or(1.0),

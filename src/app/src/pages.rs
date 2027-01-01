@@ -80,7 +80,12 @@ fn shared(id: &str, backend: &Rc<Backend>, body: &Body) {
 }
 
 /// These only show with two displays side by side, so `check` cannot ask for them.
-const WITH_TWO: [&str; 3] = ["Use this display", "Place", "One row across both screens"];
+const WITH_TWO: [&str; 4] = [
+    "Use as",
+    "Use this display",
+    "Place",
+    "One row across both screens",
+];
 
 /// Everything `check` finds wrong: settings without a control, controls that Tab
 /// does not reach, icons that are missing.

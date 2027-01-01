@@ -64,6 +64,7 @@ mod tests {
         Display {
             connector: String::new(),
             identity: String::new(),
+            lasting: String::new(),
             title: String::new(),
             modes: vec![Mode {
                 width,

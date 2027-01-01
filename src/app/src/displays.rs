@@ -9,7 +9,7 @@ use std::time::Duration;
 use beonux_settings_core::displays::{self, Display, Mode, SCALES, TURNS};
 use beonux_settings_core::store::FILES;
 use beonux_settings_core::troubles::step_after;
-use beonux_settings_core::{guard, niri, one_row};
+use beonux_settings_core::{guard, main_display, niri, one_row};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
@@ -23,6 +23,8 @@ struct Page {
     body: Body,
     /// The displays as they are now, without the change in question.
     now: Vec<Display>,
+    /// The place of the main one, when the shell knows such a thing and there is a choice.
+    main: Option<usize>,
 }
 
 /// A setting that had the keyboard: its title, and its number among those of the same title.
@@ -39,6 +41,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
             let page = Rc::new(Page {
                 backend: backend.clone(),
                 body: body.clone(),
+                main: main_one(&now),
                 now,
             });
             for place in 0..page.now.len() {
@@ -70,6 +73,15 @@ fn notice(backend: &Rc<Backend>, body: &Body) {
         });
     });
     body.on_leave(move || screens.disconnect(seen));
+}
+
+/// The place of the main display. None with one display, or when the shell does not know of a main one.
+fn main_one(now: &[Display]) -> Option<usize> {
+    if now.iter().filter(|d| d.mode.is_some()).count() < 2 {
+        return None;
+    }
+    let kept = shell::values(main_display::KEY);
+    main_display::of(now, kept.get(main_display::KEY)?.text()?)
 }
 
 fn current() -> Result<Vec<Display>, String> {
@@ -141,6 +153,7 @@ fn show(page: &Rc<Page>, place: usize) {
         );
     }
     if let Some(mode) = display.mode.map(|i| display.modes[i]) {
+        show_role(page, place, &group);
         show_place(page, place, &group);
         show_picture(page, place, &group, mode);
     }
@@ -172,6 +185,24 @@ fn choose_row(backend: &Backend, on: bool) -> Result<(), String> {
     let store = &backend.store;
     let nodes = one_row::choose(on, &store.load_main()?, store.load_own(FILES[2])?);
     store.save(FILES[2], &nodes, &backend::accepted)
+}
+
+/// Whether it is the main display or extends it. Only the main one has the dock.
+fn show_role(page: &Rc<Page>, place: usize, group: &gtk::ListBox) {
+    let Some(main) = page.main else {
+        return;
+    };
+    let to = page.clone();
+    let choose = move |role: usize| {
+        let Some(name) = main_display::choose(&to.now, place, role) else {
+            return;
+        };
+        to.backend.tell(shell::set(main_display::KEY, name));
+        refresh(&to);
+    };
+    let now = u32::from(place != main);
+    let list = list_said(&main_display::ROLES, now, choose);
+    page.body.row(group, "Use as", &list);
 }
 
 /// Where it is beside the others. With one display there is nothing to choose.
@@ -419,6 +450,7 @@ mod tests {
         Display {
             connector: "A".into(),
             identity: "A".into(),
+            lasting: "A".into(),
             title: "A".into(),
             modes: vec![
                 mode(1920, 1080, 60_000, false),
