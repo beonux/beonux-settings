@@ -1,11 +1,14 @@
 //! The Keyboard page and the Mouse and touchpad page.
 
 use std::cell::RefCell;
+use std::path::Path;
 use std::rc::Rc;
 
 use beonux_settings_core::input::{Input, Keyboard, Pointer, SYSTEM};
 use beonux_settings_core::store::FILES;
 use beonux_settings_core::{layouts, texts};
+
+use gtk::prelude::*;
 
 use crate::backend::Backend;
 use crate::service::as_administrator_or;
@@ -88,20 +91,56 @@ fn keys(backend: &Rc<Backend>, body: &Body, editor: &Editor, now: &Keyboard) {
     // The sign-in screen has the layout of the system. With another one a password could not be typed there.
     let asks = backend.clone();
     let known = Rc::new(known.clone());
+    let note = note();
+    let line = note.clone();
     let to = move |i: usize| {
         here(i);
         let words = ["keyboard", &for_everyone[i]].map(str::to_owned).to_vec();
-        let known = known.clone();
+        let before = std::fs::read_to_string(SYSTEM).unwrap_or_default();
+        let (known, note) = (known.clone(), note.clone());
+        fill(&note, &[]);
+        let done = move || {
+            let system = std::fs::read_to_string(SYSTEM).unwrap_or_default();
+            let locked = layouts::is_disk_locked(Path::new("/sys/block"));
+            fill(&note, &layouts::warning(&before, &system, locked));
+        };
         let kept = move |_| {
             let system = std::fs::read_to_string(SYSTEM).unwrap_or_default();
             let old = layouts::at_sign_in(&system, &known);
             format!("This keyboard is used in your session. The sign-in screen keeps the old one: {old}.")
         };
-        as_administrator_or(&asks, words, String::new(), || (), kept);
+        as_administrator_or(&asks, words, String::new(), done, kept);
     };
     body.row(&keys, "Layout", &list(&names, chosen as u32, to));
+    keys.append(&line);
     let to = editor.change(|input, on| input.keyboard.numlock = on);
     body.row(&keys, "Num Lock", &switch(now.numlock, to));
+}
+
+/// A line below a setting for what a person has to know after a change. Empty, it is not there.
+fn note() -> gtk::ListBoxRow {
+    let label = gtk::Label::builder()
+        .wrap(true)
+        .wrap_mode(gtk::pango::WrapMode::WordChar)
+        .xalign(0.0)
+        .margin_top(8)
+        .margin_bottom(8)
+        .accessible_role(gtk::AccessibleRole::Alert)
+        .build();
+    gtk::ListBoxRow::builder()
+        .child(&label)
+        .activatable(false)
+        .focusable(false)
+        .visible(false)
+        .build()
+}
+
+fn fill(note: &gtk::ListBoxRow, texts: &[&str]) {
+    let all: Vec<_> = texts.iter().map(|text| texts::say(text)).collect();
+    if let Some(label) = note.child().and_downcast::<gtk::Label>() {
+        label.set_label(&all.join("\n\n"));
+    }
+    note.set_visible(!all.is_empty());
 }
 
 /// What a key does that is held down.
@@ -190,4 +229,24 @@ fn touchpad(editor: &Editor, body: &Body, now: &Input) {
         "Rest while typing",
         &switch(now.rest_while_typing, to),
     );
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+
+    /// Called from the one test that has the screen.
+    pub fn the_note_about_another_layout_fits_a_small_window() {
+        let note = note();
+        assert!(!note.is_visible());
+        fill(
+            &note,
+            &layouts::warning("XKBLAYOUT=us", "XKBLAYOUT=de", true),
+        );
+        let label = note.child().and_downcast::<gtk::Label>().unwrap();
+        assert!(note.is_visible() && label.label().split("\n\n").count() == 3);
+        assert!(note.measure(gtk::Orientation::Horizontal, -1).0 < 200);
+        fill(&note, &[]);
+        assert!(!note.is_visible());
+    }
 }

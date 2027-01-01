@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use std::path::Path;
+
 /// Where the list is.
 pub const FILE: &str = "/usr/share/X11/xkb/rules/evdev.lst";
 
@@ -92,9 +94,68 @@ pub fn at_sign_in(text: &str, known: &[(String, String)]) -> String {
     name.map_or(first, |(_, name)| name).to_owned()
 }
 
+/// What a person has to know once the sign-in screen has another layout: who presses the same keys as before would
+/// stay outside. `before` and `now` are the texts of [`crate::input::SYSTEM`].
+pub fn warning(before: &str, now: &str, is_disk_locked: bool) -> Vec<&'static str> {
+    if at_sign_in(before, &[]) == at_sign_in(now, &[]) {
+        return Vec::new();
+    }
+    let mut all = vec![
+        "The sign-in screen has this layout now too. Your password keeps its letters and signs, but they may be on other keys.",
+        "To be sure, change your password in Users before you lock the screen. If the current one is refused there, choose the old layout here again.",
+    ];
+    if is_disk_locked {
+        all.push("The disk keeps the layout from the installation. Type its passphrase at the start on the same keys as before.");
+    }
+    all
+}
+
+/// Whether this computer asks for a passphrase at its start. `folder` is `/sys/block`. A stick that somebody opens
+/// in the desktop is locked too, and has a name that begins with "luks-".
+pub fn is_disk_locked(folder: &Path) -> bool {
+    let word = |disk: &Path, name: &str| {
+        std::fs::read_to_string(disk.join("dm").join(name)).unwrap_or_default()
+    };
+    let disks = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut disks = disks.map(|disk| disk.path());
+    disks.any(|disk| {
+        word(&disk, "uuid").starts_with("CRYPT-") && !word(&disk, "name").starts_with("luks-")
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_layout_at_the_sign_in_screen_is_told() {
+        let told = |before, now, disk| warning(before, now, disk).len();
+        assert_eq!(told("XKBLAYOUT=us\n", "XKBLAYOUT=de\n", false), 2);
+        assert_eq!(told("XKBLAYOUT=us\n", "XKBLAYOUT=de\n", true), 3);
+        // A password is typed on the US one in both.
+        assert_eq!(told("XKBLAYOUT=us\n", "XKBLAYOUT=us,ru\n", true), 0);
+        for text in warning("", "XKBLAYOUT=fr\n", true) {
+            assert_ne!(crate::texts::Language::new("fr_FR.UTF-8").say(text), text);
+        }
+    }
+
+    #[test]
+    fn a_stick_that_is_open_is_not_the_disk_of_the_start() {
+        let folder = std::env::temp_dir().join(format!("beonux-disks-{}", std::process::id()));
+        let disk = |number: &str, uuid: &str, name: &str| {
+            let place = folder.join(number).join("dm");
+            std::fs::create_dir_all(&place).unwrap();
+            std::fs::write(place.join("uuid"), uuid).unwrap();
+            std::fs::write(place.join("name"), name).unwrap();
+        };
+        assert!(!is_disk_locked(&folder));
+        disk("dm-0", "LVM-abc", "volume");
+        disk("dm-1", "CRYPT-LUKS2-abc", "luks-abc");
+        assert!(!is_disk_locked(&folder));
+        disk("dm-2", "CRYPT-LUKS2-def", "root");
+        assert!(is_disk_locked(&folder));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 
     #[test]
     fn the_layout_of_the_sign_in_screen_has_its_name() {

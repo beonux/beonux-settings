@@ -132,6 +132,7 @@ mod tests {
         crate::window::tests::every_name_in_the_list_is_whole();
         crate::lists::tests::a_place_is_found_by_both_names();
         crate::lists::tests::a_hit_that_is_pressed_is_the_one_taken();
+        crate::input::tests::the_note_about_another_layout_fits_a_small_window();
         crate::hits::a_press_reaches_the_control_that_is_there();
         // It reads the sentences of the page, which it knows in English.
         if beonux_settings_core::texts::say("Cancel") == "Cancel" {
