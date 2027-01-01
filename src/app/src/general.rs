@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use beonux_settings_core::computer;
 use beonux_settings_core::json::Value;
+use beonux_settings_core::troubles::{step, step_after};
 use beonux_settings_core::versions::{self, Versions};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -279,7 +280,7 @@ fn opener(backend: &Rc<Backend>, kinds: &'static [&'static str]) -> gtk::Widget 
         if let Some(app) = apps.get(i) {
             let set = |kind: &&str| app.set_as_default_for_type(kind);
             let done = kinds.iter().try_for_each(set);
-            to.tell(done.map_err(|e| format!("This change was not saved. {e}")));
+            to.tell(done.map_err(|e| format!("This change was not saved. {}", step(e.message()))));
         }
     };
     list(&names, place, chosen).upcast()
@@ -319,7 +320,7 @@ fn show_opened(backend: &Rc<Backend>, rows: &Rows) {
         Line::new(name, "").button("Remove", move || {
             // The file may hold something a person wrote, so it goes to the bin and is not erased.
             let done = gio::File::for_path(&path).trash(gio::Cancellable::NONE);
-            to.tell(done.map_err(|e| format!("It was not removed. {e}")));
+            to.tell(done.map_err(|e| format!("It was not removed. {}", step(e.message()))));
             show_opened(&to, &rows);
         })
     };
@@ -364,5 +365,5 @@ fn open_at_sign_in(id: &str) -> Result<(), String> {
         fs::create_dir_all(folder())?;
         fs::write(folder().join(id), fs::read(file)?)
     };
-    copy().map_err(|e| format!("It was not added. {e}."))
+    copy().map_err(|e| format!("It was not added. {}", step_after(&e)))
 }

@@ -62,7 +62,7 @@
 
 System Settings is part of the Beonux image. Open it from the launcher.
 
-Nothing is released yet. On another Linux, build it yourself:
+[Releases](https://github.com/beonux/beonux-settings/releases) holds the files of each version, once there is one. To build it yourself on another Linux:
 
 ```sh
 git clone https://github.com/beonux/beonux-settings.git

@@ -7,7 +7,6 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use gtk::gio;
-use gtk::prelude::*;
 
 const APP: &str = "org.beonux.Settings";
 const WINDOW: &str = "/org/beonux/Settings/window/1";

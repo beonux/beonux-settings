@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use beonux_settings_core::agents::{self, Did};
 use beonux_settings_core::store::FILES;
+use beonux_settings_core::troubles::step_after;
 use beonux_settings_core::{entries, texts};
 use gtk::glib;
 
@@ -40,7 +41,7 @@ fn done(backend: &Rc<Backend>, rows: &Rows, all: &[Did]) {
         let (to, rows) = (backend.clone(), rows.clone());
         let erase = move || {
             let gone = std::fs::remove_file(list());
-            to.tell(gone.map_err(|why| format!("The list was not erased. {why}.")));
+            to.tell(gone.map_err(|why| format!("The list was not erased. {}", step_after(&why))));
             done(
                 &to,
                 &rows,

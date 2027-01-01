@@ -8,6 +8,7 @@
 use std::path::Path;
 
 use beonux_settings_core::texts::say;
+use beonux_settings_core::troubles::step;
 use beonux_settings_core::versions::{self, Versions};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -126,5 +127,5 @@ fn go_back() -> Result<(), String> {
     let words = words.map(std::ffi::OsStr::new);
     gio::Subprocess::newv(&words, gio::SubprocessFlags::NONE)
         .map(|_| ())
-        .map_err(|error| error.to_string())
+        .map_err(|error| format!("The terminal did not open. {}", step(error.message())))
 }

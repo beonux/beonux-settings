@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::json::{self, quote, Value};
+use crate::troubles;
 
 /// The longest answer read. The list of a busy place is far below it.
 const MOST: u64 = 4 * 1024 * 1024;
@@ -47,7 +48,7 @@ pub fn answer(line: &str) -> Result<Value, String> {
     };
     match answer.get("error").and_then(Value::text) {
         Some(reason) if reason.ends_with("not initialized") => Err(MISSING.to_owned()),
-        Some(reason) => Err(reason.to_owned()),
+        Some(reason) => Err(troubles::told(reason)),
         None => Ok(answer.get("result").cloned().unwrap_or(Value::Null)),
     }
 }
@@ -125,7 +126,10 @@ mod tests {
         assert_eq!(answer("{\"id\":1}"), Ok(Value::Null));
         assert_eq!(
             answer("{\"id\":1,\"error\":\"no WiFi device\"}"),
-            Err("no WiFi device".to_owned())
+            Err(
+                "This did not work. Try again. If it happens again, restart the computer."
+                    .to_owned()
+            )
         );
         assert!(answer("Hello").is_err());
         let gone = "{\"id\":1,\"error\":\"bluetooth manager not initialized\"}";

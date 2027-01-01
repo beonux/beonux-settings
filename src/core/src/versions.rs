@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use crate::troubles;
+
 /// Where the variables of the start menu are.
 pub const FOLDER: &str = "/sys/firmware/efi/efivars";
 /// Where `beonux-upgrade` notes which version did not pass its trial here.
@@ -130,8 +132,8 @@ pub fn wanted(word: &str) -> Result<&'static str, String> {
 /// Why `beonux-update` failed, as a person reads it: without the program's
 /// name and its mark.
 pub fn reason(said: &str) -> String {
-    let (_, words) = said.rsplit_once("[ERROR] ").unwrap_or(("", said));
-    words.to_owned()
+    let words = said.rsplit_once("[ERROR] ");
+    words.map_or_else(|| troubles::told(said), |(_, words)| words.to_owned())
 }
 
 #[cfg(test)]
@@ -142,7 +144,8 @@ mod tests {
     fn a_reason_has_no_name_of_a_program() {
         let said = "/usr/local/bin/beonux-update: [ERROR] No update was found.";
         assert_eq!(reason(said), "No update was found.");
-        assert_eq!(reason("It could not start."), "It could not start.");
+        let told = reason("line 3: unbound variable");
+        assert!(told.starts_with("This did not work. ") && !told.contains("line 3"));
     }
 
     /// A variable as the firmware keeps it.

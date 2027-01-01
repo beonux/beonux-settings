@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- When something does not work, System Settings says what happened and the one thing to do next. The words of a program go to the journal; they stood in the window, and in English only.
 - System Settings opens also when it is started at the very moment when its last window closes. It ended without a word.
 - A button takes two lines when its words have no room in one, and large letters bring the layout for small windows sooner.
 - With large letters in a small window, the value of a slider goes below it. The page was wider than the window with some fonts.
@@ -37,9 +38,8 @@ All notable changes to this project will be documented in this file.
 - **Privacy**: the switch for private lookups waits while the question for the password is open. It jumped back after two seconds, and a second click looked as if it were needed.
 - **About**: Attributions has a search. One field finds a part while you type, forgives a wrong letter, and knows what a part does and not only its name. Four lists narrow it by kind, licence, who built it and where its source is. Each part has a page: what it does, why it is here, what needs it, its original project and its licences. It works without a network. Apps stand in a group of their own, each with its own page. **Look for a newer list** asks GitHub for the one of the newest version, only when it is pressed, and shows only what Beonux has signed.
 - **About**: the search in Attributions understands a sentence, such as "which program connects my computer to wifi". It found nothing before, unless one part had every word. With Beonux AI on this computer, its own choice from the list stands above, and says that it can be wrong.
-- **Screen time**: the line under the break timer says the lengths of work and break that you have chosen.
 - **Beonux AI**: the switch "Change settings when you ask" is gone. The assistant cannot change a setting, so the switch did nothing.
-- **Screen time**: breaks follow a timer: work, a short break, and a long one after some rounds. The length of a break is chosen in minutes, and so is that of the long one.
+- **Screen time**: breaks follow a timer: work, a short break, and a long one after some rounds. You choose the minutes, and the line under it says them.
 - **About**: Attributions says "Pictures" where it said "Wallpapers", because a photo behind a break is no wallpaper.
 - The packages carry the licence texts of all crates inside the program, as most of them ask.
 - **Displays**: a switch for one row of windows across screens that stand side by side. It is on by itself, and off gives each screen its own row again. A new size or place of a display no longer erases other choices in the same file.
@@ -60,25 +60,22 @@ All notable changes to this project will be documented in this file.
 - Fail when a region of the core never runs in a test. All of them do.
 - A computer that claims more memory than a number can hold no longer stops the program.
 - Rust 1.85, the one of Debian Stable, builds everything but the window. The window needs 1.92, for GTK 4.
-- **Apps** installs WordCraft, GridCraft, DeckCraft and PdfCraft: they come for you alone, so nobody needs a password. Remove leaves nothing on the disk. Helix is 17 MB in place of 2 GB, and the page says how much shared parts take.
 - Privacy lists what agents did: when, in which apps and how often, without texts or pictures. The list can be erased.
-- **Apps**: a page with ten more programs. One press installs WordCraft, GridCraft, DeckCraft, PdfCraft, RustDesk, Zed, Helix, Nushell, Zellij or Atuin, and one takes it away again. Nothing loads before that, each line says how much will, and it goes on when the window closes.
+- **Apps**: one press installs WordCraft, GridCraft, DeckCraft, PdfCraft, RustDesk, Zed, Helix, Nushell, Zellij or Atuin, and one takes it away again. They come for you alone, so nobody needs a password. Nothing loads before that, each line says how much will, and it goes on when the window closes.
 - **Displays** notices a screen that is plugged in or out while the page is open. While the question to keep a new place is open, every display says where it stands now.
 - The colours, the type and the buttons come from the library that Preview and Video Player use too. A person sees no difference.
 - **Privacy & security**: a switch lets agents, such as Claude Code, ask to see and use the screen. It is off, and Beonux asks each time.
 - A version that did not start well is named under **General**, and nobody is offered to go back to a newer version.
 - When the desktop stops several times in a row, a window says so and offers to start it again, to go back to the version before or to restart the computer.
-- The wallpaper Peacock takes the place of Bay, and Boat and Jetty are new.
 - **About**: a page with the Terms and Conditions, the Privacy Policy and the Attributions. The last one lists every package, library, font and picture in Beonux with its maker, and shows the whole text of each licence without a network.
 - Tab reaches every control of every page, and `beonux-system-settings check` looks at that. It skipped a card whose first row has nothing to use, such as the one with the wallpapers, and in a card what comes after such a row, such as **Text editor**.
 - The texts about sharing the screen say what others see: windows, and no messages, clipboard or passwords.
 - The arrow keys go from picture to picture on the Wallpaper page.
-- A page for passkeys is written: it lists them by website, erases one after a question, and says why when a computer cannot keep any. It stays hidden until the image has the service that keeps them, beonux-passkey. Removing a person also erases theirs.
+- A page for passkeys lists them by website, erases one after a question, and says why when a computer cannot keep any. Removing a person also erases theirs.
 - A check on GitHub holds the French texts to the words and the style of [beonux-i18n](https://github.com/beonux/beonux-i18n).
 - This repository holds System Settings only. The old copies of the image's settings files are gone, with some that were in no image. The files of the image, and the checks on them, are in beonux-core.
 - The Wallpaper page follows a change that comes from elsewhere while it is open: the look, another program or pictures that take turns.
-- The Wallpaper page shows the five pictures of Beonux as tiles. One press sets the dark and the light side together.
-- The part without a window, which the installer uses too, builds with Rust 1.89. It said that it needs 1.92.
+- The Wallpaper page shows the seven pictures of Beonux as tiles. One press sets the dark and the light side together.
 - Two windows with the same title are told apart when a screen is shared: the question says the workspace and the place from the left, and each has the picture of its own app.
 - A WebP picture, and any other kind that the desktop cannot draw, can be the wallpaper: System Settings keeps a copy of it as PNG.
 - A button that cannot be used looks so. Without a sound card or a microphone the Sound page says it in French too.
@@ -88,7 +85,6 @@ All notable changes to this project will be documented in this file.
 - French names for keyboard layouts, keys and places, and a comma in 1,25× and 74,99 Hz. The sliders of a group stand under each other.
 - Every control is at least 44 high for a finger, and a switch is reached anywhere on its line.
 - A new place of a display is seen while the question to keep it is open, and the keyboard stays on the same setting after it.
-- Initial `v0.0.1` release.
 - Make Beonux Sans the default font for the shell and GTK apps, and Beonux Sans Mono for the terminal.
 - Let the shell blur its own panels, so the bar and dock no longer cover window edges.
 - Move the offline assistant to its own repository, [beonux-ai](https://github.com/beonux/beonux-ai). Search stays here.

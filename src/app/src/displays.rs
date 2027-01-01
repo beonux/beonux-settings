@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use beonux_settings_core::displays::{self, Display, Mode, SCALES, TURNS};
 use beonux_settings_core::store::FILES;
+use beonux_settings_core::troubles::step_after;
 use beonux_settings_core::{guard, niri, one_row};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
@@ -255,7 +256,7 @@ fn attempt(page: &Rc<Page>, place: usize, new: Vec<Display>) {
         Ok(guard) => guard,
         Err(reason) => {
             refresh(page);
-            let reason = format!("The old settings could not be protected: {reason}.");
+            let reason = format!("The display was not changed. {}", step_after(&reason));
             return page.backend.tell(Err(reason));
         }
     };
@@ -265,7 +266,7 @@ fn attempt(page: &Rc<Page>, place: usize, new: Vec<Display>) {
             drop(guard.1);
             go_back(page, guard.0, None);
             page.backend
-                .tell(Err(format!("The display was not changed: {reason}")));
+                .tell(Err(format!("The display was not changed. {reason}")));
         }
     }
 }
@@ -347,7 +348,7 @@ impl Question {
         let nodes = displays::save(&self.new, &store.load_own(FILES[2])?);
         let saved = store.save(FILES[2], &nodes, &backend::accepted);
         saved.map_err(|e| format!("The old settings are back. {e}"))?;
-        guard::keep(pipe).map_err(|e| format!("The old settings are back. {e}"))
+        guard::keep(pipe).map_err(|e| format!("The old settings are back. {}", step_after(&e)))
     }
 }
 

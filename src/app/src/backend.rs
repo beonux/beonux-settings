@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use beonux_settings_core::kdl::Node;
 use beonux_settings_core::store::Store;
+use beonux_settings_core::troubles::{step, step_after};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -103,12 +104,17 @@ pub fn accepted(config: &Path) -> Result<(), String> {
         .args(["validate", "--config"])
         .arg(config)
         .output();
-    let output = result.map_err(|e| format!("The window manager could not check it: {e}."))?;
+    let output =
+        result.map_err(|e| format!("The window manager could not check it. {}", step_after(&e)))?;
     if output.status.success() {
         return Ok(());
     }
     let text = String::from_utf8_lossy(&output.stderr);
-    Err(format!("The window manager refused it: {}.", reason(&text)))
+    // The file is ours, so a person can change nothing in it.
+    Err(format!(
+        "The window manager refused it. {}",
+        step(reason(&text))
+    ))
 }
 
 /// niri draws a picture of a mistake. The last line with a cross says what it is.

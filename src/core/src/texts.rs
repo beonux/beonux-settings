@@ -156,6 +156,20 @@ mod tests {
     }
 
     #[test]
+    fn a_trouble_is_said_in_french_to_its_end() {
+        let said = french().say(
+            "This change was not saved. The file /home/me/a.kdl could not be saved. The disk is full. Delete something and try again.",
+        );
+        assert_eq!(said, "Ce changement n’a pas été enregistré. Le fichier /home/me/a.kdl n’a pas pu être enregistré. Le disque est plein. Supprimez quelque chose et réessayez.");
+        let said = french()
+            .say("This did not work. Try again. If it happens again, restart the computer.");
+        assert_eq!(
+            said,
+            "Cela n’a pas fonctionné. Réessayez. Si cela se reproduit, redémarrez l’ordinateur."
+        );
+    }
+
+    #[test]
     fn a_reason_of_the_guard_is_said_in_french() {
         let said = french().say("/home/me/x: there is no such program");
         assert_eq!(said, "/home/me/x\u{a0}: ce programme n’existe pas");

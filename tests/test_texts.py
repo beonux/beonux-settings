@@ -16,7 +16,7 @@ NOT_FOR_PEOPLE = re.compile(
     Enable|Charge\w+Supported|Charge\w+Enabled|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
     Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|
     NameHasOwner$|ReadAll$|\w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
-    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|no-portals$|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|:\ \{\}\ has\ no))""",
+    |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|no-portals$|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|\.new$|:\ \{\}\ has\ no))""",
     re.VERBOSE,
 )
 
@@ -52,6 +52,27 @@ OF_THE_GUARD = {
     "the server does not answer",
 }
 
+# What beonux-update answers when it changes nothing. The page of the versions shows it.
+OF_THE_UPDATE = {
+    "A part of this version is missing ({}). Nothing was changed. Choose the version before in the start menu.",
+    "Another update is at work. Nothing was changed here. Wait until it has ended.",
+    "Another version would still start, so this one is not kept ({}).",
+    "It is not known which version this computer started. Nothing was changed.",
+    "No update was found. Nothing was changed.",
+    "The search for an update did not work. Nothing was changed. Try again later.",
+    "The second signature of this update is not right. The update was not installed.",
+    "The signatures of this update could not be fetched. The update was not installed. Try again later.",
+    "The start file of this version is missing, so it cannot be kept.",
+    "The update did not arrive whole, and was not installed. This version stays. Look whether the computer is online, and try again.",
+    "The update is installed, but it cannot be tried at the next start. This version stays. Try again.",
+    "The version before could not be chosen. This version stays. Choose the other one in the start menu when the computer starts.",
+    "The version you use now is not kept yet, so there would be no way back. Keep it first. Nothing was changed.",
+    "The way back to this version could not be made sure. The update was not installed.",
+    "There is no older version on this computer. Nothing was changed.",
+    "There is no room for the update. This version stays. Type sudo beonux-upgrade clean in a terminal, and try again.",
+    "This version could not be kept. Restart the computer, and try again.",
+}
+
 
 def texts(path):
     """The texts between quotes in a Rust file, without its tests and comments, and with {} for each gap."""
@@ -65,7 +86,7 @@ def texts(path):
 
 def sources():
     """The files that hold texts. The readers and writers of files speak to programs."""
-    files = [*(ROOT / "src/app/src").rglob("*.rs"), *(ROOT / "src/core/src").rglob("*.rs"), *(ROOT / "src/share/src").glob("*.rs")]
+    files = [*(ROOT / "src/app/src").rglob("*.rs"), *(ROOT / "src/core/src").rglob("*.rs"), *(ROOT / "src/share/src").glob("*.rs"), *(ROOT / "src/helper/src").glob("*.rs")]
     return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs"})
 
 
@@ -110,10 +131,14 @@ class TextTests(unittest.TestCase):
         said = "\n".join([*(text for file in files for text in texts(file)), *titles()])
         gone = [
             english
-            for english in table().keys() - OF_THE_GUARD
+            for english in table().keys() - OF_THE_GUARD - OF_THE_UPDATE
             if COMPOSED.get(english, english) not in said and not re.search(re.escape(english).replace(r"\{\}", ".+"), said)
         ]
         self.assertEqual(gone, [])
+
+    def test_what_other_programs_answer_has_a_french_one(self):
+        """Their sentences are not in this source, so nothing else would miss them."""
+        self.assertEqual(sorted((OF_THE_GUARD | OF_THE_UPDATE) - table().keys()), [])
 
     def test_a_row_of_a_page_is_in_the_catalogue(self):
         """The page leaves out a row that is not, and nobody would see that it is missing."""

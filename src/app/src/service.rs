@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use beonux_settings_core::json::Value;
 use beonux_settings_core::service::{self, Detail};
+use beonux_settings_core::troubles::{self, step};
 use gtk::{gio, glib};
 
 use crate::backend::Backend;
@@ -56,7 +57,7 @@ pub fn act(backend: &Rc<Backend>, method: &str, details: &[(&str, Detail)]) {
         move || say(&request, LONG),
         move |done| {
             if let Err(reason) = done {
-                backend.tell(Err(format!("This did not work: {reason}.")));
+                backend.tell(Err(reason));
             }
         },
     );
@@ -120,7 +121,7 @@ fn answer(output: Output) -> Result<String, String> {
     }
     let said = text(&output.stderr);
     let last = said.lines().last().unwrap_or("it gave no reason");
-    Err(format!("The system refused it: {last}"))
+    Err(format!("The system refused it. {}", step(last)))
 }
 
 /// The program that may do a few things as the administrator. `make install` writes the same place into
@@ -149,7 +150,14 @@ fn help(words: &[String], secret: &str) -> Result<(), String> {
         // What pkexec returns when a person closes its question, and when the answer was no.
         Some(126) => Err("Nothing was changed.".to_owned()),
         Some(127) => Err("This needs an administrator.".to_owned()),
-        _ => answer(output).map(drop),
+        Some(0) => Ok(()),
+        // The helper says it in words for a person. What came before is for the journal.
+        _ => {
+            let said = String::from_utf8_lossy(&output.stderr);
+            eprint!("{said}");
+            let last = said.lines().last().map(str::to_owned);
+            Err(last.unwrap_or_else(|| troubles::told("the helper gave no reason")))
+        }
     }
 }
 

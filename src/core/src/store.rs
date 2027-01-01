@@ -6,6 +6,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 use crate::kdl::{self, Node};
+use crate::troubles::step_after;
 
 /// The files System Settings owns, in the order niri loads them.
 pub const FILES: [&str; 5] = [
@@ -118,22 +119,36 @@ fn text(path: &Path) -> Result<Option<String>, String> {
     match fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("{} could not be read: {e}", path.display())),
+        Err(e) => Err(format!(
+            "The file {} could not be read. {}",
+            path.display(),
+            step_after(&e)
+        )),
     }
 }
 
 fn read(path: &Path) -> Result<Vec<Node>, String> {
     let text = text(path)?.unwrap_or_default();
-    kdl::parse(&text).map_err(|e| format!("{}, {e}", path.display()))
+    kdl::parse(&text).map_err(|e| {
+        // A person who wrote in the file finds the place by its line.
+        eprintln!("beonux-system-settings: {}, {e}", path.display());
+        let line = e.split(": ").next().unwrap_or_default();
+        format!(
+            "There is a mistake in {}, {line}. Correct it, and try again.",
+            path.display()
+        )
+    })
 }
 
 fn restore(path: &Path, before: Option<&str>) -> Result<(), String> {
     match before {
         Some(before) => replace(path, before),
         None => match fs::remove_file(path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                Err(format!("{} could not be removed: {e}", path.display()))
-            }
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!(
+                "The file {} could not be removed. {}",
+                path.display(),
+                step_after(&e)
+            )),
             _ => Ok(()),
         },
     }
@@ -144,7 +159,13 @@ fn restore(path: &Path, before: Option<&str>) -> Result<(), String> {
 /// A link stays a link: some people keep their settings elsewhere.
 fn replace(path: &Path, text: &str) -> Result<(), String> {
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    write_beside(&target, text).map_err(|e| format!("{} could not be saved: {e}", target.display()))
+    write_beside(&target, text).map_err(|e| {
+        format!(
+            "The file {} could not be saved. {}",
+            target.display(),
+            step_after(&e)
+        )
+    })
 }
 
 fn write_beside(target: &Path, text: &str) -> std::io::Result<()> {

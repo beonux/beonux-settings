@@ -30,6 +30,7 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use beonux_settings_core::people::{self, Person};
+use beonux_settings_core::troubles::{self, step_after};
 use beonux_settings_core::{computer, keys, layouts, names, passkeys, versions, vpn};
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
@@ -73,7 +74,8 @@ fn set(words: &[&str]) -> Done {
         ["keyboard", layout] => set_keyboard(layout),
         ["version", way] => {
             let way = versions::wanted(way)?;
-            run("/usr/local/bin/beonux-update", &[way], "").map_err(|said| versions::reason(&said))
+            let done = words_of("/usr/local/bin/beonux-update", &[way], "");
+            done.map_err(|said| versions::reason(&said))
         }
         _ => Err("This is not something the helper does.".to_owned()),
     }
@@ -96,9 +98,9 @@ fn set_keyboard(layout: &str) -> Done {
     run("localectl", &words, "")
 }
 
-/// Run a program, giving it `said` through a pipe.
-fn run(program: &str, words: &[&str], said: &str) -> Done {
-    let failed = |e| format!("{program} could not start: {e}.");
+/// Run a program, giving it `said` through a pipe. The error is what it complained about.
+fn words_of(program: &str, words: &[&str], said: &str) -> Done {
+    let failed = |e| troubles::after(&e);
     let mut child = Command::new(program)
         .args(words)
         .env_clear()
@@ -119,7 +121,12 @@ fn run(program: &str, words: &[&str], said: &str) -> Done {
     }
     let reason = String::from_utf8_lossy(&output.stderr);
     let reason = reason.lines().last().unwrap_or("it gave no reason");
-    Err(format!("{program}: {reason}"))
+    Err(reason.to_owned())
+}
+
+/// The same, for a program whose own words nobody has to read.
+fn run(program: &str, words: &[&str], said: &str) -> Done {
+    words_of(program, words, said).map_err(|said| troubles::told(&said))
 }
 
 fn piped() -> Result<String, String> {
@@ -204,9 +211,10 @@ fn change_keys(change: impl Fn(&str, &str, i64) -> Result<String, String>) -> Do
 /// The keys of everyone. A file that is there and cannot be read must not be written again without them.
 fn read_keys() -> Result<String, String> {
     match fs::read_to_string(keys::FILE) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(format!("The security keys could not be read: {e}."))
-        }
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!(
+            "The security keys could not be read. {}",
+            step_after(&e)
+        )),
         text => Ok(text.unwrap_or_default()),
     }
 }
@@ -215,7 +223,7 @@ fn write_keys(text: &str) -> Done {
     if text.is_empty() && !Path::new(keys::FILE).exists() {
         return Ok(());
     }
-    let failed = |e| format!("It was not saved: {e}.");
+    let failed = |e| format!("It was not saved. {}", step_after(&e));
     fs::create_dir_all("/etc/beonux").map_err(failed)?;
     write(keys::FILE, text, 0o644, Some(0)).map_err(failed)
 }
@@ -244,7 +252,7 @@ fn keep_files(name: &str) -> Done {
         "",
     )?;
     let closed = fs::set_permissions(&folder, fs::Permissions::from_mode(0o700));
-    closed.map_err(|e| format!("Their folder could not be closed: {e}."))
+    closed.map_err(|e| format!("Their folder could not be closed. {}", step_after(&e)))
 }
 
 /// Replace a file in one step. One that an earlier write left half done would stop every write after it.
@@ -280,7 +288,7 @@ fn add_vpn(name: &str) -> Done {
         .and_then(|()| write(&open, &tunnel.network(&device, name), 0o644, Some(0)));
     if let Err(e) = saved {
         let _ = remove_files(&device);
-        return Err(format!("It was not saved: {e}."));
+        return Err(format!("It was not saved. {}", step_after(&e)));
     }
     run("networkctl", &["reload"], "")
 }
@@ -297,7 +305,7 @@ fn remove_files(device: &str) -> Done {
     for file in vpn::files(device) {
         match fs::remove_file(&file) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                return Err(format!("{file} could not be removed: {e}."));
+                return Err(format!("It was not removed. {}", step_after(&e)));
             }
             _ => {}
         }
@@ -349,7 +357,7 @@ fn who_looks_up(private: bool) -> Done {
     };
     match done {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(format!("It was not changed: {e}."))
+            Err(format!("It was not changed. {}", step_after(&e)))
         }
         _ => run("systemctl", &["reload", "systemd-resolved.service"], ""),
     }
