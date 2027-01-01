@@ -19,6 +19,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# The one function that no test runs: it names the real computer, and its words would change that one.
+NOT_RUN = ("src/helper/src/main.rs", "4main")
 CODE = 0  # The kind of a region that is code. Others are gaps, or files that another file takes in.
 
 
@@ -62,6 +64,8 @@ def regions(data: dict, inside: list[str]) -> dict[tuple, int]:
     """How often each region ran, by its file and place, over all programs."""
     found: dict[tuple, int] = {}
     for function in data["functions"]:
+        if function["filenames"][0].endswith(NOT_RUN[0]) and function["name"].endswith(NOT_RUN[1]):
+            continue
         for line, column, end, end_column, count, file, _, kind, *_ in function["regions"]:
             name = function["filenames"][file]
             if kind == CODE and name.startswith(tuple(inside)) and "/tests" not in name:

@@ -116,7 +116,7 @@ bench:
 .PHONY: coverage
 coverage:
 	@python3 scripts/coverage.py
-	@python3 scripts/coverage_rust.py beonux-settings-core
+	@python3 scripts/coverage_rust.py beonux-settings-core beonux-settings-helper beonux-share-choice
 
 # Random bytes for the files of the window manager, answers of other programs, and what the part that runs as root
 # accepts. Needs cargo-fuzz and nightly Rust. `make core-check` replays what was found.

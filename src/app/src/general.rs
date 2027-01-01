@@ -14,6 +14,7 @@ use gtk::{gio, glib};
 
 use crate::across;
 use crate::backend::Backend;
+use crate::lists::also_found_by;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{act, as_administrator, change, repeat, run, state, watch};
@@ -199,10 +200,11 @@ fn choose(
     if all.is_empty() {
         return missing().upcast();
     }
+    let none = say("Not chosen");
     let mut names: Vec<_> = all.iter().map(|(_, name)| name.as_str()).collect();
     let place = all.iter().position(|(id, _)| id == now);
     if place.is_none() {
-        names.push("Not chosen");
+        names.push(&none);
     }
     let place = place.unwrap_or(all.len()) as u32;
     let (to, ids) = (backend.clone(), all.iter().map(|(id, _)| id.clone()));
@@ -215,12 +217,19 @@ fn choose(
     list(&names, place, chosen).upcast()
 }
 
-fn place(backend: &Rc<Backend>, body: &Body) {
-    let group = body.group("Place", "Where you are and the language you read");
+fn time_zone(backend: &Rc<Backend>) -> gtk::Widget {
     let zones = run("timedatectl", &["list-timezones"]).unwrap_or_default();
-    let zones = zones.lines().map(|z| (z.to_owned(), computer::zone(z)));
+    let zones = zones
+        .lines()
+        .map(|z| (z.to_owned(), say(&computer::zone(z))));
     let mut zones: Vec<_> = zones.collect();
-    zones.sort_by(|a, b| a.1.cmp(&b.1));
+    // Îles comes with I, and not after Z.
+    zones.sort_by_cached_key(|(_, name)| glib::CollationKey::from(name));
+    // A person may know a place by its English name only, and finds it by that one too.
+    let english = zones
+        .iter()
+        .map(|(id, name)| (name.clone(), computer::zone(id)));
+    let english = english.collect();
     let link = fs::canonicalize("/etc/localtime").unwrap_or_default();
     let link = link.to_string_lossy().into_owned();
     let zone = link.split_once("zoneinfo/").map_or("UTC", |(_, zone)| zone);
@@ -228,8 +237,15 @@ fn place(backend: &Rc<Backend>, body: &Body) {
         let words = ["set-timezone", id].map(str::to_owned).to_vec();
         change(to, "timedatectl", words, || ());
     });
-    body.row(&group, "Time zone", &control);
+    if let Some(list) = control.downcast_ref() {
+        also_found_by(list, english);
+    }
+    control
+}
 
+fn place(backend: &Rc<Backend>, body: &Body) {
+    let group = body.group("Place", "Where you are and the language you read");
+    body.row(&group, "Time zone", &time_zone(backend));
     let installed = run("localectl", &["list-locales"]).unwrap_or_default();
     let all = computer::languages(&installed);
     let all = all.into_iter().map(|(code, name)| (code, name.to_owned()));
@@ -263,10 +279,11 @@ fn opener(backend: &Rc<Backend>, kinds: &'static [&'static str]) -> gtk::Widget 
         return words_label("No app is installed").upcast();
     }
     let names: Vec<_> = apps.iter().map(|app| app.display_name()).collect();
+    let none = say("Not chosen");
     let mut names: Vec<_> = names.iter().map(|name| name.as_str()).collect();
     let place = in_use(&apps, kinds[0]);
     if place.is_none() {
-        names.push("Not chosen");
+        names.push(&none);
     }
     let place = place.unwrap_or(apps.len()) as u32;
     let to = backend.clone();

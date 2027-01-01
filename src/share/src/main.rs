@@ -44,11 +44,14 @@ fn ask() -> std::io::Result<bool> {
         &note.as_deref().and_then(recent).unwrap_or_default(),
     );
     let desktop = [told("\"Windows\""), told("\"Workspaces\"")];
-    let mut launcher = launcher().spawn()?;
-    if let Some(mut pipe) = launcher.stdin.take() {
-        pipe.write_all(shown(&choices, &desktop, again).as_bytes())?;
-    }
-    let place = String::from_utf8_lossy(&launcher.wait_with_output()?.stdout)
+    let rows = shown(&choices, &desktop, again);
+    let answer = launcher().spawn().and_then(|mut launcher| {
+        // One that does not read closes the pipe, and chooses nothing.
+        let pipe = launcher.stdin.take();
+        let _ = pipe.map(|mut pipe| pipe.write_all(rows.as_bytes()));
+        launcher.wait_with_output()
+    });
+    let place = String::from_utf8_lossy(&answer?.stdout)
         .trim()
         .parse::<usize>();
     let chosen = place.ok().and_then(|place| choices.get(place));
@@ -103,12 +106,8 @@ fn shown(choices: &[&str], [windows, spaces]: &[Value; 2], again: bool) -> Strin
 
 /// What was chosen, if that was a moment ago.
 fn recent(note: &Path) -> Option<String> {
-    let age = std::fs::metadata(note)
-        .ok()?
-        .modified()
-        .ok()?
-        .elapsed()
-        .ok()?;
+    let written = std::fs::metadata(note).and_then(|about| about.modified());
+    let age = written.ok()?.elapsed().ok()?;
     std::fs::read_to_string(note).ok().filter(|_| age < MOMENT)
 }
 

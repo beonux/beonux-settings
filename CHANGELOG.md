@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The time zones are in French too, such as Londres, Europe. They were in English. A search finds a place by both names.
+- Removing a person takes what belongs to the account with it, also when something is in the way of a file.
+- **Private lookups** say why when they cannot be switched on. Without one folder of the system they seemed to be on, and were not.
+- The part that runs as root, and the question before a screen is shared, have a test for every step. Another one presses every control of every page, in a narrow and in a wide window.
 - When something does not work, System Settings says what happened and the one thing to do next. The words of a program go to the journal; they stood in the window, and in English only.
 - System Settings opens also when it is started at the very moment when its last window closes. It ended without a word.
 - A button takes two lines when its words have no room in one, and large letters bring the layout for small windows sooner.

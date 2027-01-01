@@ -21,6 +21,8 @@ mod card;
 mod connections;
 mod displays;
 mod general;
+#[cfg(test)]
+mod hits;
 mod input;
 mod inventory;
 mod keys;

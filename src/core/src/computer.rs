@@ -82,13 +82,11 @@ pub fn host_name(text: &str) -> Result<String, String> {
     Ok(name.to_owned())
 }
 
-/// `Europe/London` as people read it: "London, Europe".
+/// `Europe/London` as people read it: "London, Europe". The smallest place comes first.
 pub fn zone(name: &str) -> String {
     let name = name.replace('_', " ");
-    match name.split_once('/') {
-        Some((area, place)) => format!("{}, {area}", place.replace('/', ", ")),
-        None => name,
-    }
+    let parts: Vec<_> = name.rsplit('/').collect();
+    parts.join(", ")
 }
 
 /// The languages this system can show, each with its code. Others would need a file that is not there.
@@ -216,12 +214,16 @@ mod tests {
         assert_eq!(zone("Europe/London"), "London, Europe");
         assert_eq!(
             zone("America/Argentina/Buenos_Aires"),
-            "Argentina, Buenos Aires, America"
+            "Buenos Aires, Argentina, America"
         );
         assert_eq!(zone("UTC"), "UTC");
         let french = Language::new("fr_FR.UTF-8");
         assert_eq!(french.say(&zone("Europe/London")), "Londres, Europe");
         assert_eq!(french.say(&zone("Asia/Tokyo")), "Tokyo, Asie");
+        assert_eq!(
+            french.say(&zone("America/Argentina/Buenos_Aires")),
+            "Buenos Aires, Argentine, Amérique"
+        );
         let installed = "C.UTF-8\nen_GB.UTF-8\nfr_FR.utf8\nxx_XX.UTF-8\nde_DE\n";
         let codes: Vec<_> = languages(installed)
             .into_iter()

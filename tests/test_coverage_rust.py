@@ -58,6 +58,17 @@ class TestRustCoverage(unittest.TestCase):
         self.assertEqual(self.said(function(ran(1, 5)), *others)[0], True)
         self.assertEqual(self.said(*others)[0], False)
 
+    def test_only_the_start_of_the_helper_may_stay_without_a_test(self) -> None:
+        """It names the real computer. Any other function of that file, and any other start, counts."""
+        helper = f"{HERE}{tool.NOT_RUN[0]}"
+        start = function(ran(0, 7), file=helper) | {"name": "_RNvCs1_6helper4main"}
+        other = function(ran(0, 8), file=helper) | {"name": "_RNvCs1_6helper3run"}
+        self.assertTrue(self.said(function(ran(1, 5)), start)[0])
+        good, text = self.said(function(ran(1, 5)), start, other)
+        self.assertFalse(good)
+        self.assertIn("main.rs:8:1", text)
+        self.assertNotIn("main.rs:7:1", text)
+
     def test_every_program_that_was_tested_is_measured(self) -> None:
         """The words that cargo, rustc and llvm-cov get, from the first to the last."""
         asked = []

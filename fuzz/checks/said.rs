@@ -1,8 +1,8 @@
 //! What other programs, printers on the network and files of the system say.
 
 use beonux_settings_core::{
-    agents, apps, attributions, battery, computer, input, layouts, people, printers, share, shell,
-    versions,
+    agents, apps, attributions, battery, computer, input, keys, layouts, more, network, people,
+    printers, share, shell, troubles, versions,
 };
 
 /// Whatever the bytes are, there is something to show or nothing.
@@ -11,12 +11,29 @@ pub fn check(bytes: &[u8]) {
     let (one, other) = text.split_once('\0').unwrap_or((&text, &text));
     system(one, other);
     printer(one, other);
+    trouble(one, other);
     let layouts = layouts::read(one);
     let _ = layouts::renamed(layouts.clone(), bytes);
     let _ = layouts::at_sign_in(other, &layouts);
     let _ = layouts::names_file(one);
     let mut keyboard = input::Input::default().keyboard;
     keyboard.system(one);
+}
+
+/// Why something did not work. Whatever a program said, the person reads our words and not those.
+fn trouble(one: &str, other: &str) {
+    assert!(troubles::told(one).ends_with(troubles::step(one)));
+    let _ = (network::reason(one), network::could_be_password(one));
+    let _ = (
+        more::states(one, other, one),
+        keys::removed(one, "ada", other),
+    );
+    if let Some(file) = attributions::inside(one) {
+        assert!(!file.components().any(|part| part.as_os_str() == ".."));
+    }
+    if let Ok(key) = keys::made(one) {
+        assert!(!key.contains(['\n', ':', ' ']), "{key:?}");
+    }
 }
 
 /// Files of the system, and answers of its commands.

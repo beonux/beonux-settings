@@ -3,6 +3,7 @@
 import os
 import re
 import unittest
+import zoneinfo
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +22,7 @@ NOT_FOR_PEOPLE = re.compile(
 )
 
 # The program puts these together from two texts.
-AREAS = ("Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic", "Australia", "Europe", "Indian", "Pacific")
+AREAS = ("Africa", "America", "Antarctica", "Arctic", "Argentina", "Asia", "Atlantic", "Australia", "Europe", "Indian", "North Dakota", "Pacific")
 COMPOSED = {
     "{} TB": "TB",
     "{} MB": "MB",
@@ -74,9 +75,16 @@ OF_THE_UPDATE = {
 }
 
 
+def places():
+    """The places of the time zones, which the table has under a heading of their own."""
+    _, _, rest = TABLE.read_text(encoding="utf-8").partition("# The places of the time zones")
+    return {line.split(" = ", 1)[0] for line in rest.split("\n\n", 1)[0].splitlines()[1:]}
+
+
 def texts(path):
     """The texts between quotes in a Rust file, without its tests and comments, and with {} for each gap."""
-    source = path.read_text(encoding="utf-8").split("#[cfg(test)]", maxsplit=1)[0]
+    # A module of tests in this file, and not one that is in another file.
+    source = re.split(r"#\[cfg\(test\)\]\n(?:pub )?mod \w+ \{", path.read_text(encoding="utf-8"), maxsplit=1)[0]
     source = re.sub(r"^\s*//.*$", "", source, flags=re.MULTILINE).replace("'\"'", "' '")
     source = re.sub(r'\.get\("\w+"\)', "", source)  # the name of a field in an answer
     for found in re.finditer(r'"((?:[^"\\]|\\.)*)"', source, re.DOTALL):
@@ -87,7 +95,7 @@ def texts(path):
 def sources():
     """The files that hold texts. The readers and writers of files speak to programs."""
     files = [*(ROOT / "src/app/src").rglob("*.rs"), *(ROOT / "src/core/src").rglob("*.rs"), *(ROOT / "src/share/src").glob("*.rs"), *(ROOT / "src/helper/src").glob("*.rs")]
-    return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs"})
+    return sorted(file for file in files if file.name not in {"entries.rs", "kdl.rs", "json.rs", "texts.rs", "style.rs", "tests.rs", "hits.rs"})
 
 
 def titles():
@@ -131,10 +139,18 @@ class TextTests(unittest.TestCase):
         said = "\n".join([*(text for file in files for text in texts(file)), *titles()])
         gone = [
             english
-            for english in table().keys() - OF_THE_GUARD - OF_THE_UPDATE
+            for english in table().keys() - OF_THE_GUARD - OF_THE_UPDATE - places()
             if COMPOSED.get(english, english) not in said and not re.search(re.escape(english).replace(r"\{\}", ".+"), said)
         ]
         self.assertEqual(gone, [])
+
+    def test_a_place_with_a_french_name_is_a_time_zone(self):
+        """A name with a mistake would never be found."""
+        zones = {zone.replace("_", " ").rsplit("/", 1)[-1] for zone in zoneinfo.available_timezones()}
+        if not zones:
+            self.skipTest("this computer has no list of time zones")
+        self.assertGreater(len(places()), 90)
+        self.assertEqual(sorted(places() - zones), [])
 
     def test_what_other_programs_answer_has_a_french_one(self):
         """Their sentences are not in this source, so nothing else would miss them."""

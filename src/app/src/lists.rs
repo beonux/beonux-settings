@@ -1,5 +1,7 @@
 //! Lists that open, and the field to search in the long ones.
 
+use std::collections::HashMap;
+
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -19,16 +21,27 @@ pub fn list(names: &[&str], chosen: u32, changed: impl Fn(usize) + 'static) -> g
     list
 }
 
+/// Names in this list that are found by another one too: what is shown, and the other name.
+pub fn also_found_by(list: &gtk::DropDown, others: HashMap<String, String>) {
+    let none: [gtk::Expression; 0] = [];
+    let text = glib::closure!(move |name: gtk::StringObject| {
+        let name = name.string();
+        match others.get(name.as_str()) {
+            Some(other) => format!("{} {other}", found_by(&name)),
+            None => found_by(&name),
+        }
+    });
+    list.set_expression(Some(gtk::ClosureExpression::new::<String>(none, text)));
+    // GTK would show what is searched, which is the name twice.
+    with_rows(list);
+}
+
 /// A field above the choices. It finds them without their accents too, for
 /// nobody can type a ç on an English keyboard, and Enter takes the hit.
 pub fn with_search(list: &gtk::DropDown) {
-    let none: [gtk::Expression; 0] = [];
-    let text = glib::closure!(|name: gtk::StringObject| found_by(&name.string()));
-    list.set_expression(Some(gtk::ClosureExpression::new::<String>(none, text)));
+    also_found_by(list, HashMap::new());
     list.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
     list.set_enable_search(true);
-    // GTK would show what is searched, which is the name twice.
-    with_rows(list);
     let Some(panel) = within::<gtk::Popover>(list.upcast_ref()) else {
         return;
     };
@@ -191,8 +204,23 @@ fn within<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::found_by;
+pub mod tests {
+    use super::*;
+
+    /// Called from the one test that has the screen.
+    pub fn a_place_is_found_by_both_names() {
+        let list = list(&["Londres, Europe"; 13], 0, |_| ());
+        let words = || {
+            let text = list.expression().unwrap();
+            let one = list.selected_item();
+            let words = text.evaluate_as::<String, _>(one.as_ref());
+            words.unwrap()
+        };
+        assert!(!words().contains("London"));
+        let other = ("Londres, Europe".to_owned(), "London, Europe".to_owned());
+        also_found_by(&list, HashMap::from([other]));
+        assert!(words().contains("Londres") && words().contains("London"));
+    }
 
     #[test]
     fn a_name_is_found_with_and_without_its_accents() {
