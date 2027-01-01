@@ -42,19 +42,18 @@ fn now() -> Vec<Key> {
 }
 
 fn show(group: &Group, rows: &Rows, all: &[Key]) {
-    let mut lines: Vec<_> = (1..)
-        .zip(all)
-        .map(|(number, key)| line(group, number, key))
-        .collect();
-    lines.push(if group.waits.get() {
+    // It stays first, so that a new key never puts its Remove under the finger that has pressed Add.
+    let first = if group.waits.get() {
         let about = "Plug it in, and touch it when it blinks";
         Line::new(say("Waiting for your key…"), about)
     } else {
         let to = group.clone();
         let about = "Your password always works too, so a lost key locks nobody out";
         Line::new(say("Security key"), about).button("Add", move || add(&to, None))
-    });
-    rows.show(lines, "");
+    };
+    let keys = (1..).zip(all);
+    let keys = keys.map(|(number, key)| line(group, number, key));
+    rows.show(std::iter::once(first).chain(keys).collect(), "");
 }
 
 fn line(group: &Group, number: usize, key: &Key) -> Line {

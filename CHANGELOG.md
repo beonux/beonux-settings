@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- With large letters in a small window, the value of a slider goes below it. The page was wider than the window with some fonts.
+- Removing an app takes the parts along that it shared with others, when no other app needs them. They stayed, and could be more than 1 GB.
+- "Add" stands above the security keys, so that "Remove" of a new one never comes under the finger.
 - "Text size" changes the letters of System Settings too, and every page fits a quarter of a small screen with the largest ones. It changed nothing here.
 - Test the window on Wayland too, on both kinds of processor, and no longer on X11 alone.
 - Programs that System Settings starts ask the desktop again for its look and its dialogs, also when it did not answer before.

@@ -81,6 +81,5 @@ fn stop(backend: &Rc<Backend>, rows: &Rows, program: Program) {
 }
 
 fn remove(backend: &Rc<Backend>, rows: &Rows, program: Program) {
-    let (name, words) = program.remove();
-    then_look(backend, rows, name, words);
+    then_look(backend, rows, "sh", program.remove());
 }

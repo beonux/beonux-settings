@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
-use beonux_settings_core::more::FETCH;
+use beonux_settings_core::more::{FETCH, TAKE_APP_AWAY};
 
 /// "beonux\n"
 const SUM: &str = "b550a3b0ecb6d2134b4842a470aa8ee4361fb9c26c8e359851bf8401a4e62406";
@@ -68,4 +68,36 @@ fn another_file_is_never_installed() {
 fn a_file_that_does_not_arrive_leaves_nothing() {
     let half = "echo beo >\"$8\"; exit 18";
     assert_eq!(fetch("half", half, SUM), (false, String::new(), 0));
+}
+
+/// Take an app away with stand-ins, where a job runs or not and Flatpak refuses one of its words or none. Did it end
+/// well, and what was Flatpak asked?
+fn take_away(name: &str, is_busy: bool, refused: &str) -> (bool, String) {
+    let home = std::env::temp_dir().join(format!("beonux-away-{name}-{}", std::process::id()));
+    fs::create_dir_all(&home).unwrap();
+    let job = if is_busy { "exit 0" } else { "exit 3" };
+    program(&home, "systemctl", job);
+    let flatpak = format!("echo \"$*\" >>\"$HOME/said\"; [ \"$2\" != \"{refused}\" ]");
+    program(&home, "flatpak", &flatpak);
+    let path = format!("{}:{}", home.display(), std::env::var("PATH").unwrap());
+    let done = Command::new("sh")
+        .args(["-c", TAKE_APP_AWAY, "sh", "org.example.App"])
+        .env("HOME", &home)
+        .env("PATH", path)
+        .output()
+        .unwrap();
+    let said = fs::read_to_string(home.join("said")).unwrap();
+    fs::remove_dir_all(&home).unwrap();
+    (done.status.success(), said)
+}
+
+#[test]
+fn an_app_takes_the_parts_along_that_nothing_else_needs() {
+    let app = "uninstall --noninteractive -y org.example.App\n";
+    let all = format!("{app}uninstall --unused --noninteractive -y\n");
+    assert_eq!(take_away("quiet", false, "none"), (true, all.clone()));
+    assert_eq!(take_away("busy", true, "none"), (true, app.to_owned()));
+    assert_eq!(take_away("kept", false, "--unused"), (true, all));
+    let refused = take_away("refused", false, "--noninteractive");
+    assert_eq!(refused, (false, app.to_owned()));
 }

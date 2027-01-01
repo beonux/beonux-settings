@@ -154,6 +154,12 @@ curl --fail --silent --show-error --location --proto =https --output "$file" "$1
 echo "$2  $file" | sha256sum --check --quiet -
 flatpak install --user --noninteractive -y "$file""#;
 
+/// Take an app away, and then the parts that it shared with others, if no other app needs them: they can be more
+/// than 1 GB. While another app is on its way its parts are there before it, and would look unused. They stay until
+/// the next time then, and also when Flatpak refuses: the app itself is gone.
+pub const TAKE_APP_AWAY: &str = r#"flatpak uninstall --noninteractive -y "$1" || exit
+systemctl --user --quiet is-active "beonux-more-*" || flatpak uninstall --unused --noninteractive -y || true"#;
+
 /// `unuse` alone leaves the program on the disk, and its command with an error of mise.
 const TAKE_AWAY: &str = r#"mise unuse --global "$1" && mise uninstall --all --yes "$1""#;
 
@@ -198,15 +204,13 @@ impl Program {
         all
     }
 
-    /// The program and its words that take it away again.
-    pub fn remove(&self) -> (&'static str, Vec<String>) {
-        match self.source {
-            Source::Command(name) => ("sh", words(&["-c", TAKE_AWAY, "sh", name])),
-            Source::Store(id) | Source::File(id, _, _) => (
-                "flatpak",
-                words(&["uninstall", "--noninteractive", "-y", id]),
-            ),
-        }
+    /// The words for `sh` that take it away again.
+    pub fn remove(&self) -> Vec<String> {
+        let job = match self.source {
+            Source::Command(_) => TAKE_AWAY,
+            Source::Store(_) | Source::File(..) => TAKE_APP_AWAY,
+        };
+        words(&["-c", job, "sh", self.id()])
     }
 }
 
@@ -261,8 +265,7 @@ mod tests {
             let words = program.install("x86_64");
             assert_eq!(words[3], program.job());
             assert!(words.iter().any(|w| w.contains(program.id())) || words[4] == "sh");
-            let (_, words) = program.remove();
-            assert_eq!(words.last().unwrap(), program.id());
+            assert_eq!(program.remove().last().unwrap(), program.id());
             assert!(program.megabytes > 0);
         }
     }
@@ -272,7 +275,7 @@ mod tests {
         let (_, zed) = find("Zed");
         assert!(zed.install("x86_64").contains(&"--system".to_owned()));
         let (_, zellij) = find("Zellij");
-        assert!(zellij.remove().1[1].contains("mise uninstall --all"));
+        assert!(zellij.remove()[1].contains("mise uninstall --all"));
     }
 
     #[test]
