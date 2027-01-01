@@ -54,8 +54,9 @@ pub fn with_search(list: &gtk::DropDown) {
     // GTK shows all rows again at Escape, and left the word in the field.
     field.connect_stop_search(|field| field.set_text(""));
     let first = hits.clone();
-    field.connect_search_changed(move |_| {
-        let first = first.model();
+    field.connect_search_changed(move |field| {
+        // GTK empties the field when a row is taken, and reads the mark of that row afterwards.
+        let first = first.model().filter(|_| !field.text().is_empty());
         // The marked row is the first one. GTK marks what was first for fewer letters.
         if let Some(first) = first.filter(|rows| rows.n_items() > 0) {
             first.select_item(0, true);
@@ -206,6 +207,28 @@ fn within<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+
+    /// Called from the one test that has the screen.
+    pub fn a_hit_that_is_pressed_is_the_one_taken() {
+        let names = ["Albanian", "Danish", "English", "French", "French (Canada)"];
+        let names = [&names[..], &["Other"; 9][..]].concat();
+        let list = list(&names, 2, |_| ());
+        let window = gtk::Window::builder().child(&list).build();
+        window.present();
+        let panel = within::<gtk::Popover>(list.upcast_ref()).unwrap();
+        let field = within::<gtk::SearchEntry>(panel.upcast_ref()).unwrap();
+        let hits = within::<gtk::ListView>(panel.upcast_ref()).unwrap();
+        panel.popup();
+        field.set_text("french");
+        let found = || hits.model().unwrap().n_items() == 2;
+        while !found() {
+            glib::MainContext::default().iteration(true);
+        }
+        hits.model().unwrap().select_item(1, true);
+        hits.emit_by_name::<()>("activate", &[&1_u32]);
+        assert_eq!(names[list.selected() as usize], "French (Canada)");
+        window.destroy();
+    }
 
     /// Called from the one test that has the screen.
     pub fn a_place_is_found_by_both_names() {

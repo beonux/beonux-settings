@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A choice that is pressed after a search is the one that counts. In a long list, such as keyboards or time zones, the first one of all was taken.
 - Two displays of one model are told apart where a place beside one of them is offered: "Left of QEMU Monitor (Virtual-2)".
 - A download that a power cut ended no longer stays on the disk, and neither does the archive of a program for the terminal.
 - The time zones are in French too, such as Londres, Europe. They were in English. A search finds a place by both names.
