@@ -18,7 +18,7 @@ use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{act, as_administrator, change, repeat, run, state, watch};
 use crate::shell;
-use crate::widgets::{list, missing, plain, words_label, Body};
+use crate::widgets::{beside, list, missing, plain, words_label, Body};
 
 /// The settings for apps, each with a kind of file or link the app opens.
 const OPENS: [(&str, &[&str]); 6] = [
@@ -121,7 +121,7 @@ fn rename(backend: &Rc<Backend>, label: &gtk::Label) {
 
 fn updates(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Updates", "Beonux looks for them by itself");
-    let said = gtk::Label::builder().xalign(1.0).build();
+    let said = beside();
     let button = plain("Look now");
     let both = across::flow(13);
     both.append(&said);
@@ -164,13 +164,7 @@ fn version(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
         body.row(group, "Your version", &missing());
         return;
     };
-    // A text that may wrap takes the least width it can, unless it is told how much it needs.
-    let said = gtk::Label::builder()
-        .xalign(1.0)
-        .wrap(true)
-        .width_chars(21)
-        .max_width_chars(34)
-        .build();
+    let said = beside();
     let button = plain("");
     let both = across::flow(13);
     both.append(&said);

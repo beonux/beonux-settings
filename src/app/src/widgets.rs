@@ -317,7 +317,22 @@ pub fn pair(first: &gtk::Button, second: &gtk::Button) -> gtk::Box {
 
 /// A label with a text of the program.
 pub fn words_label(text: &str) -> gtk::Label {
-    gtk::Label::new(Some(&say(text)))
+    gtk::Label::builder()
+        .label(say(text))
+        .wrap(true)
+        .xalign(1.0)
+        .build()
+}
+
+/// What stands beside a button that goes below it. A text that may wrap takes
+/// the least width it can there, unless it is told how much it needs.
+pub fn beside() -> gtk::Label {
+    gtk::Label::builder()
+        .xalign(1.0)
+        .wrap(true)
+        .width_chars(18)
+        .max_width_chars(34)
+        .build()
 }
 
 /// A list of texts of the program. The names of apps, places and devices stay as they are.
