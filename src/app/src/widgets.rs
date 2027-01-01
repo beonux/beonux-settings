@@ -296,8 +296,15 @@ pub fn weight(word: &str, usual: &'static str) -> &'static str {
 
 /// A button that is not the main one.
 pub fn plain(word: &str) -> gtk::Button {
+    button(word, "plain")
+}
+
+/// A button of this kind. Where its words have no room in one line, they take two.
+pub fn button(word: &str, class: &str) -> gtk::Button {
     let button = gtk::Button::builder().label(say(word));
-    button.css_classes(["plain"]).build()
+    let button = button.css_classes([class]).build();
+    beonux_look::button::wrap(&button);
+    button
 }
 
 /// Two buttons side by side.

@@ -319,6 +319,8 @@ impl Window {
 
     /// Divide the width, or let the list and the page take turns.
     fn fit(self: &Rc<Self>, width: i32) {
+        // Large letters need more of it.
+        let width = beonux_look::style::room(width);
         self.make_small(width < SMALL);
         let narrow = width < NARROW;
         if !narrow {

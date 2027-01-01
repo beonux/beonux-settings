@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 
 use crate::across;
-use crate::widgets::{two_lines, weight, Body};
+use crate::widgets::{button, two_lines, weight, Body};
 
 /// What a button does.
 pub type Press = Rc<dyn Fn()>;
@@ -192,12 +192,9 @@ fn row(line: &Line) -> (gtk::ListBoxRow, Vec<gtk::Widget>) {
     across.append(&two_lines(&line.name, &say(&line.about), "name"));
     for (word, press) in &line.buttons {
         let name = format!("{} {}", say(word), line.name);
-        let button = gtk::Button::builder()
-            .label(say(word))
-            .name(&name)
-            .valign(gtk::Align::Center)
-            .css_classes([weight(word, "plain")])
-            .build();
+        let button = button(word, weight(word, "plain"));
+        button.set_widget_name(&name);
+        button.set_valign(gtk::Align::Center);
         button.update_property(&[gtk::accessible::Property::Label(&name)]);
         let press = press.clone();
         button.connect_clicked(move |_| press());
@@ -228,6 +225,11 @@ pub mod tests {
         all.iter().map(line).collect()
     }
 
+    /// The name of a button, in the language of the test.
+    fn named(word: &str, line: &str) -> String {
+        format!("{} {line}", say(word))
+    }
+
     /// What has the keyboard: a button by its name, or a row by its place.
     fn used(window: &gtk::Window) -> String {
         let focus = gtk::prelude::GtkWindowExt::focus(window).expect("the keyboard is somewhere");
@@ -250,12 +252,12 @@ pub mod tests {
             glib::MainContext::default().iteration(true);
         }
         window.child_focus(DirectionType::TabForward);
-        while used(&window) != "Install Two" {
+        while used(&window) != named("Install", "Two") {
             window.child_focus(DirectionType::TabForward);
         }
         // Another line changed, so the same button keeps the keyboard.
         rows.show(lines(&[("One", "Remove"), ("Two", "Install")]), "");
-        assert_eq!(used(&window), "Install Two");
+        assert_eq!(used(&window), named("Install", "Two"));
         // The button has another word now, so the keyboard waits on its row, wherever that is.
         rows.show(
             lines(&[("New", "Install"), ("One", "Remove"), ("Two", "Stop")]),
@@ -265,7 +267,7 @@ pub mod tests {
         rows.show(lines(&[("One", "Remove"), ("Two", "Remove")]), "");
         assert_eq!(used(&window), "row 1");
         window.child_focus(DirectionType::TabForward);
-        assert_eq!(used(&window), "Remove Two");
+        assert_eq!(used(&window), named("Remove", "Two"));
         // The line is gone.
         rows.show(lines(&[("One", "Remove")]), "");
         assert_eq!(used(&window), "row 0");

@@ -129,6 +129,9 @@ mod tests {
         crate::rows::tests::return_never_presses_a_button_that_nobody_chose();
         crate::across::tests::a_control_goes_below_its_words_when_both_do_not_fit();
         crate::pages::tests::every_page_fits_a_quarter_of_a_small_screen();
-        crate::tools::tests::a_choice_is_kept_and_what_is_kept_is_shown();
+        // It reads the sentences of the page, which it knows in English.
+        if beonux_settings_core::texts::say("Cancel") == "Cancel" {
+            crate::tools::tests::a_choice_is_kept_and_what_is_kept_is_shown();
+        }
     }
 }

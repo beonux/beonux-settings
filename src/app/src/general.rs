@@ -61,10 +61,7 @@ fn about(backend: &Rc<Backend>, body: &Body) {
     // A name can have 63 letters without a space.
     let label = gtk::Label::builder().label(&name).wrap(true);
     let label = label.wrap_mode(gtk::pango::WrapMode::WordChar).build();
-    let edit = gtk::Button::builder()
-        .label(say("Change"))
-        .css_classes(["plain"])
-        .build();
+    let edit = plain("Change");
     let both = across::flow(13);
     both.append(&label);
     both.append(&edit);
@@ -124,7 +121,7 @@ fn rename(backend: &Rc<Backend>, label: &gtk::Label) {
 fn updates(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Updates", "Beonux looks for them by itself");
     let said = gtk::Label::builder().xalign(1.0).build();
-    let button = gtk::Button::builder().css_classes(["plain"]).build();
+    let button = plain("Look now");
     let both = across::flow(13);
     both.append(&said);
     both.append(&button);
@@ -308,10 +305,7 @@ fn opened() -> Vec<(PathBuf, String)> {
 
 fn sign_in(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Open at sign-in", "Apps that start with the desktop");
-    let add = gtk::Button::builder()
-        .label(say("Add"))
-        .css_classes(["plain"])
-        .build();
+    let add = plain("Add");
     body.row(&group, "Add an app", &add);
     let rows = Rows::new(body, "", "");
     show_opened(backend, &rows);

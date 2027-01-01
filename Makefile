@@ -57,6 +57,8 @@ app-check: core-check
 # The same tests of the app in the way of Beonux, which has Wayland and no X11. Needs mutter.
 app-wayland:
 	@scripts/hidden_screen.sh cargo test --locked -p beonux-system-settings
+	@# French words are longer, and every page has to hold them as well.
+	@LC_ALL=fr_FR.UTF-8 scripts/hidden_screen.sh cargo test --locked -p beonux-system-settings --bins tab_goes
 .PHONY: app-wayland
 
 # The app holds the place of its helper, so `make install` builds again when it was built for another prefix.

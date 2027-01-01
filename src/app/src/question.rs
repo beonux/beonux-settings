@@ -8,7 +8,7 @@ use gtk::{gdk, glib};
 
 use crate::across;
 use crate::rows::rest_on;
-use crate::widgets::weight;
+use crate::widgets::{button, weight};
 
 /// Something to fill in.
 pub enum Field {
@@ -119,10 +119,6 @@ pub const ALLOWS: &str = "Let them";
 /// The two buttons at the foot of a card, side by side. The main one comes last: the one that goes on, unless it takes
 /// something away or gives a right.
 pub fn buttons(back: &str, go: &str) -> (gtk::Box, gtk::Button, gtk::Button) {
-    let button = |label: &str, class: &str| {
-        let button = gtk::Button::builder().label(say(label));
-        button.css_classes([class]).build()
-    };
     let is_wary = go == ALLOWS;
     let (no, yes) = if is_wary {
         ("main", "plain")

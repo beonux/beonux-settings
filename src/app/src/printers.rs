@@ -16,7 +16,7 @@ use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{beside, repeat};
-use crate::widgets::{words_label, Body};
+use crate::widgets::{plain, words_label, Body};
 
 /// The service of the image that listens for printers. It runs only while this page is open.
 const FINDER: &str = "beonux-find-printers.service";
@@ -114,10 +114,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
         "Printers on your network and on a USB cable",
     );
     let group = body.group("More ways", "When there is no printer in the list");
-    let add = gtk::Button::builder()
-        .label(texts::say("Add"))
-        .css_classes(["plain"])
-        .build();
+    let add = plain("Add");
     body.row(&group, "Add by address", &add);
     let pdf = words_label("Ready");
     body.row(&group, "Save as PDF", &pdf);

@@ -15,7 +15,7 @@ use crate::backend::Backend;
 use crate::question::{ask, Field, Question};
 use crate::rows::{Line, Rows};
 use crate::service::{act, state, watch};
-use crate::widgets::{missing, switch, Body};
+use crate::widgets::{missing, plain, switch, Body};
 
 const NETWORK: &str = "network.getState";
 const BLUETOOTH: &str = "bluetooth.getState";
@@ -90,10 +90,7 @@ pub fn wifi(backend: &Rc<Backend>, body: &Body) {
     });
     let group = body.group("Wi-Fi", "Your connection without a cable");
     body.row(&group, "Use Wi-Fi", &power.control);
-    let hidden = gtk::Button::builder()
-        .label(say("Join"))
-        .css_classes(["plain"])
-        .build();
+    let hidden = plain("Join");
     body.row(&group, "Join a hidden network", &hidden);
     let page = Rc::new(Wifi {
         backend: backend.clone(),
