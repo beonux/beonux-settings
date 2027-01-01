@@ -1493,6 +1493,7 @@ The search for an update did not work. Nothing was changed. Try again later. = L
 No update was found. Nothing was changed. = Aucune mise à jour trouvée. Rien n’a été modifié.
 The version you use now is not kept yet, so there would be no way back. Keep it first. Nothing was changed. = La version actuelle n’est pas encore gardée : aucun retour ne serait possible. Gardez-la d’abord. Rien n’a été modifié.
 The way back to this version could not be made sure. The update was not installed. = Le retour à cette version n’a pas pu être assuré. La mise à jour n’a pas été installée.
+The signature of this update is not right. The update was not installed. = La signature de cette mise à jour n’est pas valable. La mise à jour n’a pas été installée.
 The second signature of this update is not right. The update was not installed. = La seconde signature de cette mise à jour n’est pas valable. La mise à jour n’a pas été installée.
 The signatures of this update could not be fetched. The update was not installed. Try again later. = Les signatures de cette mise à jour n’ont pas pu être téléchargées. La mise à jour n’a pas été installée. Réessayez plus tard.
 It is not known which version this computer started. Nothing was changed. = La version démarrée est inconnue. Rien n’a été modifié.

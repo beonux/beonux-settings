@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- An update whose first signature is wrong is named as such, in French too.
 - Two changes of the whole computer at the same time wait for each other.
 - The password is asked for each time that a person is added or removed, or the version changes.
 - A choice that is pressed after a search is the one that counts. In a long list, such as keyboards or time zones, the first one of all was taken.

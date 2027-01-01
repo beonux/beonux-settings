@@ -61,6 +61,7 @@ OF_THE_UPDATE = {
     "It is not known which version this computer started. Nothing was changed.",
     "No update was found. Nothing was changed.",
     "The search for an update did not work. Nothing was changed. Try again later.",
+    "The signature of this update is not right. The update was not installed.",
     "The second signature of this update is not right. The update was not installed.",
     "The signatures of this update could not be fetched. The update was not installed. Try again later.",
     "The start file of this version is missing, so it cannot be kept.",
