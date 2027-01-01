@@ -1,5 +1,7 @@
 //! What the helper does, on a computer that is a folder with stand-ins for its programs.
 
+mod alone;
+
 use super::*;
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
@@ -32,17 +34,19 @@ impl Computer {
     fn new(name: &str) -> Self {
         let root = std::env::temp_dir().join(format!("bx-helper-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        for folder in ["bin", "etc", "home/bob", "usr/local/bin"] {
+        for folder in ["bin", "etc", "home/bob", "usr/local/bin", "run"] {
             fs::create_dir_all(root.join(folder)).unwrap();
         }
         for name in PROGRAMS.iter().chain(&["timeout"]) {
             symlink(STAND_IN, root.join("bin").join(name)).unwrap();
         }
+        symlink("/usr/bin/flock", root.join("bin/flock")).unwrap();
         let own = fs::metadata(&root).unwrap();
         let host = Host {
             programs: root.join("bin").to_str().unwrap().to_owned(),
             owner: (own.uid(), own.gid()),
             asked: Some("1000".to_owned()),
+            patience: 5,
             sent: RefCell::new(Box::new(std::io::empty())),
             root,
         };

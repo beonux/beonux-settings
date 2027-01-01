@@ -12,6 +12,7 @@ pub fn add_vpn(host: &Host, name: &str) -> Done {
     let tunnel = vpn::read(&host.piped()?)?;
     let device = vpn::device(name)?;
     let [secret, open] = vpn::files(&device);
+    let _alone = host.alone()?;
     if host.at(&open).exists() {
         return Err("There is a VPN with this name already.".to_owned());
     }
@@ -56,6 +57,7 @@ fn known(host: &Host, device: &str) -> Done {
 
 /// Take a VPN away.
 pub fn remove_vpn(host: &Host, device: &str) -> Done {
+    let _alone = host.alone()?;
     known(host, device)?;
     remove_files(host, device)?;
     host.run("networkctl", &["reload"], "")?;

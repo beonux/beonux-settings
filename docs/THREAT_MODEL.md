@@ -31,11 +31,12 @@ Root: the account that may do everything.
 
 | What could happen | What stands against it | Where that is tested |
 | :--- | :--- | :--- |
-| Another program of the same person starts the helper | polkit asks for the password of an administrator. Two answers differ: for a security key of their own a person gives their own password, and a known VPN may be switched on and off without one | [the policy](../usr/share/polkit-1/actions/org.beonux.settings.policy), `proofs/BeonuxSettingsProofs/Permission.lean`, `tests/test_settings.py` |
+| Another program of the same person starts the helper | polkit asks for the password of an administrator. For the people and for the version it asks each time, and keeps no answer. Two answers differ: for a security key of their own a person gives their own password, and a known VPN may be switched on and off without one | [the policy](../usr/share/polkit-1/actions/org.beonux.settings.policy), `proofs/BeonuxSettingsProofs/Permission.lean`, `tests/test_settings.py` |
 | Someone who is not at the screen asks | The answer is no, always | The same |
 | A word with a path, an option or a new line reaches the helper | The core checks each word again, and no shell is started | `src/core/tests/hostile.rs`, the fuzz target `helper` |
 | A password or a key is seen in the list of programs | Secrets go through a pipe, 64 KiB at most | `src/helper/src/host.rs` |
 | A second program is named as the helper | The place of the helper is fixed when the app is built, and polkit allows the same one | `scripts/check_install.py` |
+| Two changes at the same time | One helper at a time changes files. The others wait, and say so when it takes too long | `src/helper/src/tests/alone.rs` |
 | A name of a network, printer or window breaks a settings file | Every value is written as a quoted text, and the window manager checks the file before it is used | the fuzz targets `kdl` and `json` |
 | The answer of another program makes the app stop | Strict reading; what is not understood is an error with a sentence | the fuzz targets `said` and `texts` |
 | The name of a tool pretends to be something else | It is shown as plain text, on one line, with a sign for each character that turns or hides a text | `src/core/tests/tools.rs` |
@@ -49,6 +50,7 @@ Root: the account that may do everything.
 ## What this does not cover
 
 - Someone who knows the password of an administrator can do what the helper does, and more.
+- Another program that runs as you can switch off a VPN without a question, and what you send then goes through the network that you are on. The switch in the settings shows it.
 - Another program that runs as you can change the files that are yours, with or without this app.
 - GTK, polkit and the services of the system are trusted.
 

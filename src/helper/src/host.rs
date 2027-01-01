@@ -1,7 +1,7 @@
 //! The computer that the helper changes: where its files are, and which programs it has.
 
 use std::cell::RefCell;
-use std::fs;
+use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::os::unix::fs::{chown, OpenOptionsExt};
 use std::path::{Path, PathBuf};
@@ -11,6 +11,9 @@ use beonux_settings_core::troubles;
 
 /// The most that is read from the pipe. A WireGuard file has a few hundred bytes.
 const MOST: u64 = 65_536;
+
+/// The file that one helper at a time holds. Only root can write in this folder.
+const LOCK: &str = "/run/beonux-settings-helper.lock";
 
 /// Nothing when it is done, or why it is not.
 pub type Done = Result<(), String>;
@@ -25,6 +28,8 @@ pub struct Host {
     pub owner: (u32, u32),
     /// The number of the person who asked, as polkit says it.
     pub asked: Option<String>,
+    /// How many seconds it waits for another helper.
+    pub patience: u32,
     /// What the caller sends.
     pub sent: RefCell<Box<dyn Read>>,
 }
@@ -37,6 +42,7 @@ impl Host {
             programs: "/usr/bin:/usr/sbin".to_owned(),
             owner: (0, 0),
             asked: std::env::var("PKEXEC_UID").ok(),
+            patience: 30,
             sent: RefCell::new(Box::new(std::io::stdin())),
         }
     }
@@ -96,6 +102,26 @@ impl Host {
         let read = sent.as_mut().take(MOST).read_to_string(&mut text);
         read.map_err(|_| "What was sent could not be read.".to_owned())?;
         Ok(text)
+    }
+
+    /// Wait until no other helper changes files, and let the others wait for as long as the answer lives.
+    ///
+    /// `flock` locks the open file that it gets, and this program has the same one open.
+    pub fn alone(&self) -> Result<File, String> {
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create(true).truncate(false).mode(0o600);
+        let file = options.open(self.at(LOCK));
+        let done = file.and_then(|file| {
+            let mut flock = Command::new("flock");
+            flock.args(["--timeout", &self.patience.to_string(), "0"]);
+            flock.env_clear().env("PATH", &self.programs);
+            let done = file.try_clone().and_then(|same| flock.stdin(same).status());
+            done.map(|done| (file, done.success()))
+        });
+        match done.map_err(|e| troubles::after(&e))? {
+            (file, true) => Ok(file),
+            _ => Err(troubles::told("timed out: another helper is at work")),
+        }
     }
 
     /// Replace a file in one step. One that an earlier write left half done would stop every write after it.

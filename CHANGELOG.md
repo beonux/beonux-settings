@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Two changes of the whole computer at the same time wait for each other.
+- The password is asked for each time that a person is added or removed, or the version changes.
 - A choice that is pressed after a search is the one that counts. In a long list, such as keyboards or time zones, the first one of all was taken.
 - Two displays of one model are told apart where a place beside one of them is offered: "Left of QEMU Monitor (Virtual-2)".
 - A download that a power cut ended no longer stays on the disk, and neither does the archive of a program for the terminal.

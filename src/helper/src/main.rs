@@ -106,6 +106,7 @@ fn set_keyboard(host: &Host, layout: &str) -> Done {
 /// Choose who looks up names. Private lookups go off again on a network that
 /// blocks them, or no website would open and nothing would say why.
 fn look_up(host: &Host, private: bool) -> Done {
+    let _alone = host.alone()?;
     let found = || host.run("timeout", &names::TRIAL, "").is_ok();
     let before = private && found();
     who_looks_up(host, private)?;

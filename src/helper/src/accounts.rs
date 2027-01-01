@@ -41,6 +41,11 @@ pub fn add_person(host: &Host, name: &str, full: &str, role: &str) -> Done {
 
 /// Take an account away, and its files or the right to open them.
 pub fn remove_person(host: &Host, name: &str, files: &str) -> Done {
+    let _alone = host.alone()?;
+    take_away(host, name, files)
+}
+
+fn take_away(host: &Host, name: &str, files: &str) -> Done {
     people::can_go(&everyone(host), name)?;
     let number = number_of(host, name);
     if host.asked == number {
@@ -89,6 +94,8 @@ pub fn change_keys(
     let person = people::name_of(&users, &asked).ok_or("Nobody asked for this.")?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let now = now.map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(0));
+    // From reading to writing: two at once would lose the key of one of them.
+    let _alone = host.alone()?;
     write_keys(host, &change(&read_keys(host)?, person, now)?)
 }
 
