@@ -84,7 +84,7 @@ fn identity(connector: &str, make: &str, model: &str, serial: &str) -> String {
 
 /// The name for the shell. Two of the same model differ by their serial numbers, or else by their sockets.
 fn lasting(connector: &str, make: &str, model: &str, serial: &str) -> String {
-    if [model, serial]
+    if [make, model, serial]
         .iter()
         .any(|part| part.is_empty() || *part == "Unknown")
     {

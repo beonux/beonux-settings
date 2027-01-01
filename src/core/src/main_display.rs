@@ -101,6 +101,10 @@ mod tests {
             assert_eq!(choose(&two, 1, 0), Some("DP-2"));
             assert_eq!(of(&two, "DP-2"), Some(1));
         }
+        // The shell takes the socket too when nobody knows the maker.
+        let plain = r#"{"Outputs":{"DP-1":{"name":"DP-1","make":"Unknown","model":"Wide","serial":"A1","modes":[]}}}"#;
+        let plain = displays::read(&json::parse(plain).unwrap()).unwrap();
+        assert_eq!(plain[0].lasting, "DP-1");
     }
 
     #[test]
