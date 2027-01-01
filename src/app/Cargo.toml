@@ -13,6 +13,6 @@ workspace = true
 
 [dependencies]
 beonux-inventory = { git = "https://github.com/beonux/beonux-inventory", rev = "a5140203f953a00473e447b60df7f8279c4dec6f" }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "84bf9d202d7ef4bfd492155d1668ea7932457997" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "70116ba5c3351c96294fd0130daffb9c77a91ebb" }
 beonux-settings-core = { path = "../core" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_12"] }
