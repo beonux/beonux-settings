@@ -97,7 +97,9 @@ pub fn shown(kept: f64, worth: f64) -> f64 {
 /// What a person reads beside a slider. The unit is left out where the title says what is counted.
 #[must_use]
 pub fn counted(shown: f64, unit: &str) -> String {
-    format!("{shown} {unit}").trim_end().to_owned()
+    // English writes 31%. Another language may want a space there, and its list of words has it.
+    let space = if unit == "%" { "" } else { " " };
+    format!("{shown}{space}{unit}").trim_end().to_owned()
 }
 
 /// The line under the break timer, with the minutes that are chosen, as the shell shows them too.
@@ -188,6 +190,7 @@ mod tests {
         assert_eq!(entry.kind, minutes);
         assert_eq!(counted(shown(300.0, 60.0), "min"), "5 min");
         assert_eq!(counted(3.0, ""), "3");
+        assert_eq!(counted(31.0, "%"), "31%");
     }
 
     #[test]

@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Words on a button stay on one line where there is room, such as "Look for a newer list".
+- The names of the pictures for the background stand under the middle of their pictures.
+- A percentage in English has no space: 31%.
 - Choose the main display with two or more of them. The others extend it, and only the main one has the dock.
 - A security key can be added also on a computer that keeps passkeys itself. It said at once that the key was not added.
 - To disconnect a VPN asks for your own password, so that no program does it unseen. To connect asks nothing.

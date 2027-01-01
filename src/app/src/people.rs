@@ -17,7 +17,7 @@ use crate::shell;
 use crate::widgets::{plain, switch, two_lines, words_label, Body};
 
 /// The width and the height of the logo beside the name.
-const LOGO_SIZE: i32 = 34;
+const LOGO_SIZE: i32 = 21;
 
 /// Who is signed in, with the Beonux logo as their picture.
 pub fn account() -> gtk::Button {
@@ -28,13 +28,13 @@ pub fn account() -> gtk::Button {
     let logo = beonux_look::button::logo(LOGO_SIZE);
     logo.add_css_class("logo");
     // It stands over the middle of the icons below, and the name over their titles.
-    let line = gtk::Box::builder().spacing(2).build();
+    let line = gtk::Box::builder().spacing(8).build();
     line.append(&logo);
     line.append(&two_lines(name, &say("Signed in"), "name"));
     gtk::Button::builder()
         .child(&line)
         .css_classes(["account"])
-        .margin_start(5)
+        .margin_start(13)
         .margin_end(13)
         .build()
 }

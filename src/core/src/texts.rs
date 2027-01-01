@@ -241,7 +241,7 @@ mod tests {
             ("3 updates are ready.", "3 mises à jour sont prêtes."),
             ("Join “Sound”", "Rejoindre «\u{a0}Sound\u{a0}»"),
             (
-                "Good, holds 93 % of what it did when new",
+                "Good, holds 93% of what it did when new",
                 "Bonne, garde 93\u{a0}% de sa capacité d’origine",
             ),
             ("Known. Weak signal", "Connu. Signal faible"),

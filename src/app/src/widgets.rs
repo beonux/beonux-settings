@@ -304,6 +304,9 @@ pub fn button(word: &str, class: &str) -> gtk::Button {
     let button = gtk::Button::builder().label(say(word));
     let button = button.css_classes([class]).build();
     beonux_look::button::wrap(&button);
+    // It asks for one line, and takes two only where there is no room for that.
+    let label = button.child().and_downcast::<gtk::Label>();
+    label.inspect(|label| label.set_natural_wrap_mode(gtk::NaturalWrapMode::None));
     button
 }
 

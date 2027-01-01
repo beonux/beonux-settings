@@ -12,7 +12,7 @@ pub fn health(full: &str, design: &str) -> Option<String> {
     // A new battery often holds a little more than its maker promised.
     let share = (full.saturating_mul(100) / design).min(100);
     let word = if share < WORN { "Worn" } else { "Good" };
-    Some(format!("{word}, holds {share} % of what it did when new"))
+    Some(format!("{word}, holds {share}% of what it did when new"))
 }
 
 /// The address of a battery in the service that looks after the power.
@@ -29,9 +29,9 @@ mod tests {
     #[test]
     fn health_is_a_share_of_the_first_capacity() {
         let said = |full, design| health(full, design).unwrap_or_default();
-        assert!(said("46500000\n", "50000000\n").starts_with("Good, holds 93 %"));
-        assert!(said("39999999", "50000000").starts_with("Worn, holds 79 %"));
-        assert!(said("52000000", "50000000").contains("100 %"));
+        assert!(said("46500000\n", "50000000\n").starts_with("Good, holds 93%"));
+        assert!(said("39999999", "50000000").starts_with("Worn, holds 79%"));
+        assert!(said("52000000", "50000000").contains("100%"));
     }
 
     #[test]

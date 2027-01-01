@@ -254,7 +254,9 @@ fn tile(name: &str, small: &'static [u8]) -> gtk::ToggleButton {
     picture.set_paintable(texture.as_ref());
     let both = gtk::Box::new(gtk::Orientation::Vertical, 5);
     both.append(&framed(&picture, SMALL));
-    both.append(&crate::widgets::words_label(name));
+    let named = crate::widgets::words_label(name);
+    named.set_xalign(0.5);
+    both.append(&named);
     let button = gtk::ToggleButton::builder()
         .child(&both)
         .css_classes(["picture"])
