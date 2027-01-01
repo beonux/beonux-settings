@@ -101,14 +101,15 @@ fn add_person(backend: &Rc<Backend>, rows: &Rows) {
         let taken = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
         let taken = taken.lines().filter_map(|l| l.split(':').next());
         let name = people::sign_in_name(full, &taken.map(str::to_owned).collect::<Vec<_>>())?;
-        let role = if filled[2] == "1" {
-            "administrator"
+        // Each asks its own question, so nobody allows an administrator when they meant a guest.
+        let words = if filled[2] == "1" {
+            vec!["administrator", "add", &name, full]
         } else {
-            "person"
+            vec!["people", "add", &name, full, "person"]
         };
-        let words = ["people", "add", &name, full, role].map(str::to_owned);
+        let words = words.into_iter().map(str::to_owned).collect();
         let (again, rows) = (to.clone(), rows.clone());
-        as_administrator(&to, words.to_vec(), filled[1].clone(), move || {
+        as_administrator(&to, words, filled[1].clone(), move || {
             show_people(&again, &rows);
         });
         Ok(())
@@ -129,7 +130,7 @@ fn remove_person(backend: &Rc<Backend>, rows: &Rows, person: &people::Person) {
     let (to, rows, name) = (backend.clone(), rows.clone(), person.name.clone());
     ask(&backend.over, question, move |filled| {
         let files = if filled[0] == "1" { "erase" } else { "keep" };
-        let words = ["people", "remove", &name, files].map(str::to_owned);
+        let words = ["people-remove", &name, files].map(str::to_owned);
         let (again, rows) = (to.clone(), rows.clone());
         as_administrator(&to, words.to_vec(), String::new(), move || {
             show_people(&again, &rows);

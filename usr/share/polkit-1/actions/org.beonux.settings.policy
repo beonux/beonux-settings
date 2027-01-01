@@ -7,10 +7,10 @@
   <vendor>Beonux</vendor>
   <vendor_url>https://github.com/beonux</vendor_url>
   <action id="org.beonux.settings.people">
-    <description>Add or remove people</description>
-    <description xml:lang="fr">Ajouter ou retirer des personnes</description>
-    <message>An administrator has to allow a change to the people of this computer.</message>
-    <message xml:lang="fr">Un administrateur doit autoriser un changement des personnes de cet ordinateur.</message>
+    <description>Add a person</description>
+    <description xml:lang="fr">Ajouter une personne</description>
+    <message>An administrator has to allow a new person on this computer.</message>
+    <message xml:lang="fr">Un administrateur doit autoriser une nouvelle personne sur cet ordinateur.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -18,6 +18,32 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">people</annotate>
+  </action>
+  <action id="org.beonux.settings.administrator">
+    <description>Add an administrator</description>
+    <description xml:lang="fr">Ajouter un administrateur</description>
+    <message>This adds an administrator, who can change everything on this computer. An administrator has to allow it.</message>
+    <message xml:lang="fr">Ceci ajoute un administrateur, qui peut tout changer sur cet ordinateur. Un administrateur doit l’autoriser.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">administrator</annotate>
+  </action>
+  <action id="org.beonux.settings.people-remove">
+    <description>Remove a person</description>
+    <description xml:lang="fr">Retirer une personne</description>
+    <message>This removes a person from this computer. An administrator has to allow it.</message>
+    <message xml:lang="fr">Ceci retire une personne de cet ordinateur. Un administrateur doit l’autoriser.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">people-remove</annotate>
   </action>
   <action id="org.beonux.settings.vpn">
     <description>Add or remove a VPN</description>

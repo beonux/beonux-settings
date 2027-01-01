@@ -12,6 +12,8 @@ namespace BeonuxSettingsProofs.Permission
 /-- What the helper changes. -/
 inductive Action where
   | people
+  | administrator
+  | peopleRemove
   | vpn
   | vpnSwitch
   | names

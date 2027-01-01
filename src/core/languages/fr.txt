@@ -982,7 +982,6 @@ No updates yet = Aucune mise à jour pour le moment
 Not checked yet = Pas encore vérifié
 This language is not on this computer. = Cette langue n’est pas sur cet ordinateur.
 This computer does not know this keyboard. = Cet ordinateur ne connaît pas ce clavier.
-Say what they may do. = Indiquez ce que cette personne peut faire.
 Normal = Normal
 Turned left = Tourné à gauche
 Upside down = À l’envers

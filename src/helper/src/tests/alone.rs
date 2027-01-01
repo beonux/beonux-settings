@@ -40,7 +40,7 @@ fn who_waits_too_long_hears_it_and_changes_nothing() {
     let first = computer.0.alone().unwrap();
     for words in [
         &["security-key", "add"][..],
-        &["people", "remove", "bob", "keep"],
+        &["people-remove", "bob", "keep"],
         &["vpn", "add", "Office"],
         &["vpn", "remove", "vpn-office"],
         &["names", "private"],

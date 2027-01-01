@@ -36,7 +36,8 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual((answers["allow_any"], answers["allow_inactive"]), ("no", "no"), action.get("id"))
             if answers["allow_active"] != "auth_admin_keep":
                 other[action.get("id").rpartition(".")[2]] = answers["allow_active"]
-        self.assertEqual(other, {"vpn-switch": "yes", "security-key": "auth_self", "people": "auth_admin", "version": "auth_admin"})
+        self.assertEqual(other, {"vpn-switch": "yes", "security-key": "auth_self", "people": "auth_admin", "administrator": "auth_admin",
+                                 "people-remove": "auth_admin", "version": "auth_admin"})
 
     def test_the_proofs_are_about_these_actions(self):
         """An action that is new here has to be in the rule that is proven."""

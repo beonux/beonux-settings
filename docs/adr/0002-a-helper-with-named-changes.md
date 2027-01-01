@@ -12,7 +12,7 @@ Adding a person, a VPN or a language changes the whole computer. The window coul
 
 ## Decision
 
-polkit starts `beonux-settings-helper` for one change and then it ends. It knows twelve changes by name, checks every word again, and starts no shell.
+polkit starts `beonux-settings-helper` for one change and then it ends. It knows thirteen changes by name, checks every word again, and starts no shell.
 
 ## What follows
 

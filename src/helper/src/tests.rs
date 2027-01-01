@@ -112,9 +112,12 @@ fn words_it_does_not_know_do_nothing() {
     for words in [
         &[][..],
         &["people"],
-        &["people", "remove", "root", "erase"],
-        &["people", "remove", "nobody", "keep"],
-        &["people", "remove", "bob", "sell"],
+        // The word of a guest must not make an administrator.
+        &["people", "add", "eve", "Eve", "administrator"],
+        &["administrator", "add", "eve", "Eve", "person"],
+        &["people-remove", "root", "erase"],
+        &["people-remove", "nobody", "keep"],
+        &["people-remove", "bob", "sell"],
         &["vpn", "remove", "eth0"],
         &["vpn", "remove", "../../passwd"],
         &["vpn-switch", "eth0", "down"],
@@ -172,6 +175,19 @@ fn a_new_person_gets_an_account_and_a_password_that_ends() {
 }
 
 #[test]
+fn only_the_word_of_its_own_makes_an_administrator() {
+    let computer = Computer::new("administrator");
+    for (words, groups) in [
+        (&["administrator", "add", "eve", "Eve"][..], "wheel,video"),
+        (&["people", "add", "eve", "Eve", "person"], "video,network"),
+    ] {
+        computer.ask(words, "a good one").unwrap();
+        let asked = computer.asked().remove(0);
+        assert!(asked.contains(&format!("--groups {groups} ")), "{asked}");
+    }
+}
+
+#[test]
 fn half_an_account_does_not_stay() {
     let computer = Computer::new("half");
     let words = ["people", "add", "eve", "Eve", "person"];
@@ -198,9 +214,7 @@ fn who_goes_leaves_no_key_behind() {
     for (files, asked) in [("erase", "userdel --remove bob"), ("keep", "userdel bob")] {
         let computer = Computer::new(files);
         computer.put(keys::FILE, keys);
-        computer
-            .ask(&["people", "remove", "bob", files], "")
-            .unwrap();
+        computer.ask(&["people-remove", "bob", files], "").unwrap();
         assert_eq!(computer.asked()[0], asked);
         assert!(!computer.0.text(keys::FILE).contains("bob"));
         let closed = computer.mode("home/bob") == 0o700;
@@ -222,15 +236,13 @@ fn a_folder_in_the_way_does_not_keep_the_key_of_who_went() {
         computer.put("etc/passwd", PEOPLE);
         computer.put(keys::FILE, keys);
         computer.put("fails", fails);
-        assert!(computer
-            .ask(&["people", "remove", "bob", files], "")
-            .is_err());
+        assert!(computer.ask(&["people-remove", "bob", files], "").is_err());
         assert!(!computer.0.text(keys::FILE).contains("bob"), "{files}");
     }
     computer.put("etc/passwd", PEOPLE);
     computer.put("fails", "");
     computer.put("vanishes", "");
-    let why = computer.why(&["people", "remove", "bob", "keep"], "");
+    let why = computer.why(&["people-remove", "bob", "keep"], "");
     assert!(
         why.starts_with("Their folder could not be closed."),
         "{why}"
@@ -244,11 +256,9 @@ fn who_is_signed_in_stays_with_their_keys() {
     computer.put(keys::FILE, keys);
     computer.put("signed-in", "");
     computer.put("fails", "0 userdel bob\n");
-    assert!(computer
-        .ask(&["people", "remove", "bob", "keep"], "")
-        .is_err());
+    assert!(computer.ask(&["people-remove", "bob", "keep"], "").is_err());
     assert_eq!(computer.0.text(keys::FILE), keys);
-    let own = ["people", "remove", "ada", "keep"];
+    let own = ["people-remove", "ada", "keep"];
     computer.put("etc/group", "wheel:x:998:ada,bob\n");
     assert_eq!(computer.why(&own, ""), "Another person has to remove you.");
 }
@@ -257,9 +267,7 @@ fn who_is_signed_in_stays_with_their_keys() {
 fn a_person_without_a_folder_can_go_too() {
     let computer = Computer::new("homeless");
     fs::remove_dir(computer.0.at("home/bob")).unwrap();
-    computer
-        .ask(&["people", "remove", "bob", "keep"], "")
-        .unwrap();
+    computer.ask(&["people-remove", "bob", "keep"], "").unwrap();
     assert_eq!(computer.asked(), ["userdel bob"]);
 }
 
@@ -276,7 +284,7 @@ fn the_passkey_service_hears_who_went() {
         line
     });
     computer
-        .ask(&["people", "remove", "bob", "erase"], "")
+        .ask(&["people-remove", "bob", "erase"], "")
         .unwrap();
     assert_eq!(hears.join().unwrap(), "forget 1001\n");
 }
@@ -308,7 +316,7 @@ fn keys_that_cannot_be_read_or_written_stay_as_they_are() {
         why.starts_with("The security keys could not be read."),
         "{why}"
     );
-    let why = computer.why(&["people", "remove", "bob", "erase"], "");
+    let why = computer.why(&["people-remove", "bob", "erase"], "");
     assert!(
         why.starts_with("The security keys could not be read."),
         "{why}"

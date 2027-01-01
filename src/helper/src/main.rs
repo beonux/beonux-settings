@@ -5,8 +5,9 @@
 //! checked here again, no shell is used, and secrets come through a pipe.
 //!
 //! ```text
-//! beonux-settings-helper people add NAME "FULL NAME" administrator|person    the first password on stdin
-//! beonux-settings-helper people remove NAME keep|erase
+//! beonux-settings-helper people add NAME "FULL NAME" person                  the first password on stdin
+//! beonux-settings-helper administrator add NAME "FULL NAME"                  the same, for who can change everything
+//! beonux-settings-helper people-remove NAME keep|erase
 //! beonux-settings-helper vpn add "NAME"                                      the WireGuard file on stdin
 //! beonux-settings-helper vpn remove DEVICE
 //! beonux-settings-helper vpn-switch DEVICE up|down
@@ -57,8 +58,6 @@ fn end(done: Done) -> ExitCode {
 
 fn act(host: &Host, words: &[&str]) -> Done {
     match words {
-        ["people", "add", name, full, role] => add_person(host, name, full, role),
-        ["people", "remove", name, files] => remove_person(host, name, files),
         ["vpn", "add", name] => add_vpn(host, name),
         ["vpn", "remove", device] => remove_vpn(host, device),
         ["vpn-switch", device, way] => switch_vpn(host, device, way),
@@ -66,8 +65,19 @@ fn act(host: &Host, words: &[&str]) -> Done {
         ["security-key", "remove", id] => {
             change_keys(host, |text, person, _| keys::removed(text, person, id))
         }
-        _ => set(host, words),
+        _ => people(host, words).unwrap_or_else(|| set(host, words)),
     }
+}
+
+/// The commands that change who can sign in. polkit knows a change by its first word, so the one that gives the
+/// whole computer away has a word of its own.
+fn people(host: &Host, words: &[&str]) -> Option<Done> {
+    Some(match words {
+        ["people", "add", name, full, "person"] => add_person(host, name, full, false),
+        ["administrator", "add", name, full] => add_person(host, name, full, true),
+        ["people-remove", name, files] => remove_person(host, name, files),
+        _ => return None,
+    })
 }
 
 /// The commands that set one thing for the whole computer.

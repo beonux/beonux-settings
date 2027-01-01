@@ -15,14 +15,14 @@ fn everyone(host: &Host) -> Vec<Person> {
 }
 
 /// Add an account, with the first password that the caller sent.
-pub fn add_person(host: &Host, name: &str, full: &str, role: &str) -> Done {
+pub fn add_person(host: &Host, name: &str, full: &str, administrator: bool) -> Done {
     let password = host.piped()?;
     let password = password.trim_end_matches('\n');
     people::newcomer(full, password)?;
     if !people::is_sign_in_name(name) {
         return Err("This cannot be a name to sign in with.".to_owned());
     }
-    let groups = people::groups(role)?;
+    let groups = people::groups(administrator);
     let words = ["--create-home", "--comment", full, "--groups", groups];
     host.run(
         "useradd",

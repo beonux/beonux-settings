@@ -14,7 +14,6 @@ pub fn check(bytes: &[u8]) {
     for one in [
         computer::host_name(word).ok(),
         computer::language_code(word).ok().map(str::to_owned),
-        people::groups(word).ok().map(str::to_owned),
         vpn::device(word).ok(),
     ]
     .into_iter()
