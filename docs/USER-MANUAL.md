@@ -73,7 +73,7 @@ The second list says what the tools did. If somebody has changed that list, the 
 
 **Apps** has programs that are not in Beonux, each with what it loads. One press gets it, and another takes it away again. It goes on when you close the window.
 
-A program from its maker is checked before it is installed: a file that is not the one we know is thrown away. Programs for the terminal are there in the next terminal that you open.
+A program from its maker is checked before it is installed. A file that is not the one we know is thrown away. Programs for the terminal are there in the next terminal that you open.
 
 ## Ask what Beonux is made of
 
