@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Find Wi-Fi also by "wifi", "wi fi" and "WLAN". They found nothing, or half of all settings.
 - Words on a button stay on one line where there is room, such as "Look for a newer list".
 - The names of the pictures for the background stand under the middle of their pictures.
 - A percentage in English has no space: 31%.

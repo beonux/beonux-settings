@@ -95,7 +95,7 @@ Tab goes to every control. The arrow keys go through the pages and the wallpaper
 | What | Where |
 | :--- | :--- |
 | Windows, keys, displays | `~/.config/niri/beonux/` |
-| Your own rules for the window manager | `~/.config/niri/config.kdl`, which the app does not rewrite |
+| Your own rules for the window manager | `~/.config/niri/config.kdl`, to which the app adds only the lines that load its own files |
 | Bar, sound, notifications and the like | with the shell of Beonux |
 
 Copy the folder to keep it. If you delete it, those settings start again from the defaults.

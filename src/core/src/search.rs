@@ -44,9 +44,11 @@ pub(crate) fn bare(c: char) -> char {
     }
 }
 
-/// The words of a text. "can't" is one word, and "l'écran" is "ecran".
+/// The words of a text. "can't" is one word, "l'écran" is "ecran", and "Wi-Fi" is "wifi" in every
+/// way of writing it: two halves of a word would also fit every window.
 fn split(text: &str) -> Vec<String> {
     let text: String = text.to_lowercase().chars().map(bare).collect();
+    let text = text.replace("wi-fi", "wifi").replace("wi fi", "wifi");
     let words = text.split(|c: char| !c.is_alphanumeric() && !matches!(c, '\'' | '’'));
     let word = |word: &str| match word.split_once(['\'', '’']) {
         Some((short, rest)) if short.chars().count() == 1 || short == "qu" => rest.to_owned(),
@@ -85,9 +87,13 @@ fn weight(word: &str, title: &[String], about: &[String], words: &[String]) -> u
 }
 
 /// The title, the description and the other words. Someone who reads another
-/// language may still know the English word, so it counts among the others.
+/// language may still know the English word, so it counts among the others. Wi-Fi also has the
+/// names that many people type for it. The search of the desktop gets them too.
 fn both(language: &Language, title: &str, about: &str, words: &str) -> [String; 3] {
-    let said = [title, about, words].map(|text| language.say(text));
+    let mut said = [title, about, words].map(|text| language.say(text));
+    if said.iter().any(|text| text.contains("Wi-Fi")) {
+        said[2] += " wifi wlan";
+    }
     if !language.is_other() {
         return said;
     }
@@ -275,6 +281,16 @@ mod tests {
         };
         assert_eq!((first("agents"), first("agent")), ("tools", "windows"));
         assert_eq!(first("xyzzy"), "");
+    }
+
+    #[test]
+    fn every_name_of_wi_fi_finds_its_page_and_little_else() {
+        for typed in ["wifi", "WiFi", "WLAN", "Wi-Fi", "wi fi", "wireless"] {
+            assert_eq!(first(typed), "Wi-Fi", "{typed}");
+            let found = search(typed).len();
+            assert!((1..12).contains(&found), "{typed} finds {found}");
+        }
+        assert!(catalogue().contains("wifi wlan"));
     }
 
     #[test]
