@@ -8,6 +8,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 use beonux_settings_core::more::{FETCH, TAKE_APP_AWAY};
 
@@ -30,6 +31,16 @@ fn fetch(name: &str, load: &str, sum: &str) -> (bool, String, usize) {
         "flatpak",
         "echo \"$1 $2 ${5##*.}\" >\"$HOME/said\"; cat \"$5\" >>\"$HOME/said\"",
     );
+    // One that a power cut left days ago, and one that another program loads now.
+    fs::create_dir_all(home.join(".cache")).unwrap();
+    for (name, days) in [("old", 3), ("new", 0)] {
+        let file = home.join(format!(".cache/beonux-more.{name}.flatpak"));
+        let before = SystemTime::now() - Duration::from_secs(days * 86_400);
+        fs::File::create(file)
+            .unwrap()
+            .set_modified(before)
+            .unwrap();
+    }
     let path = format!(
         "{}:{}",
         home.join("bin").display(),
@@ -42,7 +53,10 @@ fn fetch(name: &str, load: &str, sum: &str) -> (bool, String, usize) {
         .output()
         .unwrap();
     let said = fs::read_to_string(home.join("said")).unwrap_or_default();
-    let left = fs::read_dir(home.join(".cache")).unwrap().count();
+    let left = fs::read_dir(home.join(".cache")).unwrap().flatten();
+    let left: Vec<_> = left.map(|file| file.file_name()).collect();
+    assert!(!left.contains(&"beonux-more.old.flatpak".into()));
+    let left = left.len() - 1;
     fs::remove_dir_all(&home).unwrap();
     (done.status.success(), said, left)
 }

@@ -144,10 +144,12 @@ pub const PROGRAMS: [Program; 10] = [
     ),
 ];
 
-/// Load a file, compare it, and only then install it. Nothing of it stays behind. Flatpak takes a name without the
+/// Load a file, compare it, and only then install it. Nothing of it stays behind, and what a power cut left goes at
+/// the next one. Flatpak takes a name without the
 /// ending for that of an app, and lets nobody but an administrator add the source of a file for everybody.
 pub const FETCH: &str = r#"set -eu
 mkdir -p "$HOME/.cache"
+find "$HOME/.cache" -maxdepth 1 -name "beonux-more.*" -mtime +0 -delete || true
 file=$(mktemp --suffix=.flatpak "$HOME/.cache/beonux-more.XXXXXX")
 trap 'rm -f "$file"' EXIT
 curl --fail --silent --show-error --location --proto =https --output "$file" "$1"
@@ -199,7 +201,15 @@ impl Program {
                 let address = format!("{address}{processor}.flatpak");
                 words(&["sh", "-c", FETCH, "sh", &address, sum])
             }
-            Source::Command(name) => words(&["mise", "use", "--global", "--yes", name]),
+            // Without the setting mise keeps the archive too, also when the program is gone.
+            Source::Command(name) => words(&[
+                "--setenv=MISE_DOWNLOAD_CACHE=0",
+                "mise",
+                "use",
+                "--global",
+                "--yes",
+                name,
+            ]),
         });
         all
     }
@@ -276,6 +286,8 @@ mod tests {
         assert!(zed.install("x86_64").contains(&"--system".to_owned()));
         let (_, zellij) = find("Zellij");
         assert!(zellij.remove()[1].contains("mise uninstall --all"));
+        let words = zellij.install("x86_64");
+        assert_eq!(words[4..6], ["--setenv=MISE_DOWNLOAD_CACHE=0", "mise"]);
     }
 
     #[test]

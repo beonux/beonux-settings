@@ -69,6 +69,12 @@ The second list says what the tools did. If somebody has changed that list, the 
 
 **Stop all** ends every tool at once. An agent can start one again; to keep it off, choose **Refuse**. An agent that can run commands by itself can go around this protection.
 
+## More apps
+
+**Apps** has programs that are not in Beonux, each with what it loads. One press gets it, and another takes it away again. It goes on when you close the window.
+
+A program from its maker is checked before it is installed: a file that is not the one we know is thrown away. Programs for the terminal are there in the next terminal that you open.
+
 ## Ask what Beonux is made of
 
 **About**, then **Attributions**, has everything that is on this computer. Type a name, such as "wifi", or ask in a sentence: "which program connects my computer to wifi". If no part has all of your words, you see those with the most telling ones.
