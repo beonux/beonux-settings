@@ -172,5 +172,7 @@ fn open(page: Option<String>, setting: Option<&str>) -> glib::ExitCode {
         });
         app
     };
-    again::run(make, ApplicationExtManual::run)
+    // Nobody asked the portal while the other program was there to open the window.
+    let look = || portal::pass_by(ID, &std::env::args_os().collect::<Vec<_>>());
+    again::run(make, ApplicationExtManual::run, look)
 }

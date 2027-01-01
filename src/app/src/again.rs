@@ -14,10 +14,12 @@ const PAUSE: Duration = Duration::from_millis(50);
 const LONGEST: Duration = Duration::from_secs(5);
 
 /// Runs the app that `make` builds, and another one while the one before gives its name back.
+/// Before that `look` sees to what was left to the one that ends.
 /// The app itself ends with the code 1 only where it has a window of its own.
 pub fn run(
     make: impl Fn() -> gtk::Application,
     go: impl Fn(&gtk::Application) -> glib::ExitCode,
+    look: impl Fn(),
 ) -> glib::ExitCode {
     let begun = Instant::now();
     loop {
@@ -32,5 +34,6 @@ pub fn run(
             return code;
         }
         std::thread::sleep(PAUSE);
+        look();
     }
 }

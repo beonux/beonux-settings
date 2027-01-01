@@ -44,6 +44,18 @@ fn has_window(bus: &gio::DBusConnection) -> bool {
     answer.is_ok()
 }
 
+/// Waits for it, but not for ever.
+fn wait_for_window(bus: &gio::DBusConnection) -> bool {
+    let begun = Instant::now();
+    while !has_window(bus) {
+        if begun.elapsed() > Duration::from_secs(20) {
+            return false;
+        }
+        sleep(Duration::from_millis(50));
+    }
+    true
+}
+
 #[test]
 fn a_window_comes_when_the_desktop_does_not_answer() {
     // A bus of its own, where nobody else has the name of the portal. It hides the screen from this process.
@@ -64,19 +76,25 @@ fn a_window_comes_when_the_desktop_does_not_answer() {
     std::mem::forget(own.clone());
     let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).unwrap();
     stand_still(&bus);
-    let mut program = Command::new(env!("CARGO_BIN_EXE_beonux-system-settings"))
-        .arg("general")
-        .envs(screen)
-        .spawn()
-        .unwrap();
-    let begun = Instant::now();
-    let mut is_there = false;
-    while !is_there && begun.elapsed() < Duration::from_secs(20) {
-        sleep(Duration::from_millis(50));
-        is_there = has_window(&bus);
-    }
-    let _ = program.kill();
-    let _ = program.wait();
+    let start = || {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_beonux-system-settings"));
+        program.arg("general").envs(screen.clone()).spawn().unwrap()
+    };
+    let mut old = start();
+    let first = wait_for_window(&bus);
+    // The next one finds a program that is open, and that one ends before it has answered.
+    let halt = Command::new("kill")
+        .args(["-STOP", &old.id().to_string()])
+        .status();
+    assert!(halt.unwrap().success());
+    let mut new = start();
+    sleep(Duration::from_millis(500));
+    old.kill().unwrap();
+    old.wait().unwrap();
+    let second = wait_for_window(&bus);
+    let _ = new.kill();
+    let _ = new.wait();
     let _ = std::fs::remove_dir_all(folder);
-    assert!(is_there, "no window after {:?}", begun.elapsed());
+    assert!(first, "no window");
+    assert!(second, "no window after the one before had ended");
 }
