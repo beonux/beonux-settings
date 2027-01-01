@@ -120,7 +120,7 @@ fn words_it_does_not_know_do_nothing() {
         &["people-remove", "bob", "sell"],
         &["vpn", "remove", "eth0"],
         &["vpn", "remove", "../../passwd"],
-        &["vpn-switch", "eth0", "down"],
+        &["vpn-off", "eth0"],
         &["vpn-switch", "vpn-nothere", "up"],
         &["names", "everyone"],
         &["computer-name", "--static"],
@@ -347,16 +347,18 @@ fn a_vpn_is_added_switched_and_removed() {
     computer
         .ask(&["vpn-switch", "vpn-office", "up"], "")
         .unwrap();
-    assert!(computer
-        .ask(&["vpn-switch", "vpn-office", "over"], "")
-        .is_err());
+    // The word that asks nobody must not switch it off.
+    for way in ["down", "over"] {
+        assert!(computer
+            .ask(&["vpn-switch", "vpn-office", way], "")
+            .is_err());
+    }
+    computer.ask(&["vpn-off", "vpn-office"], "").unwrap();
     fs::create_dir_all(computer.0.at("sys/class/net/vpn-office")).unwrap();
     computer.ask(&["vpn", "remove", "vpn-office"], "").unwrap();
-    let asked = ["reload", "up vpn-office", "reload", "delete vpn-office"];
-    assert_eq!(
-        computer.asked(),
-        asked.map(|words| format!("networkctl {words}"))
-    );
+    let asked = "reload,up vpn-office,down vpn-office,reload,delete vpn-office";
+    let asked = asked.split(',').map(|words| format!("networkctl {words}"));
+    assert_eq!(computer.asked(), asked.collect::<Vec<_>>());
     assert!(!computer.0.at(&secret).exists() && !computer.0.at(&open).exists());
 }
 

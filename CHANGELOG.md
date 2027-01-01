@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- To disconnect a VPN asks for your own password, so that no program does it unseen. To connect asks nothing.
 - **Remove** on the page Apps asks you to close an app that still runs. Flatpak kept more than 1 GB of an open one on the disk.
 - The question for the password says whether a person, an administrator, or the removal of a person is allowed.
 - A size such as 17 MB is no longer divided at the end of a line.

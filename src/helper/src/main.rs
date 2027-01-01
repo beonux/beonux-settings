@@ -10,7 +10,8 @@
 //! beonux-settings-helper people-remove NAME keep|erase
 //! beonux-settings-helper vpn add "NAME"                                      the WireGuard file on stdin
 //! beonux-settings-helper vpn remove DEVICE
-//! beonux-settings-helper vpn-switch DEVICE up|down
+//! beonux-settings-helper vpn-switch DEVICE up
+//! beonux-settings-helper vpn-off DEVICE
 //! beonux-settings-helper security-key add                                    what the key said on stdin
 //! beonux-settings-helper security-key remove ID
 //! beonux-settings-helper names private|network
@@ -39,6 +40,8 @@ use accounts::{add_key, add_person, change_keys, remove_person};
 use host::{is_trouble, Done, Host};
 use tunnels::{add_vpn, remove_vpn, switch_vpn};
 
+const UNKNOWN: &str = "This is not something the helper does.";
+
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
     end(act(
@@ -58,9 +61,7 @@ fn end(done: Done) -> ExitCode {
 
 fn act(host: &Host, words: &[&str]) -> Done {
     match words {
-        ["vpn", "add", name] => add_vpn(host, name),
-        ["vpn", "remove", device] => remove_vpn(host, device),
-        ["vpn-switch", device, way] => switch_vpn(host, device, way),
+        ["vpn" | "vpn-switch" | "vpn-off", ..] => vpns(host, words),
         ["security-key", "add"] => add_key(host),
         ["security-key", "remove", id] => {
             change_keys(host, |text, person, _| keys::removed(text, person, id))
@@ -80,6 +81,17 @@ fn people(host: &Host, words: &[&str]) -> Option<Done> {
     })
 }
 
+/// The commands for a VPN. To leave one has a word of its own, as polkit asks a question for that and not to join.
+fn vpns(host: &Host, words: &[&str]) -> Done {
+    match words {
+        ["vpn", "add", name] => add_vpn(host, name),
+        ["vpn", "remove", device] => remove_vpn(host, device),
+        ["vpn-switch", device, "up"] => switch_vpn(host, device, "up"),
+        ["vpn-off", device] => switch_vpn(host, device, "down"),
+        _ => Err(UNKNOWN.to_owned()),
+    }
+}
+
 /// The commands that set one thing for the whole computer.
 fn set(host: &Host, words: &[&str]) -> Done {
     match words {
@@ -92,7 +104,7 @@ fn set(host: &Host, words: &[&str]) -> Done {
             let done = host.words_of("/usr/local/bin/beonux-update", &[way], "");
             done.map_err(|said| versions::reason(&said))
         }
-        _ => Err("This is not something the helper does.".to_owned()),
+        _ => Err(UNKNOWN.to_owned()),
     }
 }
 

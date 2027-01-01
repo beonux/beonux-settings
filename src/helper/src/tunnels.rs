@@ -68,11 +68,8 @@ pub fn remove_vpn(host: &Host, device: &str) -> Done {
     Ok(())
 }
 
-/// Join a VPN, or leave it.
+/// Join a VPN with `up`, or leave it with `down`.
 pub fn switch_vpn(host: &Host, device: &str, way: &str) -> Done {
     known(host, device)?;
-    match way {
-        "up" | "down" => host.run("networkctl", &[way, device], ""),
-        _ => Err("Say up or down.".to_owned()),
-    }
+    host.run("networkctl", &[way, device], "")
 }

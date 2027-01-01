@@ -59,10 +59,10 @@
     <annotate key="org.freedesktop.policykit.exec.argv1">vpn</annotate>
   </action>
   <action id="org.beonux.settings.vpn-switch">
-    <description>Connect or disconnect a VPN</description>
-    <description xml:lang="fr">Connecter ou déconnecter un VPN</description>
-    <message>Only the person at the computer may connect or disconnect a VPN.</message>
-    <message xml:lang="fr">Seule la personne devant l’ordinateur peut connecter ou déconnecter un VPN.</message>
+    <description>Connect a VPN</description>
+    <description xml:lang="fr">Connecter un VPN</description>
+    <message>Only the person at the computer may connect a VPN.</message>
+    <message xml:lang="fr">Seule la personne devant l’ordinateur peut connecter un VPN.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -70,6 +70,19 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">vpn-switch</annotate>
+  </action>
+  <action id="org.beonux.settings.vpn-off">
+    <description>Disconnect a VPN</description>
+    <description xml:lang="fr">Déconnecter un VPN</description>
+    <message>Type your password to disconnect the VPN. What you send then goes through the network you are on.</message>
+    <message xml:lang="fr">Tapez votre mot de passe pour déconnecter le VPN. Ce que vous envoyez passe ensuite par le réseau où vous êtes.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/beonux-settings-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">vpn-off</annotate>
   </action>
   <action id="org.beonux.settings.names">
     <description>Choose who looks up names</description>

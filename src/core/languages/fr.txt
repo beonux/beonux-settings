@@ -875,7 +875,6 @@ Say what happens to their files. = Dites ce que deviennent ses fichiers.
 Nobody asked for this. = Personne n’a demandé cela.
 There is a VPN with this name already. = Il y a déjà un VPN avec ce nom.
 There is no such VPN. = Ce VPN n’existe pas.
-Say up or down. = Dites « up » ou « down ».
 The disk is full. Delete something and try again. = Le disque est plein. Supprimez quelque chose et réessayez.
 You may not change this. Ask an administrator. = Vous n’avez pas le droit de changer cela. Demandez à un administrateur.
 They are still signed in. Let them sign out, and try again. = Cette personne est encore connectée. Demandez-lui de se déconnecter, puis réessayez.

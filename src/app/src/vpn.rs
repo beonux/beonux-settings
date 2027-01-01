@@ -66,14 +66,14 @@ fn show(backend: &Rc<Backend>, rows: &Rows, all: Vec<Vpn>) {
                 });
             }
         };
-        let (word, way) = if on {
-            ("Disconnect", "down")
+        let (word, words) = if on {
+            ("Disconnect", vec!["vpn-off", &device])
         } else {
-            ("Connect", "up")
+            ("Connect", vec!["vpn-switch", &device, "up"])
         };
         Line::new(title, if on { "Connected" } else { "Not connected" })
             .button("Remove", press(&["vpn", "remove", &device]))
-            .button(word, press(&["vpn-switch", &device, way]))
+            .button(word, press(&words))
     };
     rows.show(all.into_iter().map(line).collect(), "No VPN is set up.");
 }
