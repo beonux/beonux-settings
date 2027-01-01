@@ -72,7 +72,7 @@ All notable changes to this project will be documented in this file.
 - A write of security keys, people or a VPN that was cut off, as by a power cut, no longer stops every write after it.
 - Buttons, fields, choices and switches are the ones that all apps of Beonux share, as `docs/CONTROLS.md` of beonux-common says.
 - Light and dark can follow the sun, and the wallpaper changes with them. The warmth of the night light is a slider now, down to deep red.
-- Terminal is our own app now: the page Windows starts an agent in it, and so does the step back to the version before.
+- Terminal is our own app now: the page Windows starts an agent in it.
 - Add a security key on the page Passkeys: it signs you in and unlocks the screen, and your password always works too. The key's PIN is asked for only when the key wants it.
 - The Beonux symbol beside your name is drawn by the app. It came from the icons of the desktop, where GNOME has its foot.
 - ClusterFuzzLite sends random bytes to the Rust code too: the files of the window manager, the answers of the desktop, what printers call themselves, the French texts, and every word that the part that runs as root accepts. The inputs that were kept run with every test.
@@ -84,8 +84,7 @@ All notable changes to this project will be documented in this file.
 - **Displays** notices a screen that is plugged in or out while the page is open. While the question to keep a new place is open, every display says where it stands now.
 - The colours, the type and the buttons come from the library that Preview and Video Player use too. A person sees no difference.
 - **Privacy & security**: a switch lets agents, such as Claude Code, ask to see and use the screen. It is off, and Beonux asks each time.
-- A version that did not start well is named under **General**, and nobody is offered to go back to a newer version.
-- When the desktop stops several times in a row, a window says so and offers to start it again, to go back to the version before or to restart the computer.
+- When the desktop stops several times in a row, a window says so and offers to start it again or to restart the computer.
 - **About**: a page with the Terms and Conditions, the Privacy Policy and the Attributions. The last one lists every package, library, font and picture in Beonux with its maker, and shows the whole text of each licence without a network.
 - Tab reaches every control of every page, and `beonux-system-settings check` looks at that. It skipped a card whose first row has nothing to use, such as the one with the wallpapers, and in a card what comes after such a row, such as **Text editor**.
 - The texts about sharing the screen say what others see: windows, and no messages, clipboard or passwords.
