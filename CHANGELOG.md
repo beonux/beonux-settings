@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Two displays of one model are told apart where a place beside one of them is offered: "Left of QEMU Monitor (Virtual-2)".
 - A download that a power cut ended no longer stays on the disk, and neither does the archive of a program for the terminal.
 - The time zones are in French too, such as Londres, Europe. They were in English. A search finds a place by both names.
 - Removing a person takes what belongs to the account with it, also when something is in the way of a file.
