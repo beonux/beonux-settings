@@ -57,7 +57,11 @@ An AI agent can use the tools of other programs. Beonux locks each program in, a
 
 The page has two lists for each program. The first one says which folders it may see or change, and whether it may use the internet. Each of its tools has a choice: **Ask me**, **Allow** or **Refuse**. A new choice counts for the next use, also while the agent works.
 
-To add a program, press **Add** and write it as in a terminal, such as `npx my-notes`. Say which folders it may see or change, and whether it may use the internet. It is started once, locked in, and you see its tools before any agent may use them. You also see what its program opens besides your folders, such as the environment of a Python project. An arrow says that a path leads to another place. Then give it a name. The page shows the command that your agent starts it with.
+To add a program, press **Add** and write it as in a terminal, such as `npx my-notes`. Say which folders it may see or change, and whether it may use the internet.
+
+It is started once, locked in, and you see its tools before any agent may use them. You also see what its program opens besides your folders, such as the environment of a Python project.
+
+An arrow says that a path leads to another place. Then give it a name. The page shows the command that your agent starts it with.
 
 A program that has changed since you looked at it may not start, and the page says so. Press **Look again** to see what is new. The program starts again only after **Let them**. Your answers for tools that are the same stay.
 
