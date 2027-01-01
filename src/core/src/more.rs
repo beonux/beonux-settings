@@ -8,14 +8,14 @@ pub enum Source {
     /// A file of its maker: the name of the app, the address up to the processor, and the SHA-256 for
     /// Intel and AMD, and for ARM. Another file under the same address is refused.
     File(&'static str, &'static str, [&'static str; 2]),
-    /// A command for the terminal, which mise keeps in the person's own folder.
-    Command(&'static str),
 }
 
 /// One program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Program {
-    /// Its name.
+    /// What a person looks for, such as Documents.
+    pub title: &'static str,
+    /// The name that its maker gave it.
     pub name: &'static str,
     /// What a person does with it.
     pub about: &'static str,
@@ -39,12 +39,13 @@ pub enum State {
 }
 
 const fn program(
-    name: &'static str,
+    (title, name): (&'static str, &'static str),
     megabytes: u32,
     about: &'static str,
     source: Source,
 ) -> Program {
     Program {
+        title,
         name,
         about,
         megabytes,
@@ -52,12 +53,15 @@ const fn program(
     }
 }
 
-/// Every program, in the order shown: apps with a window first.
-pub const PROGRAMS: [Program; 10] = [
+/// How many of them are for the office. They stand first.
+pub const OFFICE: usize = 4;
+
+/// Every program, in the order shown.
+pub const PROGRAMS: [Program; 5] = [
     program(
-        "WordCraft",
+        ("Documents", "WordCraft"),
         115,
-        "Letters and long texts. An early version.",
+        "Letters and long texts, with WordCraft, an early version.",
         Source::File(
             "ai.storyteller.wordcraft",
             "https://github.com/storytold/wordcraft/releases/download/v0.22.0/wordcraft-0.22.0-linux-",
@@ -68,9 +72,9 @@ pub const PROGRAMS: [Program; 10] = [
         ),
     ),
     program(
-        "GridCraft",
+        ("Spreadsheets", "GridCraft"),
         45,
-        "Tables and sums. An early version.",
+        "Tables and sums, with GridCraft, an early version.",
         Source::File(
             "ai.storyteller.gridcraft",
             "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-linux-",
@@ -81,9 +85,9 @@ pub const PROGRAMS: [Program; 10] = [
         ),
     ),
     program(
-        "DeckCraft",
+        ("Presentations", "DeckCraft"),
         90,
-        "Slides. An early version.",
+        "Slides to show, with DeckCraft, an early version.",
         Source::File(
             "ai.storyteller.deckcraft",
             "https://github.com/storytold/deckcraft/releases/download/v0.21.0/deckcraft-0.21.0-linux-",
@@ -94,9 +98,9 @@ pub const PROGRAMS: [Program; 10] = [
         ),
     ),
     program(
-        "PdfCraft",
+        ("Edit PDFs", "PdfCraft"),
         112,
-        "Change PDF files. An early version.",
+        "Change PDF files, with PdfCraft, an early version.",
         Source::File(
             "ai.storyteller.pdfcraft",
             "https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-0.23.2-linux-",
@@ -107,40 +111,10 @@ pub const PROGRAMS: [Program; 10] = [
         ),
     ),
     program(
-        "RustDesk",
+        ("Remote Desktop", "RustDesk"),
         38,
-        "Use another computer from here, or let somebody use this one. Its maker’s servers connect the two.",
+        "Use another computer from here, or let somebody use this one, with RustDesk. Its maker’s servers connect the two.",
         Source::Store("com.rustdesk.RustDesk"),
-    ),
-    program(
-        "Zed",
-        106,
-        "Write code. Its parts take 2\u{a0}GB more.",
-        Source::Store("dev.zed.Zed"),
-    ),
-    program(
-        "Helix",
-        17,
-        "Write code in the terminal. In a new terminal, type hx.",
-        Source::Command("helix"),
-    ),
-    program(
-        "Nushell",
-        100,
-        "A shell that answers in tables. In a new terminal, type nu.",
-        Source::Command("nushell"),
-    ),
-    program(
-        "Zellij",
-        37,
-        "Several terminals in one window. In a new terminal, type zellij.",
-        Source::Command("zellij"),
-    ),
-    program(
-        "Atuin",
-        21,
-        "Find a command that you typed before. In a new terminal, press Ctrl+R.",
-        Source::Command("atuin"),
     ),
 ];
 
@@ -162,9 +136,6 @@ flatpak install --user --noninteractive -y "$file""#;
 pub const TAKE_APP_AWAY: &str = r#"flatpak uninstall --noninteractive -y "$1" || exit
 systemctl --user --quiet is-active "beonux-more-*" || flatpak uninstall --unused --noninteractive -y || true"#;
 
-/// `unuse` alone leaves the program on the disk, and its command with an error of mise.
-const TAKE_AWAY: &str = r#"mise unuse --global "$1" && mise uninstall --all --yes "$1""#;
-
 fn words(all: &[&str]) -> Vec<String> {
     all.iter().map(|&word| word.to_owned()).collect()
 }
@@ -173,7 +144,7 @@ impl Program {
     /// Its name for commands.
     pub fn id(&self) -> &'static str {
         match self.source {
-            Source::Store(id) | Source::File(id, _, _) | Source::Command(id) => id,
+            Source::Store(id) | Source::File(id, _, _) => id,
         }
     }
 
@@ -201,26 +172,13 @@ impl Program {
                 let address = format!("{address}{processor}.flatpak");
                 words(&["sh", "-c", FETCH, "sh", &address, sum])
             }
-            // Without the setting mise keeps the archive too, also when the program is gone.
-            Source::Command(name) => words(&[
-                "--setenv=MISE_DOWNLOAD_CACHE=0",
-                "mise",
-                "use",
-                "--global",
-                "--yes",
-                name,
-            ]),
         });
         all
     }
 
     /// The words for `sh` that take it away again.
     pub fn remove(&self) -> Vec<String> {
-        let job = match self.source {
-            Source::Command(_) => TAKE_AWAY,
-            Source::Store(_) | Source::File(..) => TAKE_APP_AWAY,
-        };
-        words(&["-c", job, "sh", self.id()])
+        words(&["-c", TAKE_APP_AWAY, "sh", self.id()])
     }
 }
 
@@ -230,21 +188,14 @@ pub const STILL_RUNS: &str = "This app is still running. Close it, and its symbo
 /// Whether this app runs, from `flatpak ps --columns=application:f`. Flatpak would only set the files of an open app
 /// aside, more than 1 GB with the shared parts, and could not take it away the next time.
 pub fn is_running(program: &Program, open: &str) -> bool {
-    !matches!(program.source, Source::Command(_))
-        && open.lines().any(|id| id.trim() == program.id())
+    open.lines().any(|id| id.trim() == program.id())
 }
 
-/// What each program is doing: from `flatpak list`, `mise ls --global --installed`, and what `systemctl show`
+/// What each program is doing: from `flatpak list`, and what `systemctl show`
 /// says of every job, in the order of the programs.
-pub fn states(apps: &str, commands: &str, jobs: &str) -> [State; 10] {
+pub fn states(apps: &str, jobs: &str) -> [State; 5] {
     let mut jobs = jobs.lines().filter(|line| !line.is_empty());
-    PROGRAMS.map(|program| {
-        let list = match program.source {
-            Source::Command(_) => commands,
-            _ => apps,
-        };
-        state(program.id(), list, jobs.next())
-    })
+    PROGRAMS.map(|program| state(program.id(), apps, jobs.next()))
 }
 
 /// What one program is doing, from the list that it would stand in and from its job.
@@ -292,21 +243,18 @@ mod tests {
 
     #[test]
     fn the_store_is_the_one_for_everybody() {
-        let (_, zed) = find("Zed");
-        assert!(zed.install("x86_64").contains(&"--system".to_owned()));
-        let (_, zellij) = find("Zellij");
-        assert!(zellij.remove()[1].contains("mise uninstall --all"));
-        let words = zellij.install("x86_64");
-        assert_eq!(words[4..6], ["--setenv=MISE_DOWNLOAD_CACHE=0", "mise"]);
+        let (_, desk) = find("RustDesk");
+        assert!(desk.install("x86_64").contains(&"--system".to_owned()));
     }
 
     #[test]
     fn an_app_that_is_open_is_known_by_its_whole_name() {
-        let (_, zed) = find("Zed");
-        let (_, helix) = find("Helix");
-        assert!(is_running(&zed, "org.example.App\ndev.zed.Zed\n"));
-        assert!(!is_running(&zed, "dev.zed.Zed.Helper\n") && !is_running(&zed, ""));
-        assert!(!is_running(&helix, "helix\n"), "no app of Flatpak");
+        let (_, desk) = find("RustDesk");
+        assert!(is_running(
+            &desk,
+            "org.example.App\ncom.rustdesk.RustDesk\n"
+        ));
+        assert!(!is_running(&desk, "com.rustdesk.RustDesk.Helper\n") && !is_running(&desk, ""));
         assert_ne!(
             crate::texts::Language::new("fr_FR.UTF-8").say(STILL_RUNS),
             STILL_RUNS
@@ -315,28 +263,32 @@ mod tests {
 
     #[test]
     fn a_program_shows_what_it_does_now() {
-        let none = states("", "", "");
-        assert_eq!(none, [State::Missing; 10]);
+        assert_eq!(states("", ""), [State::Missing; 5]);
         let words = PROGRAMS.map(|program| match program.name {
-            "Zed" => "active",
-            "Helix" => "failed",
+            "WordCraft" => "active",
+            "GridCraft" => "failed",
             _ => "inactive",
         });
         let jobs = words.join("\n\n");
-        let now = states("dev.zed.Zed\tZed\n", "nushell  0.118.0\n", &jobs);
+        let apps = "ai.storyteller.wordcraft\tWordCraft\ncom.rustdesk.RustDesk\tRustDesk\n";
+        let now = states(apps, &jobs);
         let state = |name| now[find(name).0];
-        assert_eq!(state("Zed"), State::Loading);
-        assert_eq!(state("Helix"), State::Failed);
-        assert_eq!(state("Nushell"), State::There);
-        assert_eq!(state("Atuin"), State::Missing);
-        let there = states("", "helix  25.07.1\n", &jobs);
-        assert_eq!(there[find("Helix").0], State::There);
+        assert_eq!(state("WordCraft"), State::Loading);
+        assert_eq!(state("GridCraft"), State::Failed);
+        assert_eq!(state("RustDesk"), State::There);
+        assert_eq!(state("DeckCraft"), State::Missing);
+        let there = states("ai.storyteller.gridcraft\tGridCraft\n", &jobs);
+        assert_eq!(there[find("GridCraft").0], State::There);
     }
 
     #[test]
-    fn a_program_is_what_its_line_says() {
-        let zed = find("Zed").1;
-        let same = program(zed.name, zed.megabytes, zed.about, zed.source);
-        assert_eq!((same.name, same.megabytes), ("Zed", zed.megabytes));
+    fn a_program_is_named_after_what_a_person_wants_to_do() {
+        for (place, it) in PROGRAMS.into_iter().enumerate() {
+            let same = program((it.title, it.name), it.megabytes, it.about, it.source);
+            assert_eq!(same, it);
+            assert_ne!(it.title, it.name);
+            assert!(it.about.contains(it.name), "its maker is named too");
+            assert_eq!(place < OFFICE, it.name.ends_with("Craft"));
+        }
     }
 }

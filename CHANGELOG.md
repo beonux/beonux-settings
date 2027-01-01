@@ -84,7 +84,7 @@ All notable changes to this project will be documented in this file.
 - A computer that claims more memory than a number can hold no longer stops the program.
 - Rust 1.85, the one of Debian Stable, builds everything but the window. The window needs 1.92, for GTK 4.
 - Privacy lists what agents did: when, in which apps and how often, without texts or pictures. The list can be erased.
-- **Apps**: one press installs WordCraft, GridCraft, DeckCraft, PdfCraft, RustDesk, Zed, Helix, Nushell, Zellij or Atuin, and one takes it away again. They come for you alone, so nobody needs a password. Nothing loads before that, each line says how much will, and it goes on when the window closes.
+- **Apps** is sorted by what you want to do: Documents, Spreadsheets, Presentations, Edit PDFs and Remote Desktop. One press installs one, and one takes it away again. They come for you alone, so nobody needs a password. Nothing loads before that, each line says how much will, and it goes on when the window closes.
 - **Displays** notices a screen that is plugged in or out while the page is open. While the question to keep a new place is open, every display says where it stands now.
 - The colours, the type and the buttons come from the library that Preview and Video Player use too. A person sees no difference.
 - **Privacy & security**: a switch lets agents, such as Claude Code, ask to see and use the screen. It is off, and Beonux asks each time.

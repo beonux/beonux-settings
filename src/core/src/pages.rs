@@ -271,8 +271,8 @@ pub const PAGES: [Page; 29] = [
         "apps",
         Group::Extras,
         "Apps",
-        "Add more programs with one press",
-        "install remove software store zed helix rustdesk wordcraft gridcraft deckcraft pdfcraft nushell zellij atuin",
+        "Add what you need with one press",
+        "install remove software store office word excel powerpoint letter document spreadsheet table slides presentation pdf remote rustdesk wordcraft gridcraft deckcraft pdfcraft",
         true,
     ),
     page(

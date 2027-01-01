@@ -24,10 +24,7 @@ pub fn check(bytes: &[u8]) {
 fn trouble(one: &str, other: &str) {
     assert!(troubles::told(one).ends_with(troubles::step(one)));
     let _ = (network::reason(one), network::could_be_password(one));
-    let _ = (
-        more::states(one, other, one),
-        keys::removed(one, "ada", other),
-    );
+    let _ = (more::states(one, other), keys::removed(one, "ada", other));
     if let Some(file) = attributions::inside(one) {
         assert!(!file.components().any(|part| part.as_os_str() == ".."));
     }
