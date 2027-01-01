@@ -172,6 +172,18 @@ pub mod tests {
     /// Called from the one test that has the screen.
     pub fn every_page_fits_a_quarter_of_a_small_screen() {
         crate::style::install();
+        assert_eq!(wide_pages(), []);
+        // "Largest" is 1.5 times 96 points, in parts of 1024.
+        let settings = gtk::Settings::default().expect("a screen");
+        let usual = settings.gtk_xft_dpi();
+        settings.set_gtk_xft_dpi(147_456);
+        let wide = wide_pages();
+        settings.set_gtk_xft_dpi(usual);
+        assert_eq!(wide, [], "with the largest letters");
+    }
+
+    /// Every page that is too wide, and by how much.
+    fn wide_pages() -> Vec<(&'static str, [i32; 2])> {
         let backend = Backend::new();
         let mut wide = vec![("a card", [(least_card() - QUARTER).max(0), 0])];
         for page in &PAGES {
@@ -191,6 +203,6 @@ pub mod tests {
             wide.push((page.id, too_wide(&body)));
         }
         wide.retain(|(_, by)| *by != [0, 0]);
-        assert_eq!(wide, []);
+        wide
     }
 }

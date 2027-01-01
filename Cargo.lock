@@ -16,7 +16,7 @@ source = "git+https://github.com/beonux/beonux-inventory?rev=a5140203f953a00473e
 [[package]]
 name = "beonux-look"
 version = "0.0.1"
-source = "git+https://github.com/beonux/beonux-common?rev=d4fd36189f094f17163a5ca3950728ad59719078#d4fd36189f094f17163a5ca3950728ad59719078"
+source = "git+https://github.com/beonux/beonux-common?rev=dd2c7d201e35277b14802f7e9efd64ee9560ac0e#dd2c7d201e35277b14802f7e9efd64ee9560ac0e"
 dependencies = [
  "field-offset",
  "gtk4",

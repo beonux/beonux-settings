@@ -355,7 +355,7 @@ pub fn slider(
     let said = gtk::Label::builder()
         .label(say(&words(value)))
         // Wide enough for the longest words, so that the sliders of a group stand under each other.
-        .width_chars(14)
+        .width_chars(13)
         .xalign(1.0)
         .build();
     let both = gtk::Box::new(gtk::Orientation::Horizontal, 8);

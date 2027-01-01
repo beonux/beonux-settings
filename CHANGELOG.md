@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- "Text size" changes the letters of System Settings too, and every page fits a quarter of a small screen with the largest ones. It changed nothing here.
+- Test the window on Wayland too, on both kinds of processor, and no longer on X11 alone.
 - Programs that System Settings starts ask the desktop again for its look and its dialogs, also when it did not answer before.
 - Write "Do not disturb" as the desktop does.
 - The window comes also when the portal of the desktop does not answer. It waited for it without a word.
