@@ -115,7 +115,7 @@ pub const PROGRAMS: [Program; 10] = [
     program(
         "Zed",
         106,
-        "Write code. Its parts take 2 GB more.",
+        "Write code. Its parts take 2\u{a0}GB more.",
         Source::Store("dev.zed.Zed"),
     ),
     program(

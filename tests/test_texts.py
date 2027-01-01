@@ -26,6 +26,7 @@ AREAS = ("Africa", "America", "Antarctica", "Arctic", "Argentina", "Asia", "Atla
 COMPOSED = {
     "{} TB": "TB",
     "{} MB": "MB",
+    "{}\u00a0MB": "MB",
     "{}, not connected": "not connected",
     "{}, ready to pair": "ready to pair",
     "{}, connected": "connected",
@@ -90,6 +91,7 @@ def texts(path):
     source = re.sub(r'\.get\("\w+"\)', "", source)  # the name of a field in an answer
     for found in re.finditer(r'"((?:[^"\\]|\\.)*)"', source, re.DOTALL):
         text = re.sub(r"\\\n\s*", "", found[1])
+        text = re.sub(r"\\u\{(\w+)\}", lambda sign: chr(int(sign[1], 16)), text)
         yield re.sub(r"\{[^{}]*\}", "{}", text)
 
 

@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A size such as 17 MB is no longer divided at the end of a line.
+- With the largest text, a long name in the list of pages goes on in a second line. It was cut, such as “Confidentialité et sécurité”.
 - A window also comes when the one before is just closing and the desktop does not answer at the same time.
 - An update whose first signature is wrong is named as such, in French too.
 - Two changes of the whole computer at the same time wait for each other.

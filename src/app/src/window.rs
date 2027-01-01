@@ -101,8 +101,10 @@ fn first() -> &'static Page {
 fn list_row(page: &Page) -> gtk::ListBoxRow {
     let name = gtk::Label::builder()
         .label(say(page.title))
+        .hexpand(true)
         .xalign(0.0)
-        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .wrap(true)
+        .wrap_mode(gtk::pango::WrapMode::WordChar)
         .css_classes(["name"])
         .build();
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -484,3 +486,6 @@ impl Window {
         list
     }
 }
+
+#[cfg(test)]
+pub mod tests;

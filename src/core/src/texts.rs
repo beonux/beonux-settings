@@ -183,10 +183,11 @@ mod tests {
     fn a_size_has_its_french_unit_and_comma() {
         let french = french();
         for (english, said) in [
-            ("4 GB", "4 Go"),
-            ("4.0 GB free of 4.8 GB", "4,0 Go libres sur 4,8 Go"),
-            ("1.0 TB", "1,0 To"),
-            ("512 MB", "512 Mo"),
+            ("4 GB", "4\u{a0}Go"),
+            ("4.0 GB free of 4.8 GB", "4,0\u{a0}Go libres sur 4,8\u{a0}Go"),
+            ("1.0 TB", "1,0\u{a0}To"),
+            ("512 MB", "512\u{a0}Mo"),
+            ("Text. 17\u{a0}MB", "Text. 17\u{a0}Mo"),
             (
                 "0.0.2 did not start well, so you use 0.0.1. The version after it comes as usual.",
                 "0.0.2 n’a pas bien démarré\u{a0}: vous utilisez 0.0.1. La version suivante arrivera comme d’habitude.",

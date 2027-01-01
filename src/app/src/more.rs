@@ -15,7 +15,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
     let rows = Rows::new(
         body,
         "More programs",
-        "Nothing loads before you press Install. The first app also brings what apps share, more than 1 GB",
+        "Nothing loads before you press Install. The first app also brings what apps share, more than 1\u{a0}GB",
     );
     rows.show(vec![Line::new("", "Looking for your apps…")], "");
     let (to, visit, body) = (backend.clone(), body.visit(), body.clone());
@@ -46,7 +46,8 @@ fn show(backend: &Rc<Backend>, rows: &Rows, now: [State; 10]) {
             let (to, rows) = (backend.clone(), rows.clone());
             move || job(&to, &rows, program)
         };
-        let size = format!("{} {} MB", say(program.about), program.megabytes);
+        // A number and its unit stay on one line.
+        let size = format!("{} {}\u{a0}MB", say(program.about), program.megabytes);
         let missed = "It could not be installed. Try again later.";
         let coming = "On its way. You can close this window and go on.";
         match state {
