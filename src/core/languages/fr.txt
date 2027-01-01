@@ -1373,6 +1373,7 @@ install remove software store zed helix rustdesk wordcraft gridcraft deckcraft p
 More programs = Autres programmes
 Nothing loads before you press Install. The first app also brings what apps share, more than 1 GB = Rien n’est téléchargé avant que vous appuyiez sur Installer. La première app apporte aussi ce que les apps partagent, plus de 1 Go
 It could not be installed. Try again later. = L’installation a échoué. Réessayez plus tard.
+This app is still running. Close it, and its symbol in the bar if it has one. Then press Remove again. = Cette application est encore ouverte. Fermez-la, ainsi que son icône dans la barre si elle en a une. Appuyez ensuite de nouveau sur Retirer.
 On its way. You can close this window and go on. = En cours. Vous pouvez fermer cette fenêtre et continuer.
 Letters and long texts. An early version. = Lettres et longs textes. Une première version.
 Tables and sums. An early version. = Tableaux et calculs. Une première version.

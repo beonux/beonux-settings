@@ -82,5 +82,12 @@ fn stop(backend: &Rc<Backend>, rows: &Rows, program: Program) {
 }
 
 fn remove(backend: &Rc<Backend>, rows: &Rows, program: Program) {
-    then_look(backend, rows, "sh", program.remove());
+    let (to, rows) = (backend.clone(), rows.clone());
+    let open = || run("flatpak", &["ps", "--columns=application:f"]).unwrap_or_default();
+    beside(open, move |open| {
+        if more::is_running(&program, &open) {
+            return to.tell(Err(more::STILL_RUNS.to_owned()));
+        }
+        then_look(&to, &rows, "sh", program.remove());
+    });
 }

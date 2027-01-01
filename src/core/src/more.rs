@@ -224,6 +224,16 @@ impl Program {
     }
 }
 
+/// What a person reads who takes an app away that still runs.
+pub const STILL_RUNS: &str = "This app is still running. Close it, and its symbol in the bar if it has one. Then press Remove again.";
+
+/// Whether this app runs, from `flatpak ps --columns=application:f`. Flatpak would only set the files of an open app
+/// aside, more than 1 GB with the shared parts, and could not take it away the next time.
+pub fn is_running(program: &Program, open: &str) -> bool {
+    !matches!(program.source, Source::Command(_))
+        && open.lines().any(|id| id.trim() == program.id())
+}
+
 /// What each program is doing: from `flatpak list`, `mise ls --global --installed`, and what `systemctl show`
 /// says of every job, in the order of the programs.
 pub fn states(apps: &str, commands: &str, jobs: &str) -> [State; 10] {
@@ -288,6 +298,19 @@ mod tests {
         assert!(zellij.remove()[1].contains("mise uninstall --all"));
         let words = zellij.install("x86_64");
         assert_eq!(words[4..6], ["--setenv=MISE_DOWNLOAD_CACHE=0", "mise"]);
+    }
+
+    #[test]
+    fn an_app_that_is_open_is_known_by_its_whole_name() {
+        let (_, zed) = find("Zed");
+        let (_, helix) = find("Helix");
+        assert!(is_running(&zed, "org.example.App\ndev.zed.Zed\n"));
+        assert!(!is_running(&zed, "dev.zed.Zed.Helper\n") && !is_running(&zed, ""));
+        assert!(!is_running(&helix, "helix\n"), "no app of Flatpak");
+        assert_ne!(
+            crate::texts::Language::new("fr_FR.UTF-8").say(STILL_RUNS),
+            STILL_RUNS
+        );
     }
 
     #[test]

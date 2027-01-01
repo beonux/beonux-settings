@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- **Remove** on the page Apps asks you to close an app that still runs. Flatpak kept more than 1 GB of an open one on the disk.
 - The question for the password says whether a person, an administrator, or the removal of a person is allowed.
 - A size such as 17 MB is no longer divided at the end of a line.
 - With the largest text, a long name in the list of pages goes on in a second line. It was cut, such as “Confidentialité et sécurité”.
