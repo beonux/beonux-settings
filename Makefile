@@ -19,7 +19,7 @@ check:
 	@python3 scripts/check_unsafe.py
 	@python3 scripts/check-deps.py
 	@python3 -I scripts/check_inventory.py
-	@bash -n scripts/make-previews.sh scripts/release.sh scripts/try_package.sh
+	@bash -n scripts/hidden_screen.sh scripts/make-previews.sh scripts/release.sh scripts/try_package.sh
 	@echo "[check] beonux-settings checks passed."
 
 test: check
@@ -53,6 +53,11 @@ app-check: core-check
 	@cargo clippy --locked --workspace --all-targets -- -D warnings
 	@# One test follows the Tab key, on a screen that nobody sees.
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none xvfb-run -a cargo test --locked --workspace
+
+# The same tests of the app in the way of Beonux, which has Wayland and no X11. Needs mutter.
+app-wayland:
+	@scripts/hidden_screen.sh cargo test --locked -p beonux-system-settings
+.PHONY: app-wayland
 
 # The app holds the place of its helper, so `make install` builds again when it was built for another prefix.
 # After `make app` with the same prefix it builds nothing, and root needs no Rust.

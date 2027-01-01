@@ -50,9 +50,11 @@ jobs:
       - name: Install the GTK 4 files for developers
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fish groff libgtk-4-dev zsh
+          sudo apt-get install -y --no-install-recommends dbus-daemon fish fonts-dejavu-core groff libgtk-4-dev mesa-vulkan-drivers mutter zsh
       - name: Lint and test
         run: make app-check
+      - name: Test the window on Wayland too, as on Beonux
+        run: make app-wayland
       - name: Install under two prefixes, compare the manual page, and take it away again
         run: make verify-install
 

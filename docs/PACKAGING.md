@@ -72,7 +72,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 ## Tests
 
 - `make test-package` tests the core and the helper, with nothing but Rust: no screen, no network.
-- `make app-check` tests the window, and needs Xvfb.
+- `make app-check` tests the window, and needs Xvfb. `make app-wayland` tests it on Wayland, and needs mutter.
 - `make test` also needs the source of beonux-core.
 
 ## Not there
