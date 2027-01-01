@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Programs that System Settings starts ask the desktop again for its look and its dialogs, also when it did not answer before.
+- Write "Do not disturb" as the desktop does.
 - The window comes also when the portal of the desktop does not answer. It waited for it without a word.
 - The code of conduct names an address for a private report.
 - The reasons why a program cannot be looked at for agents are in French too.
