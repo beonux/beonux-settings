@@ -5,7 +5,9 @@
 //! administrator's helper writes the file, and each word is checked here first.
 
 use std::fmt::Write as _;
+use std::fs;
 use std::io::{Read, Write as _};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 /// Where the keys of everyone are. Everybody may read it: a key's public half opens nothing.
@@ -18,13 +20,56 @@ pub const ORIGIN: &str = "pam://beonux";
 pub const MOST: usize = 8;
 
 /// The words for `pamu2fcfg`, so that it makes a key for [`ORIGIN`] and names nobody.
-pub const MAKE: [&str; 5] = ["--origin", ORIGIN, "--appid", ORIGIN, "--nouser"];
+const MAKE: [&str; 5] = ["--origin", ORIGIN, "--appid", ORIGIN, "--nouser"];
 
 /// How `pamu2fcfg` asks for the PIN.
 const ASKS: &str = " PIN for ";
 
 /// The program that talks to the key.
-pub const MAKER: &str = "pamu2fcfg";
+const MAKER: &str = "pamu2fcfg";
+
+/// Where Linux says what each device of this kind is.
+pub const DEVICES: &str = "/sys/class/hidraw";
+
+/// What the passkeys of this computer call themselves. They look like a security key that is plugged in.
+const OURS: &str = "HID_NAME=Beonux passkeys";
+
+/// The command that makes a key, with one that a person holds in their hand.
+///
+/// `pamu2fcfg` takes the first key it finds and has no word to choose another. So the passkeys of this computer are
+/// hidden from it. Without them it starts as it is.
+#[must_use]
+pub fn maker(devices: &Path) -> Command {
+    let ours = ours(devices);
+    if ours.is_empty() {
+        let mut maker = Command::new(MAKER);
+        maker.args(MAKE);
+        return maker;
+    }
+    let mut maker = Command::new("bwrap");
+    // It has to end with the one in front. Else it would read the end of its input as an empty PIN.
+    maker.args(["--die-with-parent", "--dev-bind", "/", "/"]);
+    for device in ours {
+        maker.args(["--bind", "/dev/null", &format!("/dev/{device}")]);
+    }
+    maker.arg(MAKER).args(MAKE);
+    maker
+}
+
+/// The devices that are the passkeys of this computer.
+fn ours(devices: &Path) -> Vec<String> {
+    let all = fs::read_dir(devices).into_iter().flatten().flatten();
+    let is_ours = |device: &fs::DirEntry| {
+        let said = fs::read_to_string(device.path().join("device/uevent")).unwrap_or_default();
+        said.lines().any(|line| line == OURS)
+    };
+    let mut ours: Vec<String> = all
+        .filter(is_ours)
+        .filter_map(|device| device.file_name().into_string().ok())
+        .collect();
+    ours.sort();
+    ours
+}
 
 /// A key as the page shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -314,6 +359,37 @@ mod tests {
         let text = format!("ada{}\n", key('A'));
         assert_eq!(listed(&text, "ada")[0].added, 0);
         assert_eq!(id("short"), "short");
+    }
+
+    #[test]
+    fn the_passkeys_of_this_computer_are_no_key_to_add() {
+        let folder = std::env::temp_dir().join(format!("beonux-keys-{}", std::process::id()));
+        let words = |maker: &Command| {
+            let words = std::iter::once(maker.get_program()).chain(maker.get_args());
+            words
+                .map(|w| w.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let plain = "pamu2fcfg --origin pam://beonux --appid pam://beonux --nouser";
+        assert_eq!(words(&maker(&folder)), plain, "a computer without any");
+        for (device, name) in [
+            ("hidraw0", "Beonux passkeys"),
+            ("hidraw1", "Yubico YubiKey"),
+            ("hidraw2", "Not Beonux passkeys"),
+        ] {
+            let about = folder.join(device).join("device");
+            fs::create_dir_all(&about).unwrap();
+            fs::write(
+                about.join("uevent"),
+                format!("DRIVER=hid\nHID_NAME={name}\n"),
+            )
+            .unwrap();
+        }
+        let hidden = words(&maker(&folder));
+        fs::remove_dir_all(&folder).unwrap();
+        let ours = "bwrap --die-with-parent --dev-bind / / --bind /dev/null /dev/hidraw0";
+        assert_eq!(hidden, format!("{ours} {plain}"));
     }
 
     /// A program that behaves like `pamu2fcfg` does with this script.

@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 use std::fs;
-use std::process::Command;
+use std::path::Path;
 use std::rc::Rc;
 
 use beonux_settings_core::keys::{self, Key, Refusal};
@@ -72,10 +72,7 @@ fn add(group: &Group, pin: Option<String>) {
     }
     let to = group.clone();
     beside(
-        move || {
-            let mut maker = Command::new(keys::MAKER);
-            keys::make(maker.args(keys::MAKE), pin.as_deref())
-        },
+        move || keys::make(&mut keys::maker(Path::new(keys::DEVICES)), pin.as_deref()),
         move |made| {
             to.waits.set(false);
             match made {

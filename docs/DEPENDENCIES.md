@@ -23,6 +23,8 @@ The core, the helper and the question before a call have no foreign crate at all
 | shadow | adding and removing people |
 | systemd | the name of the computer, language, keyboard, private lookups, VPN |
 | The window manager and the shell of Beonux | most pages |
+| pam-u2f | adding a security key |
+| bubblewrap | hides the passkeys of this computer from pam-u2f, which takes the first key it finds |
 | CUPS, Flatpak, mise | Printers, and the pages Apps and Users; those parts stay empty without them |
 
 ## For tests and proofs
