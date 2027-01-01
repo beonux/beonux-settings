@@ -11,6 +11,7 @@
 
 mod about;
 mod across;
+mod again;
 mod agents;
 mod asked;
 mod assistant;
@@ -154,17 +155,20 @@ fn open(page: Option<String>, setting: Option<&str>) -> glib::ExitCode {
         eprintln!("beonux-system-settings: {reason}");
         return glib::ExitCode::FAILURE;
     }
-    let app = gtk::Application::builder()
-        .application_id(ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
-        .build();
-    app.connect_startup(|_| style::install());
-    app.connect_command_line(|app, line| {
-        let args = line.arguments();
-        let word = |at: usize| args.get(at).and_then(|a| a.to_str());
-        window::present(app, word(1), word(2));
-        window::look_for(word(1), word(2), word(3));
-        glib::ExitCode::SUCCESS
-    });
-    app.run()
+    let make = || {
+        let app = gtk::Application::builder()
+            .application_id(ID)
+            .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+            .build();
+        app.connect_startup(|_| style::install());
+        app.connect_command_line(|app, line| {
+            let args = line.arguments();
+            let word = |at: usize| args.get(at).and_then(|a| a.to_str());
+            window::present(app, word(1), word(2));
+            window::look_for(word(1), word(2), word(3));
+            glib::ExitCode::SUCCESS
+        });
+        app
+    };
+    again::run(make, ApplicationExtManual::run)
 }

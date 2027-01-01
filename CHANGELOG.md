@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- System Settings opens also when it is started at the very moment when its last window closes. It ended without a word.
 - A button takes two lines when its words have no room in one, and large letters bring the layout for small windows sooner.
 - With large letters in a small window, the value of a slider goes below it. The page was wider than the window with some fonts.
 - Removing an app takes the parts along that it shared with others, when no other app needs them. They stayed, and could be more than 1 GB.
