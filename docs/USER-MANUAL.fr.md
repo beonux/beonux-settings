@@ -12,7 +12,7 @@ Ouvrez **Paramètres système** depuis le lanceur, ou en cliquant sur votre nom.
 | Batterie et énergie | Charge, veille, mode d’énergie |
 | Général | Nom de l’ordinateur, mises à jour, stockage, langue |
 | À propos | Conditions, confidentialité, et tous ceux dont le travail est dans Beonux |
-| Accessibilité, Apparence | Contraste, mouvement, pointeur, clair et sombre, taille du texte |
+| Accessibilité, Apparence | Contraste, mouvement, pointeur, clair et sombre, taille et graisse du texte |
 | Barre, Lanceur, Bureau et Dock | Ce que montre le bureau |
 | Écrans | Taille, netteté, disposition |
 | Fond d’écran | Une image pour le jour et une pour la nuit |

@@ -398,7 +398,7 @@ fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
         .label(say(&left(guard::SECONDS)))
         .wrap(true)
         .build();
-    let (buttons, back, keep) = question::buttons("Go back", "Keep");
+    let (buttons, back, keep) = question::buttons("Go Back", "Keep");
     let parts: [&gtk::Widget; 3] = [title.upcast_ref(), time.upcast_ref(), buttons.upcast_ref()];
     let used = page.body.in_use();
     let veil = question::cover(&page.backend.over, &parts);

@@ -22,7 +22,7 @@ pub fn line(page: &Rc<Tools>, server: &Server) -> Option<Line> {
     let about = "Something has changed since you looked at it, such as the folders that it opens.";
     let (page, server) = (page.clone(), server.name.clone());
     let look = move || look(&page, &server);
-    Some(Line::new(name, about).button("Look again", look))
+    Some(Line::new(name, about).button("Look Again", look))
 }
 
 /// The button is gone meanwhile, as the program has a minute to answer.
@@ -107,17 +107,17 @@ pub mod tests {
         fs::remove_file(stage.folder.join("look")).unwrap();
         fs::write(stage.folder.join("refusal"), "\"No.\"").unwrap();
         wait("the line", || says(stage, "It does not start"));
-        press(stage, "Look again");
+        press(stage, "Look Again");
         let why = "The program does not answer.";
         wait("the reason", || stage.backend.said.label() == why);
         fs::write(stage.folder.join("look"), FOUND).unwrap();
         wait("the button", || says(stage, "Something has changed since"));
-        press(stage, "Look again");
+        press(stage, "Look Again");
         let question = "Let agents use this program again?";
         wait("the question", || says(stage, question));
         assert!(says(stage, "New: it also opens /p/bin \u{2192} /k/.ssh"));
         assert!(says(stage, "asks you before each use: peek"));
-        press(stage, "Let them");
+        press(stage, "Let Them");
         wait("what is kept", || stage.has("profile", "peek"));
         assert!(stage.has("profile", r#""digest":"d1","want":"refuse""#));
         wait("its start", || !says(stage, "It does not start"));
@@ -135,7 +135,7 @@ pub mod tests {
         wait("the line once more", || {
             says(stage, "Something has changed since")
         });
-        press(stage, "Look again");
+        press(stage, "Look Again");
         wait("no news", || says(stage, "It asks for nothing new."));
         press(stage, "Cancel");
     }

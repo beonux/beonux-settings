@@ -182,7 +182,7 @@ impl Page {
         let mut line = Line::new(&printer.name, printer.about());
         if !printer.first {
             let words = vec!["-d".to_owned(), queue.clone()];
-            line = line.button("Use first", self.press(words));
+            line = line.button("Use First", self.press(words));
         }
         let (this, to) = (self.clone(), queue.clone());
         line = line.button("Test", move || {

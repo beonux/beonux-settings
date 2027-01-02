@@ -112,7 +112,7 @@ fn listen(backend: &Rc<Backend>, rows: &Rows, old: &str, name: &str) {
     let keys = text(&shortcuts::shown(old), "title");
     let wrong = text("", "wrong");
     wrong.set_accessible_role(gtk::AccessibleRole::Alert);
-    let (both, back, go) = buttons("Cancel", "Use these keys");
+    let (both, back, go) = buttons("Cancel", "Use These Keys");
     go.set_sensitive(false);
     let parts: [&gtk::Widget; 5] = [
         title.upcast_ref(),

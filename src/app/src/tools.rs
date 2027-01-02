@@ -53,7 +53,7 @@ pub fn build(backend: &Rc<Backend>, body: &Body) {
 fn build_with(backend: &Rc<Backend>, body: &Body, guard: &'static Path) {
     let limit = "An agent that can run commands by itself can go around this.";
     let group = body.group("Protection", limit);
-    let stop = plain("Stop all");
+    let stop = plain("Stop All");
     body.row(&group, "Stop all tools", &stop);
     let to = backend.clone();
     stop.connect_clicked(move |_| {

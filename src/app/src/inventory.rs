@@ -355,7 +355,7 @@ pub fn show(backend: &Rc<Backend>, body: &Body, all: &Rc<Parts>, wish: Wish) {
         .css_classes(["quiet"]);
     let count = count.accessible_role(gtk::AccessibleRole::Status).build();
     count.set_hexpand(true);
-    let newer = plain("Look for a newer list");
+    let newer = plain("Look for a Newer List");
     let line = gtk::Box::builder().spacing(13).build();
     line.append(&count);
     line.append(&newer);
@@ -381,7 +381,7 @@ pub fn show(backend: &Rc<Backend>, body: &Body, all: &Rc<Parts>, wish: Wish) {
         ),
         apps: Rows::new(body, "Applications", if all.is_newer { &about } else { "" }),
         rows: Rows::new(body, "Attributions", &about),
-        more: plain("Show more"),
+        more: plain("Show More"),
         looking: Cell::new(false),
         changing: Cell::new(false),
     });

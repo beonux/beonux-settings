@@ -12,7 +12,7 @@ Open **System Settings** from the launcher, or with a click on your name. On the
 | Battery & power | Charge, sleep, power mode |
 | General | Name of the computer, updates, storage, language |
 | About | Terms, privacy, and everybody whose work is in Beonux |
-| Accessibility, Appearance | Contrast, motion, pointer, light and dark, size of text |
+| Accessibility, Appearance | Contrast, motion, pointer, light and dark, size and weight of text |
 | Bar, Launcher, Desktop & Dock | What the desktop shows |
 | Displays | Size, sharpness, arrangement |
 | Wallpaper | A picture for day and one for night |
@@ -66,11 +66,11 @@ It is started once, locked in, and you see its tools before any agent may use th
 
 An arrow says that a path leads to another place. Then give it a name. The page shows the command that your agent starts it with.
 
-A program that has changed since you looked at it may not start, and the page says so. Press **Look again** to see what is new. The program starts again only after **Let them**. Your answers for tools that are the same stay.
+A program that has changed since you looked at it may not start, and the page says so. Press **Look Again** to see what is new. The program starts again only after **Let Them**. Your answers for tools that are the same stay.
 
 The second list says what the tools did. If somebody has changed that list, the page tells you.
 
-**Stop all** ends every tool at once. An agent can start one again; to keep it off, choose **Refuse**. An agent that can run commands by itself can go around this protection.
+**Stop All** ends every tool at once. An agent can start one again; to keep it off, choose **Refuse**. An agent that can run commands by itself can go around this protection.
 
 ## More apps
 

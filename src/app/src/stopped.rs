@@ -97,11 +97,11 @@ fn buttons(
             .css_classes(["bare"]);
         all.append(&place.child(&button).build());
     };
-    add("Start it again", "main", start);
+    add("Start It Again", "main", start);
     if found.is_some_and(|found| found.older) {
-        add("Go back to the version before", "plain", go_back);
+        add("Go Back to the Version Before", "plain", go_back);
     }
-    add("Restart the computer", "plain", || {
+    add("Restart the Computer", "plain", || {
         run("systemctl", &["reboot"]).map(|_| ())
     });
     all

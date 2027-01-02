@@ -22,6 +22,7 @@ WANTED = {
     POLICY,
     "libexec/beonux-share-choice",
     "share/applications/org.beonux.Settings.desktop",
+    "share/glib-2.0/schemas/org.beonux.appearance.gschema.xml",
     "share/licenses/beonux-settings/Apache-2.0.txt",
     "share/licenses/beonux-settings/GPL-3.0-or-later.txt",
     "share/licenses/beonux-settings/MIT.txt",

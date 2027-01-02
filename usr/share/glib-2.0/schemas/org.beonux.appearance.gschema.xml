@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<schemalist>
+  <schema id="org.beonux.appearance" path="/org/beonux/appearance/">
+    <key name="bold-text" type="b">
+      <default>false</default>
+      <summary>Bold text</summary>
+      <description>Whether the desktop and the apps of Beonux draw their text with heavier letters.</description>
+    </key>
+  </schema>
+</schemalist>

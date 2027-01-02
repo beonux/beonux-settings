@@ -17,6 +17,8 @@ All notable changes to this project will be documented in this file.
 - A change that could not be saved keeps the window open until you have read it. It was lost without a word when the window closed or the page changed.
 - What went wrong stands in a card with the button Reload, which reads the page again.
 - In French, a program is an "app", a song is a "morceau", and nothing "n’a été modifié" where a change did not happen.
+- Buttons and menu lines have a capital for each main word in English, as in all Beonux apps.
+- "Bold text" on the page Appearance gives heavier letters to the Beonux apps, at once and without a restart.
 - Digits have one width, so a number that changes moves nothing beside it. A test holds every size of letters to the golden steps of Beonux.
 - Find Wi-Fi also by "wifi", "wi fi" and "WLAN". They found nothing, or half of all settings.
 - Words on a button stay on one line where there is room, such as "Look for a newer list".

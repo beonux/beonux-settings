@@ -114,7 +114,7 @@ pub fn uncover(over: &gtk::Overlay, veil: &gtk::Box) {
 }
 
 /// The word that gives somebody a right. The button that says no stands out beside it, and Enter never presses it.
-pub const ALLOWS: &str = "Let them";
+pub const ALLOWS: &str = "Let Them";
 
 /// The two buttons at the foot of a card, side by side. The main one comes last: the one that goes on, unless it takes
 /// something away or gives a right.

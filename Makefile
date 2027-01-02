@@ -69,6 +69,9 @@ install:
 	@install -Dm0755 target/release/beonux-settings-helper "$(DESTDIR)$(HELPER)"
 	@install -Dm0755 target/release/beonux-share-choice "$(DESTDIR)$(PREFIX)/libexec/beonux-share-choice"
 	@install -Dm0644 usr/share/applications/org.beonux.Settings.desktop "$(SHARE)/applications/org.beonux.Settings.desktop"
+	@install -Dm0644 usr/share/glib-2.0/schemas/org.beonux.appearance.gschema.xml "$(SHARE)/glib-2.0/schemas/org.beonux.appearance.gschema.xml"
+	@# A package manager does this by itself, for the folder of the whole system.
+	@[ -n "$(DESTDIR)" ] || glib-compile-schemas "$(SHARE)/glib-2.0/schemas"
 	@install -Dm0644 usr/share/polkit-1/actions/org.beonux.settings.policy "$(SHARE)/polkit-1/actions/org.beonux.settings.policy"
 	@sed -i 's|>/usr/libexec/beonux-settings-helper<|>$(HELPER)<|' "$(SHARE)/polkit-1/actions/org.beonux.settings.policy"
 	@install -Dm0644 man/beonux-system-settings.1 "$(SHARE)/man/man1/beonux-system-settings.1"
@@ -85,12 +88,14 @@ uninstall:
 	@rm -f "$(DESTDIR)$(PREFIX)/bin/beonux-system-settings" "$(DESTDIR)$(HELPER)" \
 		"$(DESTDIR)$(PREFIX)/libexec/beonux-share-choice" \
 		"$(SHARE)/applications/org.beonux.Settings.desktop" \
+		"$(SHARE)/glib-2.0/schemas/org.beonux.appearance.gschema.xml" \
 		"$(SHARE)/polkit-1/actions/org.beonux.settings.policy" \
 		"$(SHARE)/bash-completion/completions/beonux-system-settings" \
 		"$(SHARE)/fish/vendor_completions.d/beonux-system-settings.fish" \
 		"$(SHARE)/zsh/site-functions/_beonux-system-settings" \
 		"$(SHARE)/man/man1/beonux-system-settings.1" \
 		"$(SHARE)/licenses/beonux-settings/GPL-3.0-or-later.txt" "$(SHARE)/licenses/beonux-settings/MIT.txt" "$(SHARE)/licenses/beonux-settings/Apache-2.0.txt"
+	@[ -n "$(DESTDIR)" ] || [ ! -d "$(SHARE)/glib-2.0/schemas" ] || glib-compile-schemas "$(SHARE)/glib-2.0/schemas"
 	@[ ! -d "$(SHARE)/licenses/beonux-settings" ] || rmdir --ignore-fail-on-non-empty "$(SHARE)/licenses/beonux-settings"
 
 verify-install:

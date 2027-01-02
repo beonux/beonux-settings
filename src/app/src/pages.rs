@@ -8,8 +8,8 @@ use gtk::gdk;
 use crate::backend::Backend;
 use crate::widgets::{icon_of, Body};
 use crate::{
-    about, assistant, battery, connections, displays, general, input, more, passkeys, people,
-    place, printers, quiet, shell, shortcuts, sound, tools, wallpaper, windows,
+    about, assistant, battery, connections, displays, general, input, letters, more, passkeys,
+    people, place, printers, quiet, shell, shortcuts, sound, tools, wallpaper, windows,
 };
 
 /// The icons beside those of the pages.
@@ -28,7 +28,7 @@ pub fn ready() -> impl Iterator<Item = &'static Page> {
 type Build = fn(&Rc<Backend>, &Body);
 
 /// The pages with code of their own. The shell knows the others.
-const OWN: [(&str, Build); 16] = [
+const OWN: [(&str, Build); 17] = [
     ("wifi", connections::wifi),
     ("bluetooth", connections::bluetooth),
     ("network", connections::network),
@@ -42,6 +42,7 @@ const OWN: [(&str, Build); 16] = [
     ("plugins", people::plugins),
     ("printers", printers::build),
     ("displays", displays::build),
+    ("appearance", appearance),
     ("keyboard", keyboard),
     ("mouse", input::pointers),
     ("windows", windows::build),
@@ -53,6 +54,11 @@ pub fn build(page: &Page, backend: &Rc<Backend>, body: &Body) {
         Some((_, own)) => own(backend, body),
         None => shared(page.id, backend, body),
     }
+}
+
+fn appearance(backend: &Rc<Backend>, body: &Body) {
+    shell::build("appearance", backend, body);
+    letters::build(body);
 }
 
 fn keyboard(backend: &Rc<Backend>, body: &Body) {
@@ -166,7 +172,7 @@ pub mod tests {
                 Field::Secret("Password again"),
                 Field::One("Country", vec!["a long name of a place ".repeat(5)]),
             ],
-            go: "Restart to finish",
+            go: "Restart to Finish",
         };
         ask(&over, question, |_| Ok(()));
         let card = over.last_child().expect("the card lies over the page");

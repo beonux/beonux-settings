@@ -57,6 +57,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 | `/usr/bin/beonux-system-settings` | The window |
 | `/usr/libexec/beonux-settings-helper` | The changes that need an administrator. polkit starts it, and allows only this place |
 | `/usr/libexec/beonux-share-choice` | Asks what a call may show. The desktop starts it |
+| `/usr/share/glib-2.0/schemas/org.beonux.appearance.gschema.xml` | The setting "Bold text", which every Beonux app reads. GLib finds it once `glib-compile-schemas` has run on the folder: the package managers do so by themselves, and so does `make install` without `DESTDIR` |
 | `/usr/share/polkit-1/actions/org.beonux.settings.policy` | Who may do what, and the questions in English and French |
 | `/usr/share/applications/org.beonux.Settings.desktop` | The entry in the menu |
 | `/usr/share/man/man1/beonux-system-settings.1` | The manual page |

@@ -123,7 +123,7 @@ fn rename(backend: &Rc<Backend>, label: &gtk::Label) {
 fn updates(backend: &Rc<Backend>, body: &Body) {
     let group = body.group("Updates", "Beonux looks for them by itself");
     let said = beside();
-    let button = plain("Look now");
+    let button = plain("Look Now");
     let both = across::flow(13);
     both.append(&said);
     both.append(&button);
@@ -133,7 +133,7 @@ fn updates(backend: &Rc<Backend>, body: &Body) {
     let show = move |value: &Value| {
         let (text, is_ready) = computer::updates(value);
         said.set_label(&say(&text));
-        look.set_label(&say(if is_ready { "Install" } else { "Look now" }));
+        look.set_label(&say(if is_ready { "Install" } else { "Look Now" }));
         look.set_sensitive(!text.ends_with('…'));
         known.set(is_ready);
     };

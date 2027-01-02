@@ -26,6 +26,7 @@ mod hits;
 mod input;
 mod inventory;
 mod keys;
+mod letters;
 mod lists;
 mod menu;
 mod more;

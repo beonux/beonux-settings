@@ -100,11 +100,11 @@ impl Versions {
     /// One line for people.
     pub fn offer(&self) -> Offer {
         let now = &self.now;
-        let back = self.older.then_some(("Go back", "back"));
+        let back = self.older.then_some(("Go Back", "back"));
         match (&self.next, &self.failed) {
             (Some(next), _) => (
                 format!("This is {now}. The next start brings back {next}."),
-                Some(("Keep it", "keep")),
+                Some(("Keep It", "keep")),
             ),
             (None, Some(failed)) => (
                 format!("{failed} did not start well, so you use {now}. The version after it comes as usual."),
@@ -179,7 +179,7 @@ mod tests {
         let tried = "beonux-v3_0.0.2+2-1.efi";
         let (said, button) = seen(tried, &[OLD], &[tried, OLD, MENU]);
         assert_eq!(said, "This is 0.0.2. The next start brings back 0.0.1.");
-        assert_eq!(button, Some(("Keep it", "keep")));
+        assert_eq!(button, Some(("Keep It", "keep")));
     }
 
     #[test]
@@ -187,7 +187,7 @@ mod tests {
         for default in [&[NEW][..], &[]] {
             let (said, button) = seen(NEW, default, &[NEW, OLD, MENU]);
             assert_eq!(said, "0.0.2 stays. An older version is still here.");
-            assert_eq!(button, Some(("Go back", "back")));
+            assert_eq!(button, Some(("Go Back", "back")));
         }
     }
 
@@ -234,7 +234,7 @@ mod tests {
             "0.0.2 did not start well, so you use 0.0.1. The version after it comes as usual.";
         assert_eq!(found.offer(), (said.to_owned(), None));
         found.older = true;
-        assert_eq!(found.offer(), (said.to_owned(), Some(("Go back", "back"))));
+        assert_eq!(found.offer(), (said.to_owned(), Some(("Go Back", "back"))));
     }
 
     #[test]

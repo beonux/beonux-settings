@@ -30,7 +30,7 @@ pub fn start(page: &Rc<Tools>, button: &gtk::Button) {
             empty("Names of values it gets"),
             Field::One("Internet", INTERNET.map(str::to_owned).to_vec()),
         ],
-        go: "Look at it",
+        go: "Look at It",
     };
     let (page, button) = (page.clone(), button.clone());
     ask(&page.backend.over.clone(), question, move |filled| {
@@ -160,7 +160,7 @@ pub mod tests {
         let add = stage.body.control("Add a program");
         let add = add.and_downcast::<gtk::Button>().unwrap();
         add.emit_clicked();
-        fill(stage, " ", "Look at it");
+        fill(stage, " ", "Look at It");
         assert!(says(stage, "Name a program first."));
         // Return in a field does what the main button does.
         let entries = all::<gtk::Entry>(stage.backend.over.upcast_ref());
@@ -184,12 +184,12 @@ pub mod tests {
         assert_eq!(main.unwrap().label().as_deref(), Some("Cancel"));
         let window = main.unwrap().root().and_downcast::<gtk::Window>();
         assert!(window.unwrap().default_widget().is_none());
-        fill(stage, "files", "Let them");
+        fill(stage, "files", "Let Them");
         assert!(says(stage, "Another program has this name."));
-        fill(stage, "My notes", "Let them");
+        fill(stage, "My notes", "Let Them");
         assert!(says(stage, "digits, - and _ only."));
         assert!(!stage.has("words", "allow my"));
-        fill(stage, "notes", "Let them");
+        fill(stage, "notes", "Let Them");
         wait("what is kept", || stage.has("profile", "peek"));
         assert!(stage.has("words", "allow notes") && !says(stage, question));
         // The stand-in has one place only.

@@ -28,7 +28,7 @@ pub(crate) const fn set(
 }
 
 /// The settings that niri and the system keep. [`crate::pages::settings`] has all of them.
-pub(crate) const SETTINGS: [Setting; 70] = [
+pub(crate) const SETTINGS: [Setting; 71] = [
     set(
         "tools",
         "Stop all tools",
@@ -136,6 +136,12 @@ pub(crate) const SETTINGS: [Setting; 70] = [
         "One row across both screens",
         "Windows go on from one screen to the next",
         "span second monitor continue scroll",
+    ),
+    set(
+        "appearance",
+        "Bold text",
+        "Heavier letters on the desktop and in Beonux apps",
+        "font thick weight read easier",
     ),
     set(
         "printers",

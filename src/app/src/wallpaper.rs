@@ -119,7 +119,7 @@ fn show(picture: &gtk::Picture, file: &str) {
 
 /// The lock screen shows the picture of the desktop, or one of its own.
 fn lock_screen(backend: &Rc<Backend>, body: &Body, group: &gtk::ListBox) {
-    let (same, other) = (plain("Same picture"), plain("Choose"));
+    let (same, other) = (plain("Same Picture"), plain("Choose"));
     body.row(group, "Lock screen picture", &pair(&same, &other));
     let to = backend.clone();
     same.connect_clicked(move |_| to.tell(shell::set("lockScreenWallpaperPath", "")));

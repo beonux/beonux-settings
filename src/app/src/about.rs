@@ -182,7 +182,7 @@ fn everyone(backend: &Rc<Backend>, body: &Body, wish: Wish) {
             "Attributions",
             "Beonux stands on the work of many people. Thank you.",
         ),
-        more: plain("Show more"),
+        more: plain("Show More"),
     });
     let list = this.clone();
     let choice = list_said(&KINDS, kind, move |at| {

@@ -51,6 +51,7 @@ python3 -I scripts/crate_licences.py > %{buildroot}%{_datadir}/licenses/%{name}/
 %{_prefix}/libexec/beonux-settings-helper
 %{_prefix}/libexec/beonux-share-choice
 %{_datadir}/applications/org.beonux.Settings.desktop
+%{_datadir}/glib-2.0/schemas/org.beonux.appearance.gschema.xml
 %{_datadir}/polkit-1/actions/org.beonux.settings.policy
 %{_datadir}/bash-completion/completions/beonux-system-settings
 %{_datadir}/fish/vendor_completions.d/beonux-system-settings.fish
