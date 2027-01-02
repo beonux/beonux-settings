@@ -130,6 +130,7 @@ mod tests {
         crate::across::tests::a_control_goes_below_its_words_when_both_do_not_fit();
         crate::pages::tests::every_page_fits_a_quarter_of_a_small_screen();
         crate::backend::tests::a_change_that_is_refused_is_told_once();
+        crate::backend::tests::the_words_of_a_message_keep_their_room();
         crate::menu::tests::each_line_opens_its_window();
         crate::window::tests::every_name_in_the_list_is_whole();
         crate::lists::tests::a_place_is_found_by_both_names();

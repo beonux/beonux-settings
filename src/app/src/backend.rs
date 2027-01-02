@@ -13,6 +13,7 @@ use beonux_settings_core::troubles::{step, step_after};
 use gtk::glib;
 use gtk::prelude::*;
 
+use crate::across;
 use crate::widgets::plain;
 
 /// How long to wait after the last movement of a slider before saving.
@@ -51,16 +52,15 @@ impl Backend {
             .wrap(true)
             .wrap_mode(gtk::pango::WrapMode::WordChar)
             .xalign(0.0)
-            .hexpand(true)
+            // With less room than this a sentence becomes a column, so the button goes below it.
+            .width_chars(16)
             .accessible_role(gtk::AccessibleRole::Alert)
             .build();
         let reload = plain("Reload");
         reload.set_valign(gtk::Align::Center);
-        let message = gtk::Box::builder()
-            .spacing(13)
-            .visible(false)
-            .css_classes(["message"])
-            .build();
+        let message = across::line(13);
+        message.set_visible(false);
+        message.add_css_class("message");
         message.append(&said);
         message.append(&reload);
         Rc::new(Self {
@@ -148,6 +148,25 @@ pub mod tests {
     use super::*;
 
     /// Run from the first window test, as GTK stays in one thread.
+    /// Called from the one test that has the screen. In the narrowest window, with the largest letters, the
+    /// button goes below the words and does not make a thin column of them.
+    pub fn the_words_of_a_message_keep_their_room() {
+        let settings = gtk::Settings::default().expect("a screen");
+        let usual = settings.gtk_xft_dpi();
+        settings.set_gtk_xft_dpi(147_456);
+        let backend = Backend::new();
+        backend.tell(Err("The desktop did not answer. ".repeat(6)));
+        let window = gtk::Window::builder().child(&backend.message);
+        let window = window.css_classes(["beonux", "quarter"]).build();
+        let high = |part: &gtk::Widget, width| part.measure(gtk::Orientation::Vertical, width).1;
+        let words = high(backend.said.upcast_ref(), 248);
+        let button = high(backend.reload.upcast_ref(), -1);
+        let card = high(backend.message.upcast_ref(), 304);
+        window.destroy();
+        settings.set_gtk_xft_dpi(usual);
+        assert!(card - words - button < 89, "{card} {words} {button}");
+    }
+
     pub fn a_change_that_is_refused_is_told_once() {
         let backend = Backend::new();
         assert!(backend.flush(), "nothing waits");
