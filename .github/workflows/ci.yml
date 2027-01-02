@@ -67,7 +67,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install the check of beonux-i18n
-        run: cargo install --locked --git https://github.com/beonux/beonux-i18n --rev 94cb00fda4decb9b42efc8e5211ca5d1d852262e beonux-i18n
+        run: cargo install --locked --git https://github.com/beonux/beonux-i18n --rev d423fd7264c78faec31d33954fc217dd7faec9d2 beonux-i18n
       - run: beonux-i18n check src/core/languages/fr.txt
 
   oldest-rust:
