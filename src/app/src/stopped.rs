@@ -49,7 +49,7 @@ fn window(app: &gtk::Application) -> gtk::ApplicationWindow {
     for side in [gtk::Widget::set_margin_start, gtk::Widget::set_margin_end] {
         side(content.upcast_ref(), 34);
     }
-    content.append(&text("The desktop stopped", "page-name"));
+    content.append(&text("The desktop stopped", "bx-page-name"));
     let why = "It stopped several times in a row, so Beonux no longer starts it by itself. Your windows and files are as you left them.";
     content.append(&text(why, "name"));
     if let Some(found) = &found {

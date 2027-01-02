@@ -6,8 +6,6 @@
   border-right: 1px solid var(--bx-rim);
 }
 .ways.narrow { border-right: none; }
-/* The brand lettering. Only page names use it: it has all their letters, but not those of every person or network. */
-.page-name { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 
 list.pages { background: none; }
 list.pages > row {
@@ -96,7 +94,7 @@ scale:focus-visible > trough > slider, .toggles button:focus-visible {
 }
 
 .message { margin: 0 34px 21px; padding: 13px 21px; border: 2px solid var(--bx-accent); border-radius: 13px; background: var(--bx-raised); }
-.quarter .page-name { font-family: "Beonux Sans"; font-size: 21px; }
+.quarter .bx-page-name { font-family: "Beonux Sans"; font-size: 21px; }
 .quarter .message { margin: 0 13px 13px; padding: 13px; }
 .wrong { font-weight: 600; }
 .preview { border: 1px solid var(--bx-edge); border-radius: 13px; }

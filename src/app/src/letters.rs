@@ -1,5 +1,6 @@
 //! Bold text, which the apps of Beonux follow at once. The desktop has no setting for it, so it is one of ours.
 
+use beonux_settings_core::texts::say;
 use gtk::gio;
 use gtk::prelude::*;
 
@@ -9,11 +10,39 @@ use crate::widgets::{missing, Body};
 const PLACE: &str = "org.beonux.appearance";
 const KEY: &str = "bold-text";
 
+/// What the card shows, each in a style that all Beonux apps share.
+const SAMPLES: [(&str, &str); 5] = [
+    ("The name of a page", "bx-page-name"),
+    ("A title", "bx-title"),
+    ("The text that you read most", "bx-body"),
+    ("A note under it", "bx-caption"),
+    ("What a program says: 0123456789", "bx-mono"),
+];
+
 /// The switch, on the page Appearance.
 pub fn build(body: &Body) {
     let group = body.group("Weight", "How thick letters are");
     let control = control(gio::SettingsSchemaSource::default().as_ref());
     body.row(&group, "Bold text", &control);
+    let group = body.group("Sample", "What text looks like now");
+    let row = gtk::ListBoxRow::builder().child(&samples());
+    group.append(&row.activatable(false).focusable(false).build());
+}
+
+/// The styles below each other, as the person has them now.
+fn samples() -> gtk::Box {
+    let all = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(8)
+        .margin_top(13)
+        .margin_bottom(13)
+        .build();
+    for (words, class) in SAMPLES {
+        let line = gtk::Label::builder().label(say(words)).xalign(0.0);
+        let line = line.wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar);
+        all.append(&line.css_classes([class]).build());
+    }
+    all
 }
 
 /// A switch that follows the setting, or words where this computer does not have it.

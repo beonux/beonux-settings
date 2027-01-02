@@ -391,7 +391,7 @@ fn left(seconds: u64) -> String {
 fn ask(page: &Rc<Page>, new: Vec<Display>, guard: (Child, ChildStdin)) {
     let title = gtk::Label::builder()
         .label(say("Keep these display settings?"))
-        .css_classes(["title"])
+        .css_classes(["bx-title"])
         .wrap(true)
         .build();
     let time = gtk::Label::builder()

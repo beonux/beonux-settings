@@ -155,7 +155,8 @@ impl Window {
             main: gtk::Box::new(gtk::Orientation::Vertical, 0),
             head: gtk::Box::new(gtk::Orientation::Horizontal, 13),
             back: beonux_look::button::round("go-previous-symbolic", &say("Back to the list")),
-            title: label("page-name"),
+            // The brand lettering has the letters of our page names, but not those of every person or network.
+            title: label("bx-page-name"),
             about: label("quiet"),
             scroll: scroller(),
             pages: scroller(),
