@@ -109,7 +109,7 @@ pub mod tests {
         wait("the line", || says(stage, "It does not start"));
         press(stage, "Look again");
         let why = "The program does not answer.";
-        wait("the reason", || stage.backend.message.label() == why);
+        wait("the reason", || stage.backend.said.label() == why);
         fs::write(stage.folder.join("look"), FOUND).unwrap();
         wait("the button", || says(stage, "Something has changed since"));
         press(stage, "Look again");

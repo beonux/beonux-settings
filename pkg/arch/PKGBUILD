@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc='System Settings for the Beonux desktop'
 arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-settings'
-license=('MIT OR Apache-2.0')
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('cairo' 'gdk-pixbuf2' 'glib2' 'glibc' 'graphene' 'gtk4>=1:4.16' 'libgcc' 'pango' 'polkit' 'shadow' 'systemd')
 makedepends=('cargo' 'python')
 checkdepends=()

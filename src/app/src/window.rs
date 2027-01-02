@@ -285,8 +285,14 @@ impl Window {
             }
         });
         let this = self.clone();
+        let reload = move |_: &gtk::Button| this.page.get().iter().for_each(|p| this.show(p, true));
+        self.backend.reload.connect_clicked(reload);
+        let this = self.clone();
         self.window.connect_close_request(move |_| {
-            this.backend.flush();
+            // What was refused is told first. Who closes again has read it.
+            if !this.backend.flush() {
+                return glib::Propagation::Stop;
+            }
             this.body.clear();
             OPEN.set(None);
             glib::Propagation::Proceed
@@ -358,8 +364,9 @@ impl Window {
 
     /// Open a page. It is read from disk each time, and only one exists.
     fn show(&self, page: &'static Page, chosen: bool) {
-        self.backend.flush();
-        self.backend.tell(Ok(()));
+        if self.backend.flush() {
+            self.backend.tell(Ok(()));
+        }
         self.page.set(Some(page));
         self.head(page.title, page.about);
         self.body.clear();

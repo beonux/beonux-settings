@@ -16,7 +16,7 @@ NOT_FOR_PEOPLE = re.compile(
     r"""^(?:(?:GET|HWResolution|Description|Alerts|Loader|Mod\+|Ctrl\+|Alt\+|Shift|Flipped|IPv4|Print$|
     Enable|Charge\w+Supported|Charge\w+Enabled|Preshared|Endpoint|Persistent|Allowed|MTU|Listen|Address=|Domains=|
     Super$|High$|Normal\(|Every\ setting\ has|English\ \(|Fran|Deutsch|Espa|
-    NameHasOwner$|ReadAll$|\w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
+    NameHasOwner$|USER-MANUAL|ReadAll$|\w+_$|Hidden$|MemTotal|Monitor:|Window:|Print\ Screen$)
     |\{\}(?:%|\ \(\{\}\)$|\ (?:pt|ms|Hz|\{\}|×|no-portals$|is\ not\ in\ the\ catalogue)|,\ ?\{\}|\.\ (?:\{\})?$|\.new$|:\ \{\}\ has\ no))""",
     re.VERBOSE,
 )

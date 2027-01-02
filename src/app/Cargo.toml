@@ -4,7 +4,7 @@ description = "System Settings for Beonux"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license = "GPL-3.0-or-later"
 repository.workspace = true
 publish.workspace = true
 
@@ -13,6 +13,6 @@ workspace = true
 
 [dependencies]
 beonux-inventory = { git = "https://github.com/beonux/beonux-inventory", rev = "a5140203f953a00473e447b60df7f8279c4dec6f" }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "70116ba5c3351c96294fd0130daffb9c77a91ebb" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "278b5638fee60ce7847bbc60e3332759af6ca212" }
 beonux-settings-core = { path = "../core" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_12"] }

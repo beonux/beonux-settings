@@ -75,7 +75,7 @@ install:
 	@install -Dm0644 completions/beonux-system-settings.bash "$(SHARE)/bash-completion/completions/beonux-system-settings"
 	@install -Dm0644 completions/beonux-system-settings.fish "$(SHARE)/fish/vendor_completions.d/beonux-system-settings.fish"
 	@install -Dm0644 completions/_beonux-system-settings "$(SHARE)/zsh/site-functions/_beonux-system-settings"
-	@install -Dm0644 -t "$(SHARE)/licenses/beonux-settings" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0644 -t "$(SHARE)/licenses/beonux-settings" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
 
 # The image builds and installs in one step.
 app-install: app install
@@ -90,7 +90,7 @@ uninstall:
 		"$(SHARE)/fish/vendor_completions.d/beonux-system-settings.fish" \
 		"$(SHARE)/zsh/site-functions/_beonux-system-settings" \
 		"$(SHARE)/man/man1/beonux-system-settings.1" \
-		"$(SHARE)/licenses/beonux-settings/MIT.txt" "$(SHARE)/licenses/beonux-settings/Apache-2.0.txt"
+		"$(SHARE)/licenses/beonux-settings/GPL-3.0-or-later.txt" "$(SHARE)/licenses/beonux-settings/MIT.txt" "$(SHARE)/licenses/beonux-settings/Apache-2.0.txt"
 	@[ ! -d "$(SHARE)/licenses/beonux-settings" ] || rmdir --ignore-fail-on-non-empty "$(SHARE)/licenses/beonux-settings"
 
 verify-install:

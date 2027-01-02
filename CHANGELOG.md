@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The menu behind the b has the guide, a window on the app and the way out. F1 opens the guide inside the app, in English or French, and Ctrl Q closes the app.
+- System Settings is under GPL 3.0 or later, as the other Beonux apps are. Its core, its helper, its tests and its scripts stay under MIT or Apache 2.0.
+- A change that could not be saved keeps the window open until you have read it. It was lost without a word when the window closed or the page changed.
+- What went wrong stands in a card with the button Reload, which reads the page again.
+- In French, a program is an "app", a song is a "morceau", and nothing "n’a été modifié" where a change did not happen.
 - Digits have one width, so a number that changes moves nothing beside it. A test holds every size of letters to the golden steps of Beonux.
 - Find Wi-Fi also by "wifi", "wi fi" and "WLAN". They found nothing, or half of all settings.
 - Words on a button stay on one line where there is room, such as "Look for a newer list".

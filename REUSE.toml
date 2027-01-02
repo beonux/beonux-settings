@@ -1,7 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: GPL-3.0-or-later
 version = 1
 
+# Files that cannot or do not name their own licence.
 [[annotations]]
 path = ["**"]
-precedence = "aggregate"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The core and the helper without a window, and the tools around the app. Other projects may take them.
+[[annotations]]
+path = ["src/core/**", "src/helper/**", "src/share/**", "tests/**", "proofs/**", "fuzz/**", "scripts/**", "pkg/**", "completions/**", "usr/share/polkit-1/**", ".clusterfuzzlite/**", ".devcontainer/**", ".github/**"]
+precedence = "closest"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
 SPDX-License-Identifier = "MIT OR Apache-2.0"

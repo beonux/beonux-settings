@@ -247,13 +247,13 @@ mod tests {
             ("Known. Weak signal", "Connu. Signal faible"),
             (
                 "The old settings are back. Nothing was changed.",
-                "Les anciens réglages sont revenus. Rien n’a été changé.",
+                "Les anciens réglages sont revenus. Rien n’a été modifié.",
             ),
             (
                 "On your network, Hall. Its address has changed",
                 "Sur votre réseau, Hall. Son adresse a changé",
             ),
-            ("Nothing was changed. Sound", "Rien n’a été changé. Son"),
+            ("Nothing was changed. Sound", "Rien n’a été modifié. Son"),
             (
                 "The old settings come back in 9 seconds.",
                 "Les anciens réglages reviennent dans 9 secondes.",

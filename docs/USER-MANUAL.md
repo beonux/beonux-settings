@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # System Settings: the manual
 
@@ -56,7 +56,9 @@ A page that your computer cannot use yet is not shown. `beonux-system-settings p
 
 An AI agent can use the tools of other programs. Beonux locks each program in, and asks you before a tool is used.
 
-The page has two lists for each program. The first one says which folders it may see or change, and whether it may use the internet. Each of its tools has a choice: **Ask me**, **Allow** or **Refuse**. A new choice counts for the next use, also while the agent works.
+The page has two lists for each program.
+
+The first one says which folders it may see or change, and whether it may use the internet. Each of its tools has a choice: **Ask me**, **Allow** or **Refuse**. A new choice counts for the next use, also while the agent works.
 
 To add a program, press **Add** and write it as in a terminal, such as `npx my-notes`. Say which folders it may see or change, and whether it may use the internet.
 
@@ -85,6 +87,8 @@ With Beonux AI on this computer, its choice comes a few seconds later, in a grou
 ## Keyboard
 
 Tab goes to every control. The arrow keys go through the pages and the wallpapers. Space or Return uses what has the frame. A finger works everywhere too.
+
+F1 opens this guide, and Ctrl Q closes the app.
 
 ## From a terminal
 

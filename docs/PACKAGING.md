@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Packaging beonux-settings
 
@@ -27,7 +27,7 @@ The owner's signature, the checksums and the build on GitHub can each be checked
 
 ## Licence
 
-`MIT OR Apache-2.0`, both in `LICENSES/`. [`deny.toml`](../deny.toml) holds the list of licences that a crate may have.
+The app is under `GPL-3.0-or-later`. Its core, its helper and the tools around it, such as tests and scripts, are under `MIT OR Apache-2.0`. The texts are in `LICENSES/`. [`deny.toml`](../deny.toml) holds the list of licences that a crate may have.
 
 ## What it needs
 

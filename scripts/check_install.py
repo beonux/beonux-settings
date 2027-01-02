@@ -23,6 +23,7 @@ WANTED = {
     "libexec/beonux-share-choice",
     "share/applications/org.beonux.Settings.desktop",
     "share/licenses/beonux-settings/Apache-2.0.txt",
+    "share/licenses/beonux-settings/GPL-3.0-or-later.txt",
     "share/licenses/beonux-settings/MIT.txt",
     "share/man/man1/beonux-system-settings.1",
     "share/bash-completion/completions/beonux-system-settings",

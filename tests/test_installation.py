@@ -44,7 +44,7 @@ class TestInstallation(unittest.TestCase):
 
     def test_a_whole_installation_passes(self) -> None:
         """All files, and the same helper for polkit and the app."""
-        self.assertEqual(self.look(), (0, "installation in /usr/local: 11 files, one place for the helper\n"))
+        self.assertEqual(self.look(), (0, "installation in /usr/local: 12 files, one place for the helper\n"))
 
     def test_a_missing_and_a_strange_file_are_named(self) -> None:
         """Both in one line."""

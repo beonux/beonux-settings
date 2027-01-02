@@ -4,6 +4,10 @@ Source: https://github.com/beonux/beonux-settings
 
 Files: *
 Copyright: 2026 Sebastien Rousseau and Beonux contributors
+License: GPL-3+
+
+Files: src/core/* src/helper/* src/share/* tests/* proofs/* fuzz/* scripts/* pkg/* completions/*
+Copyright: 2026 Sebastien Rousseau and Beonux contributors
 License: Expat or Apache-2.0
 
 Files: vendor/*
@@ -11,6 +15,15 @@ Copyright: the authors that each crate names
 License: Expat or Apache-2.0
 Comment: The list of parts of a release, NAME-VERSION.spdx.json, has the licence
  of each crate.
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify it under
+ the terms of the GNU General Public License as published by the Free Software
+ Foundation, either version 3 of the License, or (at your option) any later
+ version.
+ .
+ On Debian systems, the full text of the GNU General Public License version 3
+ is in /usr/share/common-licenses/GPL-3.
 
 License: Expat
  MIT License

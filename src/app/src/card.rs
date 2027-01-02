@@ -129,6 +129,8 @@ mod tests {
         crate::rows::tests::return_never_presses_a_button_that_nobody_chose();
         crate::across::tests::a_control_goes_below_its_words_when_both_do_not_fit();
         crate::pages::tests::every_page_fits_a_quarter_of_a_small_screen();
+        crate::backend::tests::a_change_that_is_refused_is_told_once();
+        crate::menu::tests::each_line_opens_its_window();
         crate::window::tests::every_name_in_the_list_is_whole();
         crate::lists::tests::a_place_is_found_by_both_names();
         crate::lists::tests::a_hit_that_is_pressed_is_the_one_taken();

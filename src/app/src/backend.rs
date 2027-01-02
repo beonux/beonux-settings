@@ -13,6 +13,8 @@ use beonux_settings_core::troubles::{step, step_after};
 use gtk::glib;
 use gtk::prelude::*;
 
+use crate::widgets::plain;
+
 /// How long to wait after the last movement of a slider before saving.
 const PAUSE: Duration = Duration::from_millis(250);
 
@@ -26,8 +28,12 @@ pub type Job = Box<dyn FnOnce(&Backend) -> Result<(), String>>;
 pub struct Backend {
     /// The files.
     pub store: Store,
-    /// The line at the foot of the window that says what went wrong.
-    pub message: gtk::Label,
+    /// The card at the foot of the window that says what went wrong.
+    pub message: gtk::Box,
+    /// Its button, which reads the page again: what is shown then is what counts.
+    pub reload: gtk::Button,
+    /// Its words.
+    pub said: gtk::Label,
     /// Where a question appears, above the page.
     pub over: gtk::Overlay,
     pending: RefCell<Vec<(&'static str, Job)>>,
@@ -41,17 +47,27 @@ pub fn socket() -> Option<PathBuf> {
 
 impl Backend {
     pub fn new() -> Rc<Self> {
-        let message = gtk::Label::builder()
+        let said = gtk::Label::builder()
             .wrap(true)
             .wrap_mode(gtk::pango::WrapMode::WordChar)
             .xalign(0.0)
-            .visible(false)
-            .css_classes(["message"])
+            .hexpand(true)
             .accessible_role(gtk::AccessibleRole::Alert)
             .build();
+        let reload = plain("Reload");
+        reload.set_valign(gtk::Align::Center);
+        let message = gtk::Box::builder()
+            .spacing(13)
+            .visible(false)
+            .css_classes(["message"])
+            .build();
+        message.append(&said);
+        message.append(&reload);
         Rc::new(Self {
             store: Store::new(glib::user_config_dir().join("niri")),
             message,
+            reload,
+            said,
             over: gtk::Overlay::new(),
             pending: RefCell::default(),
             waiting: Cell::new(false),
@@ -62,7 +78,7 @@ impl Backend {
     pub fn tell(&self, result: Result<(), String>) {
         let reason = result.err();
         self.message.set_visible(reason.is_some());
-        self.message.set_label(&say(&reason.unwrap_or_default()));
+        self.said.set_label(&say(&reason.unwrap_or_default()));
     }
 
     /// Save a file soon. Several changes in a row are saved once.
@@ -80,21 +96,25 @@ impl Backend {
         pending.push((name, job));
         if !self.waiting.replace(true) {
             let this = self.clone();
-            glib::timeout_add_local_once(PAUSE, move || this.flush());
+            glib::timeout_add_local_once(PAUSE, move || {
+                this.flush();
+            });
         }
     }
 
-    /// Save what is waiting, at once. Also called when the window closes.
-    pub fn flush(&self) {
+    /// Save what is waiting, at once, and tell whether nothing was refused. Also called when the window closes.
+    pub fn flush(&self) -> bool {
         self.waiting.set(false);
         let jobs = self.pending.take();
         if jobs.is_empty() {
-            return;
+            return true;
         }
         // Every job is done, and the first refusal is the one that is told.
         let done: Vec<_> = jobs.into_iter().map(|(_, job)| job(self)).collect();
         let result: Result<(), String> = done.into_iter().collect();
+        let is_saved = result.is_ok();
         self.tell(result.map_err(|e| format!("This change was not saved. {e}")));
+        is_saved
     }
 }
 
@@ -124,8 +144,19 @@ fn reason(text: &str) -> &str {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+
+    /// Run from the first window test, as GTK stays in one thread.
+    pub fn a_change_that_is_refused_is_told_once() {
+        let backend = Backend::new();
+        assert!(backend.flush(), "nothing waits");
+        backend.later("a", Box::new(|_| Err("No room.".to_owned())));
+        backend.later("b", Box::new(|_| Ok(())));
+        assert!(!backend.flush(), "the window stays open");
+        assert!(backend.message.is_visible() && backend.said.text().contains(&say("No room.")));
+        assert!(backend.flush(), "the next time it may close");
+    }
 
     #[test]
     fn the_reason_is_a_sentence_and_not_a_drawing() {

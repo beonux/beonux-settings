@@ -349,7 +349,7 @@ pub mod tests {
         fs::write(stage.folder.join("full"), "").unwrap();
         stage.choose(1);
         wait("the reason", || stage.backend.message.is_visible());
-        assert_eq!(stage.backend.message.label(), "The disk is full.");
+        assert_eq!(stage.backend.said.label(), "The disk is full.");
         wait("the answer that is kept", || stage.shows(2));
         let texts = stage.all::<gtk::Label>();
         let texts: Vec<_> = texts.iter().map(|label| label.text().to_string()).collect();
