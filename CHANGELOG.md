@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Digits have one width, so a number that changes moves nothing beside it. A test holds every size of letters to the golden steps of Beonux.
 - Find Wi-Fi also by "wifi", "wi fi" and "WLAN". They found nothing, or half of all settings.
 - Words on a button stay on one line where there is room, such as "Look for a newer list".
 - The names of the pictures for the background stand under the middle of their pictures.

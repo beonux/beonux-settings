@@ -22,6 +22,19 @@ mod tests {
     }
 
     #[test]
+    fn every_font_size_is_a_golden_step() {
+        let sizes: Vec<_> = OWN.split("font-size:").skip(1).collect();
+        assert!(sizes.len() > 3, "the sheet is read");
+        for size in sizes {
+            let size = size.split(';').next().unwrap_or_default().trim();
+            assert!(
+                ["11px", "13px", "18px", "21px", "29px"].contains(&size),
+                "{size}"
+            );
+        }
+    }
+
+    #[test]
     fn a_class_can_choose_its_font() {
         assert!(!OWN.contains(".beonux *"), "it would outrank a class");
         assert!(OWN.contains(".page-name { font-family: \"Beonux Display\""));

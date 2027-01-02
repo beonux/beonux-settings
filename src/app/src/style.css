@@ -40,6 +40,8 @@ list.card, box.card {
   border: 1px solid var(--bx-rim);
   border-radius: 13px;
 }
+/* Digits of one width: a number that changes moves nothing beside it. */
+list.card { font-feature-settings: "tnum"; }
 list.card > row { min-height: 55px; padding: 0 21px; background: none; color: var(--bx-text); }
 /* Where the keyboard waits when its button is gone. */
 .words:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; border-radius: 5px; }
